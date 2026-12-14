@@ -5,391 +5,768 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0b0f19" />
-  <title>AI Fitness Koçu - 3D Form Analizi</title>
+  <meta name="theme-color" content="#09090b" />
+  <title>FORM AI • Kişisel Antrenman & 3D Form Koçu</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0b0f19; color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    :root {
+      --bg: #09090b;
+      --surface: #141417;
+      --surface-2: #1e1e24;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #d4ff00; /* Nike / Atletik Volt Sarısı */
+      --accent-dark: #111300;
+      --good: #22c55e;
+      --warn: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Üst Bar */
-    .top-bar {
+    /* Ortak Buton & Etiketler */
+    .btn-volt {
+      width: 100%; background: var(--accent); color: var(--accent-dark); border: none;
+      padding: 15px 20px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      letter-spacing: 0.3px; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-volt:active { transform: scale(0.98); }
+    .btn-volt:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tag {
+      display: inline-block; padding: 4px 9px; border-radius: 8px; font-size: 11px;
+      font-weight: 700; background: rgba(255,255,255,0.08); color: var(--muted);
+    }
+    .tag.volt { background: rgba(212, 255, 0, 0.15); color: var(--accent); }
+    .tag.info { background: rgba(56, 189, 248, 0.15); color: var(--info); }
+
+    /* ONBOARDING SİHİRBAZI */
+    .onboarding {
+      position: fixed; inset: 0; background: var(--bg); z-index: 100;
+      display: flex; flex-direction: column; padding: 24px 20px; overflow-y: auto;
+    }
+    .brand-logo { font-size: 13px; font-weight: 900; letter-spacing: 2px; color: var(--accent); margin-bottom: 18px; }
+    .ob-title { font-size: 26px; font-weight: 900; line-height: 1.15; margin-bottom: 8px; }
+    .ob-sub { font-size: 14px; color: var(--muted); margin-bottom: 24px; line-height: 1.45; }
+    .ob-group { margin-bottom: 20px; }
+    .ob-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px; display: block; }
+    .ob-options { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .ob-options.cols-2 { grid-template-columns: 1fr 1fr; }
+    .ob-options.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .ob-card {
+      background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+      padding: 14px; cursor: pointer; transition: all 0.18s ease;
+    }
+    .ob-card.active { border-color: var(--accent); background: rgba(212, 255, 0, 0.07); }
+    .ob-card strong { display: block; font-size: 15px; margin-bottom: 3px; }
+    .ob-card span { font-size: 12px; color: var(--muted); line-height: 1.35; display: block; }
+
+    /* ANA UYGULAMA KONTEYNERİ */
+    .app-shell { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .screen { flex: 1; overflow-y: auto; padding: 18px 16px 90px 16px; display: none; }
+    .screen.active { display: block; }
+
+    /* Üst Başlık */
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+    .page-header h1 { font-size: 24px; font-weight: 900; letter-spacing: -0.4px; }
+    .page-header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* HERO KART (Bugünün Antrenmanı) */
+    .hero-card {
+      background: linear-gradient(145deg, #1b1c22 0%, #111115 100%);
+      border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 20px;
+      position: relative; overflow: hidden;
+    }
+    .hero-card::after {
+      content: ""; position: absolute; top: -40px; right: -40px; width: 130px; height: 130px;
+      background: radial-gradient(circle, rgba(212,255,0,0.18) 0%, transparent 70%); pointer-events: none;
+    }
+    .hero-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .hero-title { font-size: 21px; font-weight: 900; margin-bottom: 6px; }
+    .hero-desc { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 16px; }
+
+    /* Antrenman Akışı Listesi */
+    .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 12px; }
+    .workout-step {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .step-left { display: flex; align-items: center; gap: 12px; }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: var(--accent);
+    }
+    .step-info strong { display: block; font-size: 15px; margin-bottom: 3px; }
+    .step-info span { font-size: 12px; color: var(--muted); }
+
+    /* KÜTÜPHANE FİLTRE VE KARTLAR */
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 10px; }
+    .filter-chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 13px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .filter-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .lib-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 15px; margin-bottom: 12px;
+    }
+    .lib-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .lib-title { font-size: 16px; font-weight: 800; }
+    .lib-why { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 12px; }
+    .lib-footer { display: flex; justify-content: space-between; align-items: center; }
+
+    /* GELİŞİM EKRANI */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; }
+    .stat-val { font-size: 26px; font-weight: 900; color: var(--accent); margin-bottom: 2px; }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .history-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 15px; margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* ALT NAVİGASYON BARI */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 70px;
+      background: rgba(14, 14, 18, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 40;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; gap: 4px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 6px 14px;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-icon { font-size: 19px; }
+
+    /* ===================================================================== */
+    /* TAM EKRAN AI KAMERA STÜDYOSU                                         */
+    /* ===================================================================== */
+    .studio-overlay {
+      position: fixed; inset: 0; background: #000; z-index: 80;
+      display: none; flex-direction: column;
+    }
+    .studio-overlay.active { display: flex; }
+
+    .studio-top {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background: rgba(15, 23, 42, 0.95); z-index: 10;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 14px; background: rgba(9, 9, 11, 0.92); z-index: 10;
+      border-bottom: 1px solid var(--border);
     }
-    .exercise-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .badge { display: inline-block; margin-top: 3px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; background: #1e293b; color: #38bdf8; }
-    .controls { display: flex; align-items: center; gap: 8px; }
-    .btn-sm {
-      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.15);
-      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .btn-sm.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-    .rep-box { text-align: right; min-width: 54px; }
-    .rep-count { font-size: 26px; font-weight: 800; color: #22c55e; line-height: 1; }
-    .rep-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+    .studio-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    video, canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    canvas { z-index: 2; }
 
-    /* Kamera Alanı */
-    .stage { position: relative; flex: 1; width: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    video { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-    canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); z-index: 2; }
-
-    /* Kalibrasyon Çerçevesi */
     .guide-frame {
-      position: absolute; inset: 14px; border: 3px dashed #f59e0b; border-radius: 20px;
+      position: absolute; inset: 14px; border: 3px dashed #f59e0b; border-radius: 22px;
       z-index: 3; pointer-events: none; transition: border-color 0.25s ease;
     }
-    .guide-frame.ready { border-color: #22c55e; border-style: solid; }
+    .guide-frame.ready { border-color: var(--good); border-style: solid; }
 
-    /* Canlı 3D Metrikler */
-    .metrics {
-      position: absolute; top: 24px; left: 24px; z-index: 4;
+    .metrics-hud {
+      position: absolute; top: 24px; left: 22px; z-index: 4;
       display: flex; flex-direction: column; gap: 6px; pointer-events: none;
     }
-    .metric-pill {
-      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(6px);
-      padding: 7px 11px; border-radius: 11px; border-left: 4px solid #38bdf8;
+    .hud-pill {
+      background: rgba(9, 9, 11, 0.8); backdrop-filter: blur(6px);
+      padding: 7px 11px; border-radius: 10px; border-left: 3px solid var(--accent);
     }
-    .metric-pill span { display: block; font-size: 10px; color: #94a3b8; }
-    .metric-pill strong { font-size: 16px; color: #fff; }
+    .hud-pill span { display: block; font-size: 10px; color: var(--muted); }
+    .hud-pill strong { font-size: 15px; color: #fff; }
 
-    /* Canlı Geri Bildirim Bandı */
-    .feedback-banner {
+    .coach-banner {
       position: absolute; bottom: 20px; left: 16px; right: 16px; z-index: 5;
-      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
-      padding: 13px 16px; border-radius: 16px; text-align: center;
-      border: 1px solid rgba(255,255,255,0.14); transition: all 0.2s ease;
+      background: rgba(9, 9, 11, 0.9); backdrop-filter: blur(10px);
+      padding: 14px 16px; border-radius: 16px; text-align: center;
+      border: 1px solid var(--border); transition: all 0.2s ease;
     }
-    .feedback-banner.warn { background: rgba(185, 28, 28, 0.94); border-color: #fca5a5; }
-    .feedback-banner.good { background: rgba(21, 128, 61, 0.94); border-color: #86efac; }
-    .feedback-text { font-size: 15px; font-weight: 700; }
-    .sub-hint { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+    .coach-banner.warn { background: rgba(185, 28, 28, 0.94); border-color: #fca5a5; }
+    .coach-banner.good { background: rgba(21, 128, 61, 0.94); border-color: #86efac; }
+    .coach-title { font-size: 15px; font-weight: 800; }
+    .coach-sub { font-size: 12px; color: #e4e4e7; margin-top: 3px; }
 
-    /* Hareket Seçim Ekranı */
-    .menu-overlay {
-      position: absolute; inset: 0; background: #0b0f19; z-index: 20;
-      display: flex; flex-direction: column; padding: 20px; overflow-y: auto;
+    /* HAREKET ÖNCESİ BRİFİNG KARTI (NTC Stili) */
+    .briefing-modal {
+      position: absolute; inset: 0; background: rgba(9, 9, 11, 0.96); z-index: 15;
+      display: flex; flex-direction: column; justify-content: center; padding: 24px;
     }
-    .menu-header { margin-bottom: 18px; }
-    .menu-header h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
-    .menu-header p { font-size: 13px; color: #94a3b8; }
+    .briefing-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .briefing-box h3 { font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    .briefing-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45; }
+    .briefing-list li::before { content: "✓ "; color: var(--accent); font-weight: 900; }
 
-    .exercise-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
-    .ex-card {
-      background: #1e293b; border: 2px solid transparent; border-radius: 16px;
-      padding: 14px 16px; cursor: pointer; transition: all 0.2s ease;
+    /* DİNLENME / SET SONU EKRANI */
+    .rest-modal {
+      position: absolute; inset: 0; background: rgba(9, 9, 11, 0.95); z-index: 16;
+      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
     }
-    .ex-card.selected { border-color: #22c55e; background: #162a2d; }
-    .ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .ex-name { font-size: 17px; font-weight: 800; color: #fff; }
-    .ex-angle-tag {
-      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
-      background: rgba(56, 189, 248, 0.15); color: #38bdf8;
-    }
-    .ex-desc { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
-    .ex-rules { margin-top: 8px; font-size: 11px; color: #94a3b8; display: flex; gap: 10px; flex-wrap: wrap; }
-
-    .btn-primary {
-      margin-top: auto; width: 100%; background: #22c55e; color: #052e16; border: none;
-      padding: 16px; font-size: 16px; font-weight: 800; border-radius: 14px; cursor: pointer;
-      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.3);
-    }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .rest-timer { font-size: 64px; font-weight: 900; color: var(--accent); margin: 12px 0; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
 
-  <div class="top-bar">
-    <div>
-      <div class="exercise-title" id="headerTitle">Bodyweight Squat</div>
-      <span class="badge" id="statusBadge">Hazır</span>
-    </div>
-    <div class="controls">
-      <button class="btn-sm active" id="soundToggleBtn" onclick="toggleSound()">🔊 Ses</button>
-      <button class="btn-sm" onclick="resetCounter()">Sıfırla</button>
-      <button class="btn-sm" onclick="openMenu()">Hareket</button>
-      <div class="rep-box">
-        <div class="rep-count" id="repCount">0</div>
-        <div class="rep-label">Tekrar</div>
+  <!-- 1. ADIM: KİŞİSELLEŞTİRME & ONBOARDING (NTC Akışı) -->
+  <div class="onboarding" id="onboardingScreen">
+    <div class="brand-logo">FORM AI • STUDIO</div>
+    <div class="ob-title">Sana özel antrenman planını oluşturalım.</div>
+    <div class="ob-sub">Kopyala-yapıştır programlar yerine hedefine, seviyene ve ekipmanına göre şekillenen akıllı koçluk.</div>
+
+    <div class="ob-group">
+      <label class="ob-label">1. Temel Hedefin Nedir?</label>
+      <div class="ob-options" id="goalOptions">
+        <div class="ob-card active" data-val="beginner" onclick="selectOb('goalOptions', this)">
+          <strong>Temel Form & Spora Başlangıç</strong>
+          <span>Hareketleri sakatlanmadan doğru açılarla öğren ve temel kuvvet kazan.</span>
+        </div>
+        <div class="ob-card" data-val="burn" onclick="selectOb('goalOptions', this)">
+          <strong>Yağ Yakımı & Kondisyon</strong>
+          <span>Yüksek tempolu tüm vücut akışlarıyla nabzı yükselt ve sıkılaş.</span>
+        </div>
+        <div class="ob-card" data-val="strength" onclick="selectOb('goalOptions', this)">
+          <strong>Kuvvet & Kas Gelişimi</strong>
+          <span>Kontrollü tekrarlar ve tam hareket açıklığıyla kas kütlesini artır.</span>
+        </div>
       </div>
     </div>
+
+    <div class="ob-group">
+      <label class="ob-label">2. Nerede Çalışıyorsun?</label>
+      <div class="ob-options cols-2" id="envOptions">
+        <div class="ob-card active" data-val="home" onclick="selectOb('envOptions', this)">
+          <strong>Evde (Ekipmansız)</strong>
+          <span>Sadece vücut ağırlığı</span>
+        </div>
+        <div class="ob-card" data-val="gym" onclick="selectOb('envOptions', this)">
+          <strong>Spor Salonu</strong>
+          <span>Dambıl, bar & vücut ağırlığı</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-group">
+      <label class="ob-label">3. Haftalık Antrenman Hedefi</label>
+      <div class="ob-options cols-3" id="daysOptions">
+        <div class="ob-card" data-val="2" onclick="selectOb('daysOptions', this)"><strong>2 Gün</strong><span>Hafif tempo</span></div>
+        <div class="ob-card active" data-val="3" onclick="selectOb('daysOptions', this)"><strong>3 Gün</strong><span>İdeal denge</span></div>
+        <div class="ob-card" data-val="4" onclick="selectOb('daysOptions', this)"><strong>4 Gün</strong><span>Hızlı gelişim</span></div>
+      </div>
+    </div>
+
+    <button class="btn-volt" onclick="completeOnboarding()">Planımı Oluştur ve Başla</button>
   </div>
 
-  <div class="stage">
-    <video id="webcam" playsinline muted></video>
-    <canvas id="outputCanvas"></canvas>
-    <div class="guide-frame" id="guideFrame"></div>
+  <!-- 2. ADIM: ANA UYGULAMA EKRANLARI -->
+  <div class="app-shell">
 
-    <div class="metrics">
-      <div class="metric-pill">
-        <span id="metric1Label">3D Diz Açısı</span>
-        <strong id="metric1Val">--°</strong>
+    <!-- SEKME 1: BUGÜN (Kişisel Antrenman Planı) -->
+    <div class="screen active" id="screenToday">
+      <div class="page-header">
+        <div>
+          <h1 id="todayGreeting">Bugünün Planı</h1>
+          <p id="profileSummaryText">Başlangıç • Evde Ekipmansız • Haftada 3 Gün</p>
+        </div>
+        <button class="btn-ghost" onclick="reopenOnboarding()">Planı Düzenle</button>
       </div>
-      <div class="metric-pill" style="border-left-color: #a855f7;">
-        <span id="metric2Label">Gövde / Duruş</span>
-        <strong id="metric2Val">--°</strong>
+
+      <div class="hero-card">
+        <div class="hero-meta">
+          <span class="tag volt" id="planFocusTag">TEMEL FORM & KUVVET</span>
+          <span class="tag" id="planDurationTag">~18 Dk</span>
+          <span class="tag info">3D AI Kamera Aktif</span>
+        </div>
+        <div class="hero-title" id="planTitle">1. Gün: Tüm Vücut Temel Kontrol</div>
+        <div class="hero-desc" id="planDesc">Spora yeni başlayanlar için eklem açılarını öğreten, sakatlık riskini sıfıra indiren temel akış.</div>
+        <button class="btn-volt" onclick="startGuidedWorkout()">Antrenmanı AI Koç ile Başlat</button>
       </div>
-      <div class="metric-pill" style="border-left-color: #f59e0b;">
-        <span>Kamera Açısı</span>
-        <strong id="cameraAngleVal">--</strong>
+
+      <div class="section-title">Antrenman Akışı (Set & Hedefler)</div>
+      <div id="todayWorkoutList"></div>
+    </div>
+
+    <!-- SEKME 2: HAREKET KÜTÜPHANESİ -->
+    <div class="screen" id="screenLibrary">
+      <div class="page-header">
+        <div>
+          <h1>Hareket Stüdyosu</h1>
+          <p>Tekil hareket seçip tripod ile formunu analiz et.</p>
+        </div>
+      </div>
+
+      <div class="filter-row" id="categoryFilters">
+        <button class="filter-chip active" onclick="filterLibrary('all', this)">Tümü</button>
+        <button class="filter-chip" onclick="filterLibrary('lower', this)">Alt Vücut</button>
+        <button class="filter-chip" onclick="filterLibrary('upper', this)">Üst Vücut</button>
+        <button class="filter-chip" onclick="filterLibrary('core', this)">Core / Merkez</button>
+      </div>
+
+      <div id="libraryList"></div>
+    </div>
+
+    <!-- SEKME 3: GELİŞİM & FORM SKORU -->
+    <div class="screen" id="screenProgress">
+      <div class="page-header">
+        <div>
+          <h1>Gelişim & Form</h1>
+          <p>Doğru açıyla tamamladığın setlerin özeti.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statWorkouts">0</div>
+          <div class="stat-lbl">Tamamlanan Antrenman</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statReps">0</div>
+          <div class="stat-lbl">Doğru Form Tekrarı</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statAccuracy">%100</div>
+          <div class="stat-lbl">Ortalama Form Skoru</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statStreak">1 Gün</div>
+          <div class="stat-lbl">Aktif Seri</div>
+        </div>
+      </div>
+
+      <div class="section-title">Son Aktiviteler</div>
+      <div id="historyList">
+        <div class="history-item">
+          <div>
+            <strong>Henüz kayıtlı set yok</strong>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">İlk antrenmanını tamamladığında form skorun burada görünür.</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="feedback-banner" id="feedbackBanner">
-      <div class="feedback-text" id="feedbackText">Kamera hazırlanıyor...</div>
-      <div class="sub-hint" id="subHint">Lütfen tripod rehberine göre konumlan</div>
+    <!-- ALT NAVİGASYON -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="switchTab('screenToday', this)">
+        <span class="nav-icon">⚡</span>
+        <span>Bugün</span>
+      </button>
+      <button class="nav-item" onclick="switchTab('screenLibrary', this)">
+        <span class="nav-icon">🎯</span>
+        <span>Hareketler</span>
+      </button>
+      <button class="nav-item" onclick="quickOpenCamera()">
+        <span class="nav-icon">📷</span>
+        <span>AI Kamera</span>
+      </button>
+      <button class="nav-item" onclick="switchTab('screenProgress', this)">
+        <span class="nav-icon">📈</span>
+        <span>Gelişim</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 3. ADIM: TAM EKRAN AI KAMERA KOÇU -->
+  <div class="studio-overlay" id="studioOverlay">
+    <div class="studio-top">
+      <div>
+        <div style="font-weight:800; font-size:15px;" id="studioExName">Bodyweight Squat</div>
+        <span class="tag volt" id="studioSetBadge">Set 1/3 • Hedef: 10 Tekrar</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div style="text-align:right; margin-right:4px;">
+          <div style="font-size:24px; font-weight:900; color:var(--accent); line-height:1;" id="studioRepCount">0</div>
+          <div style="font-size:10px; color:var(--muted);">DOĞRU</div>
+        </div>
+        <button class="btn-ghost" onclick="closeStudio()">Çıkış</button>
+      </div>
     </div>
 
-    <!-- Hareket Seçim Ekranı -->
-    <div class="menu-overlay" id="menuOverlay">
-      <div class="menu-header">
-        <h1>Çalışacağın Hareketi Seç</h1>
-        <p>Uygulama seçtiğin harekete göre kamera açısını ve 3D eklem kurallarını kilitler.</p>
-      </div>
+    <div class="studio-stage">
+      <video id="webcam" playsinline muted></video>
+      <canvas id="outputCanvas"></canvas>
+      <div class="guide-frame" id="guideFrame"></div>
 
-      <div class="exercise-list">
-        <div class="ex-card selected" data-ex="squat" onclick="selectExercise('squat', this)">
-          <div class="ex-top">
-            <span class="ex-name">1. Bodyweight Squat</span>
-            <span class="ex-angle-tag">45° Çapraz veya 90° Yan</span>
-          </div>
-          <div class="ex-desc">Tam karşı açı yerine yan/çapraz konumlanır. 3D diz açısının 95° altına inmesini ve sırtın öne eğilmemesini denetler.</div>
-          <div class="ex-rules">
-            <span>• Hedef Diz Açısı: &lt;95°</span>
-            <span>• Max Gövde Eğimi: 42°</span>
-          </div>
+      <div class="metrics-hud">
+        <div class="hud-pill">
+          <span id="hudM1Label">3D Eklem Açısı</span>
+          <strong id="hudM1Val">--°</strong>
         </div>
-
-        <div class="ex-card" data-ex="pushup" onclick="selectExercise('pushup', this)">
-          <div class="ex-top">
-            <span class="ex-name">2. Push-Up (Şınav)</span>
-            <span class="ex-angle-tag">90° Tam Yan Profil</span>
-          </div>
-          <div class="ex-desc">Telefonu yere yakın yan profile koy. Dirsek bükülmesini (&lt;90°) ve belin aşağı sarkmamasını (plank düzlüğü) ölçer.</div>
-          <div class="ex-rules">
-            <span>• Hedef Dirsek: &lt;90°</span>
-            <span>• Gövde Düzlüğü: &gt;155°</span>
-          </div>
+        <div class="hud-pill" style="border-left-color: var(--info);">
+          <span id="hudM2Label">Gövde Dengesi</span>
+          <strong id="hudM2Val">--°</strong>
         </div>
-
-        <div class="ex-card" data-ex="lunge" onclick="selectExercise('lunge', this)">
-          <div class="ex-top">
-            <span class="ex-name">3. Lunge (Adımlama)</span>
-            <span class="ex-angle-tag">45° Çapraz veya 90° Yan</span>
-          </div>
-          <div class="ex-desc">Öndeki dizin 95° altına inmesini ve gövdenin dik kalmasını gerçek zamanlı analiz eder.</div>
-          <div class="ex-rules">
-            <span>• Ön Diz Açısı: &lt;95°</span>
-            <span>• Max Gövde Eğimi: 30°</span>
-          </div>
+        <div class="hud-pill" style="border-left-color: #f59e0b;">
+          <span>Tripod Açısı</span>
+          <strong id="hudCamAngle">--</strong>
         </div>
       </div>
 
-      <button class="btn-primary" id="startBtn">Seçili Hareketle Kamerayı Aç</button>
+      <div class="coach-banner" id="coachBanner">
+        <div class="coach-title" id="coachTitle">Kamera hazırlanıyor...</div>
+        <div class="coach-sub" id="coachSub">Lütfen kadraja yerleş</div>
+      </div>
+
+      <!-- Hareket Öncesi NTC Form Brifingi -->
+      <div class="briefing-modal" id="briefingModal">
+        <span class="tag volt" style="align-self:flex-start; margin-bottom:10px;" id="briefingTag">TRIPOD & FORM REHBERİ</span>
+        <h2 style="font-size:24px; font-weight:900; margin-bottom:6px;" id="briefingTitle">Bodyweight Squat</h2>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:16px;" id="briefingWhy">Kalça ve bacak kuvvetini artırırken bel sağlığını korur.</p>
+
+        <div class="briefing-box">
+          <h3>Doğru Kurulum & Kurallar</h3>
+          <ul class="briefing-list" id="briefingRules"></ul>
+        </div>
+
+        <button class="btn-volt" id="launchCamBtn" onclick="startCameraSession()">Kamerayı Aç ve Seti Başlat</button>
+        <button class="btn-ghost" style="width:100%; margin-top:10px;" onclick="closeStudio()">Vazgeç</button>
+      </div>
+
+      <!-- Set Arası Dinlenme & Antrenman Tamamlandı Ekranı -->
+      <div class="rest-modal" id="restModal">
+        <span class="tag volt" id="restTag">SET TAMAMLANDI</span>
+        <h2 style="font-size:22px; font-weight:900; margin-top:10px;" id="restHeadline">Harika İş! Dinlenme Zamanı</h2>
+        <div class="rest-timer" id="restTimerVal">30</div>
+        <p style="font-size:13px; color:var(--muted); max-width:300px; margin-bottom:24px;" id="restNextInfo">
+          Nefesini düzenle. Bir sonraki set birazdan başlayacak.
+        </p>
+        <button class="btn-volt" style="max-width:260px;" id="skipRestBtn" onclick="skipRest()">Dinlenmeyi Geç ve Başla</button>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { PoseLandmarker, FilesetResolver, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
+    // =========================================================================
+    // 1. HAREKET VERİTABANI (NTC Tarzı Açıklamalar + 3D Biyomekanik Kurallar)
+    // =========================================================================
+    const EXERCISES = {
+      squat: {
+        id: "squat",
+        name: "Bodyweight Squat",
+        category: "lower",
+        angleTag: "45° Çapraz / 90° Yan",
+        why: "Bacak ve kalça kaslarını güçlendirirken günlük hayatta omurganı doğru kullanmanı öğretir.",
+        rules: [
+          "Telefonu karşının 45° yan çaprazına, diz-kalça yüksekliğine koy.",
+          "Topukların yerden kalkmasın, kalçanı arkadaki bir sandalyeye oturur gibi geriye ver.",
+          "3D diz açın 95° altına inmeli ve göğsün öne yıkılmamalı."
+        ],
+        minYaw: 32,
+        m1Label: "3D Diz Açısı (<95°)",
+        m2Label: "Gövde Eğimi (<42°)",
+        targetAngle: 95,
+        maxLean: 42
+      },
+      pushup: {
+        id: "pushup",
+        name: "Push-Up (Şınav)",
+        category: "upper",
+        angleTag: "90° Tam Yan Profil",
+        why: "Göğüs, omuz ve arka kol kaslarını çalıştırırken merkez (core) stabilitesini inşa eder.",
+        rules: [
+          "Telefonu yere yakın, vücudunu tam yandan (90°) görecek şekilde sabitle.",
+          "Başından topuğuna kadar vücudun tek bir düz çizgi halinde kalsın, belini düşürme.",
+          "Dirseklerini 90° bükerek göğsünü yere yaklaştır ve güçlü it."
+        ],
+        minYaw: 55,
+        m1Label: "3D Dirsek (<92°)",
+        m2Label: "Bel Düzlüğü (>152°)",
+        targetAngle: 92,
+        minBodyLine: 152
+      },
+      lunge: {
+        id: "lunge",
+        name: "Reverse / Forward Lunge",
+        category: "lower",
+        angleTag: "45° Çapraz / 90° Yan",
+        why: "Tek bacak dengesini geliştirir, sağ ve sol bacak arasındaki kuvvet dengesizliklerini giderir.",
+        rules: [
+          "Telefonu 45° yan çapraza yerleştir, tüm vücudun kadraja sığsın.",
+          "Adım attığında gövdeni dik tut, ağırlığını öne yıkma.",
+          "Ön dizin 95° bükülene kadar kontrollü alçal ve başlangıca dön."
+        ],
+        minYaw: 32,
+        m1Label: "3D Ön Diz (<95°)",
+        m2Label: "Gövde Eğimi (<30°)",
+        targetAngle: 95,
+        maxLean: 30
+      },
+      plank: {
+        id: "plank",
+        name: "Forearm Plank (İzometrik)",
+        category: "core",
+        angleTag: "90° Tam Yan Profil",
+        why: "Bel fıtığına karşı omurgayı koruyan derin karın kaslarını (transversus abdominis) güçlendirir.",
+        rules: [
+          "Telefonu yere yakın 90° tam yan profile yerleştir.",
+          "Dirseklerin tam omuzlarının altında olsun, kalçanı yukarı kaldırma veya belini çökertme.",
+          "Doğru duruş açısını (155°+) koruduğun her saniye otomatik sayılır."
+        ],
+        minYaw: 55,
+        m1Label: "Vücut Düzlüğü (>155°)",
+        m2Label: "Hedef Süre (Sn)",
+        isHold: true
+      }
+    };
+
+    // =========================================================================
+    // 2. KULLANICI PROFİLİ & AKILLI ANTRENMAN PLANI (LocalStorage)
+    // =========================================================================
+    let userProfile = JSON.parse(localStorage.getItem("formai_profile") || "null");
+    let userStats = JSON.parse(localStorage.getItem("formai_stats") || '{"workouts":0,"reps":0,"attempts":0,"history":[]}');
+
+    const obSelection = { goalOptions: "beginner", envOptions: "home", daysOptions: "3" };
+
+    window.selectOb = (groupId, el) => {
+      document.querySelectorAll(`#${groupId} .ob-card`).forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      obSelection[groupId] = el.dataset.val;
+    };
+
+    window.completeOnboarding = () => {
+      userProfile = {
+        goal: obSelection.goalOptions,
+        env: obSelection.envOptions,
+        days: obSelection.daysOptions
+      };
+      localStorage.setItem("formai_profile", JSON.stringify(userProfile));
+      document.getElementById("onboardingScreen").style.display = "none";
+      renderDashboard();
+    };
+
+    window.reopenOnboarding = () => {
+      document.getElementById("onboardingScreen").style.display = "flex";
+    };
+
+    function getPlanForUser() {
+      const goal = userProfile?.goal || "beginner";
+      if (goal === "burn") {
+        return {
+          focus: "YAĞ YAKIMI & KONDİSYON",
+          duration: "~22 Dk",
+          title: "1. Gün: Metabolik Tüm Vücut Akışı",
+          desc: "Dinlenme süreleri kısa, eklem açıları kontrollü yağ yakım antrenmanı.",
+          steps: [
+            { exId: "squat", sets: 3, reps: 12, rest: 25 },
+            { exId: "lunge", sets: 3, reps: 10, rest: 25 },
+            { exId: "pushup", sets: 3, reps: 10, rest: 30 },
+            { exId: "plank", sets: 2, reps: 25, rest: 20 }
+          ]
+        };
+      } else if (goal === "strength") {
+        return {
+          focus: "KUVVET & KAS GELİŞİMİ",
+          duration: "~25 Dk",
+          title: "1. Gün: Temel Kuvvet & Tam Açıklık",
+          desc: "Yavaş iniş, tam derinlik ve yüksek form disipliniyle kas gelişimi odaklı program.",
+          steps: [
+            { exId: "squat", sets: 4, reps: 10, rest: 40 },
+            { exId: "pushup", sets: 4, reps: 10, rest: 40 },
+            { exId: "lunge", sets: 3, reps: 10, rest: 35 },
+            { exId: "plank", sets: 3, reps: 30, rest: 30 }
+          ]
+        };
+      }
+      return {
+        focus: "TEMEL FORM & BAŞLANGIÇ",
+        duration: "~16 Dk",
+        title: "1. Gün: Vücut Kontrolü & Doğru Açı",
+        desc: "Spora yeni başlayanlar için temel hareket mekaniklerini sakatlanmadan öğreten başlangıç akışı.",
+        steps: [
+          { exId: "squat", sets: 3, reps: 8, rest: 30 },
+          { exId: "pushup", sets: 2, reps: 6, rest: 35 },
+          { exId: "lunge", sets: 2, reps: 8, rest: 30 },
+          { exId: "plank", sets: 2, reps: 20, rest: 25 }
+        ]
+      };
+    }
+
+    function renderDashboard() {
+      if (!userProfile) return;
+      document.getElementById("onboardingScreen").style.display = "none";
+
+      const goalLabels = { beginner: "Başlangıç & Form", burn: "Yağ Yakımı", strength: "Kuvvet" };
+      const envLabels = { home: "Evde Ekipmansız", gym: "Spor Salonu" };
+      document.getElementById("profileSummaryText").textContent =
+        `${goalLabels[userProfile.goal]} • ${envLabels[userProfile.env]} • Haftada ${userProfile.days} Gün`;
+
+      const plan = getPlanForUser();
+      document.getElementById("planFocusTag").textContent = plan.focus;
+      document.getElementById("planDurationTag").textContent = plan.duration;
+      document.getElementById("planTitle").textContent = plan.title;
+      document.getElementById("planDesc").textContent = plan.desc;
+
+      const listEl = document.getElementById("todayWorkoutList");
+      listEl.innerHTML = "";
+      plan.steps.forEach((step, idx) => {
+        const ex = EXERCISES[step.exId];
+        const unit = ex.isHold ? "Saniye" : "Tekrar";
+        const row = document.createElement("div");
+        row.className = "workout-step";
+        row.innerHTML = `
+          <div class="step-left">
+            <div class="step-num">0${idx + 1}</div>
+            <div class="step-info">
+              <strong>${ex.name}</strong>
+              <span>${step.sets} Set × ${step.reps} ${unit} • ${ex.angleTag}</span>
+            </div>
+          </div>
+          <button class="btn-ghost" onclick="openSingleExercise('${ex.id}', ${step.sets}, ${step.reps}, ${step.rest})">Başla</button>
+        `;
+        listEl.appendChild(row);
+      });
+
+      renderLibrary("all");
+      renderStats();
+    }
+
+    function renderLibrary(filterCat) {
+      const libEl = document.getElementById("libraryList");
+      libEl.innerHTML = "";
+      Object.values(EXERCISES).forEach(ex => {
+        if (filterCat !== "all" && ex.category !== filterCat) return;
+        const card = document.createElement("div");
+        card.className = "lib-card";
+        card.innerHTML = `
+          <div class="lib-top">
+            <div class="lib-title">${ex.name}</div>
+            <span class="tag info">${ex.angleTag}</span>
+          </div>
+          <div class="lib-why">${ex.why}</div>
+          <div class="lib-footer">
+            <span class="tag volt">3D AI Form Analizi</span>
+            <button class="btn-ghost" onclick="openSingleExercise('${ex.id}', 3, ${ex.isHold ? 20 : 10}, 30)">Kamerada Dene</button>
+          </div>
+        `;
+        libEl.appendChild(card);
+      });
+    }
+
+    window.filterLibrary = (cat, btnEl) => {
+      document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderLibrary(cat);
+    };
+
+    function renderStats() {
+      document.getElementById("statWorkouts").textContent = userStats.workouts;
+      document.getElementById("statReps").textContent = userStats.reps;
+      const acc = userStats.attempts > 0 ? Math.round((userStats.reps / userStats.attempts) * 100) : 100;
+      document.getElementById("statAccuracy").textContent = `%${acc}`;
+
+      if (userStats.history.length > 0) {
+        const hEl = document.getElementById("historyList");
+        hEl.innerHTML = "";
+        userStats.history.slice().reverse().forEach(item => {
+          const div = document.createElement("div");
+          div.className = "history-item";
+          div.innerHTML = `
+            <div>
+              <strong>${item.name}</strong>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">${item.date}</div>
+            </div>
+            <span class="tag volt">${item.reps} Doğru</span>
+          `;
+          hEl.appendChild(div);
+        });
+      }
+    }
+
+    window.switchTab = (screenId, navEl) => {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      if (navEl) navEl.classList.add("active");
+    };
+
+    // =========================================================================
+    // 3. ANTRENMAN AKIŞ YÖNETİCİSİ & 3D KAMERA STÜDYOSU
+    // =========================================================================
+    let sessionQueue = [];
+    let currentStepIdx = 0;
+    let currentSet = 1;
+    let currentReps = 0;
+    let restInterval = null;
+
+    let poseLandmarker = null;
+    let cameraActive = false;
+    let analyzing = false;
+    let stage = "UP";
+    let lowestAngle = 180;
+    let repHasFormError = false;
+    let plankHoldAccumMs = 0;
+    let lastFrameTime = 0;
+
+    const studioOverlay = document.getElementById("studioOverlay");
+    const briefingModal = document.getElementById("briefingModal");
+    const restModal = document.getElementById("restModal");
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("outputCanvas");
     const ctx = canvas.getContext("2d");
-    const menuOverlay = document.getElementById("menuOverlay");
-    const startBtn = document.getElementById("startBtn");
-    const guideFrame = document.getElementById("guideFrame");
-    const statusBadge = document.getElementById("statusBadge");
-    const headerTitle = document.getElementById("headerTitle");
-    const repCountEl = document.getElementById("repCount");
-    const metric1Label = document.getElementById("metric1Label");
-    const metric1Val = document.getElementById("metric1Val");
-    const metric2Label = document.getElementById("metric2Label");
-    const metric2Val = document.getElementById("metric2Val");
-    const cameraAngleVal = document.getElementById("cameraAngleVal");
-    const feedbackBanner = document.getElementById("feedbackBanner");
-    const feedbackText = document.getElementById("feedbackText");
-    const subHint = document.getElementById("subHint");
-    const soundToggleBtn = document.getElementById("soundToggleBtn");
 
-    let currentExercise = "squat";
-    let poseLandmarker = null;
-    let cameraStarted = false;
-    let running = false;
-    let soundEnabled = true;
-
-    // Hareket durum değişkenleri
-    let repCount = 0;
-    let stage = "UP";
-    let lowestPrimaryAngle = 180;
-    let formErrorInRep = false;
-    let lastSpokenTime = 0;
-    let lastSpokenMsg = "";
-
-    // Mobil uyumlu Web Audio API (Sesli uyarı çalışmasa bile net ton çalar)
-    let audioCtx = null;
-    function unlockAudio() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-    }
-
-    function playTone(type) {
-      if (!soundEnabled || !audioCtx) return;
-      try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        const now = audioCtx.currentTime;
-
-        if (type === "good") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(587.33, now); // D5
-          osc.frequency.setValueAtTime(880, now + 0.12); // A5
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-          osc.start(now);
-          osc.stop(now + 0.35);
-        } else if (type === "warn") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(220, now); // A3
-          osc.frequency.setValueAtTime(180, now + 0.15);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-          osc.start(now);
-          osc.stop(now + 0.32);
-        }
-      } catch (e) {}
-    }
-
-    // Türkçe Sesli + Ton Destekli Bildirim
-    function speak(text, toneType = null, force = false) {
-      if (!soundEnabled) return;
-      const now = Date.now();
-      if (!force && text === lastSpokenMsg && now - lastSpokenTime < 3200) return;
-      if (!force && now - lastSpokenTime < 2200) return;
-
-      if (toneType) playTone(toneType);
-
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = "tr-TR";
-          utter.rate = 1.05;
-          const voices = window.speechSynthesis.getVoices();
-          const trVoice = voices.find(v => v.lang.includes("tr"));
-          if (trVoice) utter.voice = trVoice;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
-      }
-
-      lastSpokenTime = now;
-      lastSpokenMsg = text;
-    }
-
-    window.toggleSound = () => {
-      unlockAudio();
-      soundEnabled = !soundEnabled;
-      soundToggleBtn.textContent = soundEnabled ? "🔊 Ses" : "🔇 Sessiz";
-      soundToggleBtn.classList.toggle("active", soundEnabled);
-      if (soundEnabled) speak("Sesli koç aktif", "good", true);
+    window.startGuidedWorkout = () => {
+      const plan = getPlanForUser();
+      sessionQueue = plan.steps.map(s => ({ ...s }));
+      currentStepIdx = 0;
+      currentSet = 1;
+      prepareStepBriefing();
     };
 
-    window.selectExercise = (exKey, cardEl) => {
-      currentExercise = exKey;
-      document.querySelectorAll(".ex-card").forEach(c => c.classList.remove("selected"));
-      cardEl.classList.add("selected");
+    window.openSingleExercise = (exId, sets, reps, rest) => {
+      sessionQueue = [{ exId, sets, reps, rest }];
+      currentStepIdx = 0;
+      currentSet = 1;
+      prepareStepBriefing();
     };
 
-    window.openMenu = () => {
-      running = false;
-      menuOverlay.style.display = "flex";
-      startBtn.textContent = "Seçili Harekete Geç";
+    window.quickOpenCamera = () => {
+      openSingleExercise("squat", 3, 10, 30);
     };
 
-    window.resetCounter = () => {
-      repCount = 0;
-      repCountEl.textContent = "0";
-      stage = "UP";
-      lowestPrimaryAngle = 180;
-      formErrorInRep = false;
-      speak("Sayaç sıfırlandı", null, true);
+    function prepareStepBriefing() {
+      analyzing = false;
+      const step = sessionQueue[currentStepIdx];
+      const ex = EXERCISES[step.exId];
+      const unit = ex.isHold ? "Sn" : "Tekrar";
+
+      document.getElementById("studioExName").textContent = ex.name;
+      document.getElementById("studioSetBadge").textContent = `Set ${currentSet}/${step.sets} • Hedef: ${step.reps} ${unit}`;
+      document.getElementById("studioRepCount").textContent = "0";
+
+      document.getElementById("briefingTag").textContent = `TRIPOD AÇISI: ${ex.angleTag.toUpperCase()}`;
+      document.getElementById("briefingTitle").textContent = ex.name;
+      document.getElementById("briefingWhy").textContent = ex.why;
+
+      const rulesUl = document.getElementById("briefingRules");
+      rulesUl.innerHTML = ex.rules.map(r => `<li>${r}</li>`).join("");
+
+      document.getElementById("hudM1Label").textContent = ex.m1Label;
+      document.getElementById("hudM2Label").textContent = ex.m2Label;
+
+      restModal.style.display = "none";
+      briefingModal.style.display = "flex";
+      studioOverlay.classList.add("active");
+    }
+
+    window.closeStudio = () => {
+      analyzing = false;
+      if (restInterval) clearInterval(restInterval);
+      studioOverlay.classList.remove("active");
+      renderStats();
     };
 
-    function applyExerciseConfig() {
-      repCount = 0;
-      repCountEl.textContent = "0";
-      stage = "UP";
-      lowestPrimaryAngle = 180;
-      formErrorInRep = false;
-
-      if (currentExercise === "squat") {
-        headerTitle.textContent = "Bodyweight Squat";
-        metric1Label.textContent = "3D Diz Açısı (<95°)";
-        metric2Label.textContent = "Gövde Eğimi (<42°)";
-      } else if (currentExercise === "pushup") {
-        headerTitle.textContent = "Push-Up (Şınav)";
-        metric1Label.textContent = "3D Dirsek (<90°)";
-        metric2Label.textContent = "Bel Düzlüğü (>155°)";
-      } else if (currentExercise === "lunge") {
-        headerTitle.textContent = "Lunge (Adımlama)";
-        metric1Label.textContent = "3D Ön Diz (<95°)";
-        metric2Label.textContent = "Gövde Eğimi (<30°)";
-      }
-    }
-
-    // GERÇEK 3D VEKTÖR AÇISI (X, Y, Z Koordinatları ile kamera açısından bağımsız)
-    function calculate3DAngle(a, b, c) {
-      const v1 = { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
-      const v2 = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
-      const dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
-      const mag1 = Math.sqrt(v1.x * v1.x + v1.y * v1.y + v1.z * v1.z);
-      const mag2 = Math.sqrt(v2.x * v2.x + v2.y * v2.y + v2.z * v2.z);
-      if (mag1 * mag2 === 0) return 180;
-      const cosAngle = Math.max(-1, Math.min(1, dot / (mag1 * mag2)));
-      return Math.round((Math.acos(cosAngle) * 180) / Math.PI);
-    }
-
-    // 3D Dikey Eksene Göre Gövde Eğim Açısı
-    function calculate3DTorsoLean(shoulder, hip) {
-      const dx = shoulder.x - hip.x;
-      const dy = hip.y - shoulder.y; // Yukarı yön pozitif
-      const dz = shoulder.z - hip.z;
-      const horizDist = Math.sqrt(dx * dx + dz * dz);
-      const angle = Math.atan2(horizDist, Math.max(0.01, dy)) * (180 / Math.PI);
-      return Math.round(angle);
-    }
-
-    // Kullanıcının kameraya duruş açısını tespit et (Ön vs 45° Çapraz vs 90° Yan)
-    function detectBodyOrientation(worldLm) {
-      const leftShoulder = worldLm[11];
-      const rightShoulder = worldLm[12];
-      const dx = Math.abs(leftShoulder.x - rightShoulder.x);
-      const dz = Math.abs(leftShoulder.z - rightShoulder.z);
-      const yawAngle = Math.round(Math.atan2(dz, Math.max(0.01, dx)) * (180 / Math.PI));
-      // 0° = Tam karşı, 45° = Çapraz, 90° = Tam yan
-      return yawAngle;
-    }
-
-    function setBanner(type, title, hint) {
-      feedbackBanner.className = "feedback-banner " + (type || "");
-      feedbackText.textContent = title;
-      subHint.textContent = hint;
-    }
-
-    async function initMediaPipe() {
-      startBtn.textContent = "3D Yapay Zeka Yükleniyor...";
-      startBtn.disabled = true;
+    async function initPoseEngine() {
+      const btn = document.getElementById("launchCamBtn");
+      btn.textContent = "3D Yapay Zeka Yükleniyor...";
+      btn.disabled = true;
 
       const vision = await FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
       );
-
       poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -403,17 +780,11 @@
       });
     }
 
-    async function handleStartClick() {
-      // Kullanıcı tıkladığı ilk milisaniyede ses motorunu kilitsiz aç
-      unlockAudio();
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.getVoices();
-      }
-      applyExerciseConfig();
-
-      if (!cameraStarted) {
+    window.startCameraSession = async () => {
+      const btn = document.getElementById("launchCamBtn");
+      if (!cameraActive) {
         try {
-          await initMediaPipe();
+          await initPoseEngine();
           if ("wakeLock" in navigator) {
             try { await navigator.wakeLock.request("screen"); } catch (e) {}
           }
@@ -425,225 +796,336 @@
           await video.play();
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
-          cameraStarted = true;
+          cameraActive = true;
         } catch (err) {
-          alert("Kamera açılamadı. HTTPS üzerinden açtığınızdan ve izin verdiğinizden emin olun.\n" + err.message);
-          startBtn.textContent = "Tekrar Dene";
-          startBtn.disabled = false;
+          alert("Kamera izni alınamadı. Sayfanın HTTPS üzerinden açıldığından emin olun.
+" + err.message);
+          btn.textContent = "Tekrar Dene";
+          btn.disabled = false;
           return;
         }
       }
 
-      menuOverlay.style.display = "none";
-      startBtn.disabled = false;
-      running = true;
-      speak(`${headerTitle.textContent} seçildi. Lütfen yan açıya geçin`, "good", true);
+      btn.textContent = "Kamerayı Aç ve Seti Başlat";
+      btn.disabled = false;
+      briefingModal.style.display = "none";
+
+      currentReps = 0;
+      stage = "UP";
+      lowestAngle = 180;
+      repHasFormError = false;
+      plankHoldAccumMs = 0;
+      lastFrameTime = performance.now();
+      document.getElementById("studioRepCount").textContent = "0";
+
+      analyzing = true;
       predictLoop();
+    };
+
+    function onSetCompleted() {
+      analyzing = false;
+      const step = sessionQueue[currentStepIdx];
+      const ex = EXERCISES[step.exId];
+
+      userStats.reps += step.reps;
+      userStats.attempts += step.reps;
+      userStats.history.push({
+        name: `${ex.name} (Set ${currentSet})`,
+        reps: step.reps,
+        date: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+      });
+      localStorage.setItem("formai_stats", JSON.stringify(userStats));
+
+      // Sonraki set veya sonraki hareket kontrolü
+      if (currentSet < step.sets) {
+        currentSet++;
+        startRestCountdown(step.rest, `Sıradaki: ${ex.name} • Set ${currentSet}/${step.sets}`);
+      } else if (currentStepIdx + 1 < sessionQueue.length) {
+        currentStepIdx++;
+        currentSet = 1;
+        const nextEx = EXERCISES[sessionQueue[currentStepIdx].exId];
+        startRestCountdown(step.rest, `Sıradaki Hareket: ${nextEx.name}`);
+      } else {
+        // Tüm antrenman bitti
+        userStats.workouts += 1;
+        localStorage.setItem("formai_stats", JSON.stringify(userStats));
+        document.getElementById("restTag").textContent = "ANTRENMAN TAMAMLANDI";
+        document.getElementById("restHeadline").textContent = "Tebrikler! Bugünün Akışı Bitti";
+        document.getElementById("restTimerVal").textContent = "✓";
+        document.getElementById("restNextInfo").textContent = "Tüm setler doğru açılarla kaydedildi.";
+        const skipBtn = document.getElementById("skipRestBtn");
+        skipBtn.textContent = "Ana Ekrana Dön";
+        skipBtn.onclick = () => closeStudio();
+        restModal.style.display = "flex";
+      }
     }
 
-    startBtn.addEventListener("click", handleStartClick);
+    function startRestCountdown(seconds, nextLabel) {
+      let remaining = seconds;
+      document.getElementById("restTag").textContent = "SET TAMAMLANDI";
+      document.getElementById("restHeadline").textContent = "Dinlenme Zamanı";
+      document.getElementById("restTimerVal").textContent = remaining;
+      document.getElementById("restNextInfo").textContent = nextLabel;
+
+      const skipBtn = document.getElementById("skipRestBtn");
+      skipBtn.textContent = "Dinlenmeyi Geç ve Başla";
+      skipBtn.onclick = () => skipRest();
+
+      restModal.style.display = "flex";
+      if (restInterval) clearInterval(restInterval);
+      restInterval = setInterval(() => {
+        remaining--;
+        document.getElementById("restTimerVal").textContent = remaining;
+        if (remaining <= 0) {
+          skipRest();
+        }
+      }, 1000);
+    }
+
+    window.skipRest = () => {
+      if (restInterval) clearInterval(restInterval);
+      restModal.style.display = "none";
+      const step = sessionQueue[currentStepIdx];
+      const ex = EXERCISES[step.exId];
+      const unit = ex.isHold ? "Sn" : "Tekrar";
+      document.getElementById("studioExName").textContent = ex.name;
+      document.getElementById("studioSetBadge").textContent = `Set ${currentSet}/${step.sets} • Hedef: ${step.reps} ${unit}`;
+      document.getElementById("hudM1Label").textContent = ex.m1Label;
+      document.getElementById("hudM2Label").textContent = ex.m2Label;
+
+      if (currentSet === 1) {
+        prepareStepBriefing();
+      } else {
+        currentReps = 0;
+        stage = "UP";
+        lowestAngle = 180;
+        repHasFormError = false;
+        plankHoldAccumMs = 0;
+        lastFrameTime = performance.now();
+        document.getElementById("studioRepCount").textContent = "0";
+        analyzing = true;
+        predictLoop();
+      }
+    };
+
+    // 3D Matematik Fonksiyonları
+    function calculate3DAngle(a, b, c) {
+      const v1 = { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+      const v2 = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
+      const dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+      const mag1 = Math.sqrt(v1.x * v1.x + v1.y * v1.y + v1.z * v1.z);
+      const mag2 = Math.sqrt(v2.x * v2.x + v2.y * v2.y + v2.z * v2.z);
+      if (mag1 * mag2 === 0) return 180;
+      const cosAngle = Math.max(-1, Math.min(1, dot / (mag1 * mag2)));
+      return Math.round((Math.acos(cosAngle) * 180) / Math.PI);
+    }
+
+    function calculate3DTorsoLean(shoulder, hip) {
+      const dx = shoulder.x - hip.x;
+      const dy = hip.y - shoulder.y;
+      const dz = shoulder.z - hip.z;
+      const horizDist = Math.sqrt(dx * dx + dz * dz);
+      return Math.round(Math.atan2(horizDist, Math.max(0.01, dy)) * (180 / Math.PI));
+    }
+
+    function detectBodyOrientation(worldLm) {
+      const dx = Math.abs(worldLm[11].x - worldLm[12].x);
+      const dz = Math.abs(worldLm[11].z - worldLm[12].z);
+      return Math.round(Math.atan2(dz, Math.max(0.01, dx)) * (180 / Math.PI));
+    }
+
+    function setCoachBanner(type, title, sub) {
+      const b = document.getElementById("coachBanner");
+      b.className = "coach-banner " + (type || "");
+      document.getElementById("coachTitle").textContent = title;
+      document.getElementById("coachSub").textContent = sub;
+    }
 
     const drawingUtils = new DrawingUtils(ctx);
 
     function predictLoop() {
-      if (!running) return;
-      const nowInMs = performance.now();
-      const results = poseLandmarker.detectForVideo(video, nowInMs);
+      if (!analyzing) return;
+      const now = performance.now();
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
 
+      const results = poseLandmarker.detectForVideo(video, now);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      if (results.landmarks && results.landmarks.length > 0 && results.worldLandmarks && results.worldLandmarks.length > 0) {
+      const step = sessionQueue[currentStepIdx];
+      const ex = EXERCISES[step.exId];
+      const guideFrame = document.getElementById("guideFrame");
+
+      if (results.landmarks?.length > 0 && results.worldLandmarks?.length > 0) {
         const lm2D = results.landmarks[0];
         const lm3D = results.worldLandmarks[0];
 
-        drawingUtils.drawConnectors(lm2D, PoseLandmarker.POSE_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
-        drawingUtils.drawLandmarks(lm2D, { color: "#22c55e", lineWidth: 1, radius: 4 });
+        drawingUtils.drawConnectors(lm2D, PoseLandmarker.POSE_CONNECTIONS, { color: "#d4ff00", lineWidth: 2.5 });
+        drawingUtils.drawLandmarks(lm2D, { color: "#22c55e", lineWidth: 1, radius: 3.5 });
 
-        // Kameraya en net görünen tarafı seç
         const leftVis = (lm2D[11].visibility + lm2D[23].visibility + lm2D[25].visibility + lm2D[27].visibility) / 4;
         const rightVis = (lm2D[12].visibility + lm2D[24].visibility + lm2D[26].visibility + lm2D[28].visibility) / 4;
         const useLeft = leftVis >= rightVis;
 
-        // 2D Kadraj sınır kontrolü için noktalar
-        const checkPts2D = currentExercise === "pushup"
-          ? [lm2D[useLeft ? 11 : 12], lm2D[useLeft ? 13 : 14], lm2D[useLeft ? 15 : 16], lm2D[useLeft ? 23 : 24], lm2D[useLeft ? 27 : 28]]
-          : [lm2D[useLeft ? 11 : 12], lm2D[useLeft ? 23 : 24], lm2D[useLeft ? 25 : 26], lm2D[useLeft ? 27 : 28]];
-
-        const inFrame = checkPts2D.every(
-          p => p.visibility > 0.6 && p.x > 0.04 && p.x < 0.96 && p.y > 0.04 && p.y < 0.96
-        );
+        const keyPts = [lm2D[useLeft ? 11 : 12], lm2D[useLeft ? 23 : 24], lm2D[useLeft ? 25 : 26], lm2D[useLeft ? 27 : 28]];
+        const inFrame = keyPts.every(p => p.visibility > 0.58 && p.x > 0.03 && p.x < 0.97 && p.y > 0.03 && p.y < 0.97);
 
         if (!inFrame) {
           guideFrame.classList.remove("ready");
-          statusBadge.textContent = "Kadraj Dışı";
-          statusBadge.style.color = "#f59e0b";
-          setBanner("warn", "Tüm vücudun kadraja girmeli", "Telefonu biraz geri al; baştan ayak bileğine kadar görünmelisin");
+          setCoachBanner("warn", "Tüm vücudun kadraja girmeli", "Telefonu biraz geri al; başından ayak bileğine kadar görün");
           requestAnimationFrame(predictLoop);
           return;
         }
 
-        // Kamera duruş açısı (0° Ön -> 90° Tam Yan)
-        const yawAngle = detectBodyOrientation(lm3D);
-        let angleLabel = yawAngle < 25 ? `Ön (${yawAngle}°)` : (yawAngle < 65 ? `Çapraz (${yawAngle}°)` : `Yan (${yawAngle}°)`);
-        cameraAngleVal.textContent = angleLabel;
+        const yaw = detectBodyOrientation(lm3D);
+        document.getElementById("hudCamAngle").textContent = yaw < 25 ? `Ön (${yaw}°)` : (yaw < 65 ? `Çapraz (${yaw}°)` : `Yan (${yaw}°)`);
 
-        // Hareket bazlı minimum kamera açısı zorunluluğu (Tam karşıdan ölçüm hatasını engeller)
-        const minRequiredYaw = currentExercise === "pushup" ? 55 : 32;
-        if (yawAngle < minRequiredYaw) {
+        if (yaw < ex.minYaw) {
           guideFrame.classList.remove("ready");
-          statusBadge.textContent = "Açı Yanlış";
-          statusBadge.style.color = "#f59e0b";
-          const targetTxt = currentExercise === "pushup" ? "90° tam yan profil" : "45° çapraz veya yan açı";
-          setBanner("warn", `Lütfen ${targetTxt} konumuna dön`, `Şu an tam karşıdan (${yawAngle}°) duruyorsun, eklemler gizleniyor`);
-          speak(`Lütfen ${targetTxt} konumuna dön`, "warn");
+          setCoachBanner("warn", `Lütfen ${ex.angleTag} açısına dön`, `Şu an karşıdan (${yaw}°) duruyorsun`);
           requestAnimationFrame(predictLoop);
           return;
         }
 
-        // Kadraj ve açı doğru!
         guideFrame.classList.add("ready");
-        statusBadge.textContent = "3D Analiz Aktif";
-        statusBadge.style.color = "#22c55e";
 
-        // 3D Noktalar
-        const shoulder3D = lm3D[useLeft ? 11 : 12];
-        const elbow3D = lm3D[useLeft ? 13 : 14];
-        const wrist3D = lm3D[useLeft ? 15 : 16];
-        const hip3D = lm3D[useLeft ? 23 : 24];
-        const knee3D = lm3D[useLeft ? 25 : 26];
-        const ankle3D = lm3D[useLeft ? 27 : 28];
+        const shoulder = lm3D[useLeft ? 11 : 12];
+        const elbow = lm3D[useLeft ? 13 : 14];
+        const wrist = lm3D[useLeft ? 15 : 16];
+        const hip = lm3D[useLeft ? 23 : 24];
+        const knee = lm3D[useLeft ? 25 : 26];
+        const ankle = lm3D[useLeft ? 27 : 28];
 
-        // --- HAREKET 1: SQUAT ---
-        if (currentExercise === "squat") {
-          const kneeAngle = calculate3DAngle(hip3D, knee3D, ankle3D);
-          const torsoLean = calculate3DTorsoLean(shoulder3D, hip3D);
-
-          metric1Val.textContent = kneeAngle + "°";
-          metric2Val.textContent = torsoLean + "°";
+        if (ex.id === "squat") {
+          const kneeAngle = calculate3DAngle(hip, knee, ankle);
+          const lean = calculate3DTorsoLean(shoulder, hip);
+          document.getElementById("hudM1Val").textContent = kneeAngle + "°";
+          document.getElementById("hudM2Val").textContent = lean + "°";
 
           if (kneeAngle < 145) {
             stage = "DOWN";
-            if (kneeAngle < lowestPrimaryAngle) lowestPrimaryAngle = kneeAngle;
-
-            if (torsoLean > 42) {
-              formErrorInRep = true;
-              setBanner("warn", "Göğsünü dik tut, öne eğilme!", `3D Gövde eğimi: ${torsoLean}° (Max 42°)`);
-              speak("Göğsünü dik tut, öne eğilme", "warn");
-            } else if (kneeAngle <= 95) {
-              setBanner("good", "Tam derinlik! Şimdi yukarı kalk", `3D Diz açısı: ${kneeAngle}°`);
+            if (kneeAngle < lowestAngle) lowestAngle = kneeAngle;
+            if (lean > ex.maxLean) {
+              repHasFormError = true;
+              setCoachBanner("warn", "Göğsünü dik tut, öne fazla eğilme!", `Gövde eğimi: ${lean}°`);
+            } else if (kneeAngle <= ex.targetAngle) {
+              setCoachBanner("good", "Tam derinlik! Şimdi güçlü kalk", `Diz açısı: ${kneeAngle}°`);
             } else {
-              setBanner("", "Çömelmeye devam et...", `Mevcut açı: ${kneeAngle}° (Hedef: 95° altı)`);
+              setCoachBanner("", "Çömelmeye devam et...", `Mevcut açı: ${kneeAngle}° (Hedef: <${ex.targetAngle}°)`);
             }
           } else if (kneeAngle > 162 && stage === "DOWN") {
-            if (lowestPrimaryAngle > 95) {
-              setBanner("warn", "Yetersiz derinlik! Tekrar sayılmadı", `En fazla ${lowestPrimaryAngle}° indin, 95° altına inmelisin`);
-              speak("Biraz daha derin in", "warn");
-            } else if (formErrorInRep) {
-              setBanner("warn", "Tekrar sayılmadı: Sırtın fazla öne eğildi", "Gövdeni dik tutup tekrar dene");
+            userStats.attempts += 1;
+            if (lowestAngle > ex.targetAngle) {
+              setCoachBanner("warn", "Biraz daha derin in! Tekrar sayılmadı", `En fazla ${lowestAngle}° indin`);
+            } else if (repHasFormError) {
+              setCoachBanner("warn", "Tekrar sayılmadı: Sırtın öne yıkıldı", "Göğsünü açık tut");
             } else {
-              repCount++;
-              repCountEl.textContent = repCount;
-              setBanner("good", `Harika Squat! (${repCount}. Tekrar)`, `En derin 3D açı: ${lowestPrimaryAngle}°`);
-              speak(`Harika, ${repCount}`, "good", true);
+              currentReps++;
+              document.getElementById("studioRepCount").textContent = currentReps;
+              setCoachBanner("good", `Harika Squat! (${currentReps}/${step.reps})`, `En derin 3D açı: ${lowestAngle}°`);
+              if (currentReps >= step.reps) { onSetCompleted(); return; }
             }
-            stage = "UP";
-            lowestPrimaryAngle = 180;
-            formErrorInRep = false;
+            stage = "UP"; lowestAngle = 180; repHasFormError = false;
           } else if (stage === "UP") {
-            setBanner("", "3D Squat Hazır • Kontrollü Çömel", "Açı ve kadraj mükemmel");
+            setCoachBanner("", "Hazır • Kontrollü Çömel", "Açı mükemmel, harekete başla");
           }
-        }
+        } else if (ex.id === "pushup") {
+          const elbowAngle = calculate3DAngle(shoulder, elbow, wrist);
+          const bodyLine = calculate3DAngle(shoulder, hip, ankle);
+          document.getElementById("hudM1Val").textContent = elbowAngle + "°";
+          document.getElementById("hudM2Val").textContent = bodyLine + "°";
 
-        // --- HAREKET 2: PUSH-UP (ŞINAV) ---
-        else if (currentExercise === "pushup") {
-          const elbowAngle = calculate3DAngle(shoulder3D, elbow3D, wrist3D);
-          const bodyLineAngle = calculate3DAngle(shoulder3D, hip3D, ankle3D);
-
-          metric1Val.textContent = elbowAngle + "°";
-          metric2Val.textContent = bodyLineAngle + "°";
-
-          if (bodyLineAngle < 152) {
-            formErrorInRep = true;
-            setBanner("warn", "Belini düşürme / Kalçanı düz tut!", `Vücut düzlüğü: ${bodyLineAngle}° (En az 155° olmalı)`);
-            speak("Belini düz tut", "warn");
+          if (bodyLine < ex.minBodyLine) {
+            repHasFormError = true;
+            setCoachBanner("warn", "Karnını sık, belini düşürme!", `Vücut düzlüğü: ${bodyLine}°`);
           } else if (elbowAngle < 145) {
             stage = "DOWN";
-            if (elbowAngle < lowestPrimaryAngle) lowestPrimaryAngle = elbowAngle;
-
-            if (elbowAngle <= 92) {
-              setBanner("good", "Göğüs yeterince indi! Şimdi it", `3D Dirsek açısı: ${elbowAngle}°`);
+            if (elbowAngle < lowestAngle) lowestAngle = elbowAngle;
+            if (elbowAngle <= ex.targetAngle) {
+              setCoachBanner("good", "Harika derinlik, şimdi it!", `Dirsek açısı: ${elbowAngle}°`);
             } else {
-              setBanner("", "Gövdeni aşağı indirmeye devam et...", `Dirsek açısı: ${elbowAngle}° (Hedef: 90° altı)`);
+              setCoachBanner("", "Göğsünü yere yaklaştır...", `Dirsek: ${elbowAngle}° (Hedef: <${ex.targetAngle}°)`);
             }
           } else if (elbowAngle > 160 && stage === "DOWN") {
-            if (lowestPrimaryAngle > 92) {
-              setBanner("warn", "Yarım şınav! Daha fazla inmelisin", `En fazla ${lowestPrimaryAngle}° indin`);
-              speak("Biraz daha aşağı in", "warn");
-            } else if (formErrorInRep) {
-              setBanner("warn", "Tekrar sayılmadı: Bel düzlüğü bozuldu", "Karın kaslarını sıkıp düz çizgiyi koru");
+            userStats.attempts += 1;
+            if (lowestAngle > ex.targetAngle) {
+              setCoachBanner("warn", "Yarım şınav! Daha fazla in", `En fazla ${lowestAngle}° indin`);
+            } else if (repHasFormError) {
+              setCoachBanner("warn", "Tekrar sayılmadı: Bel düzlüğü bozuldu", "Karın kaslarını sık");
             } else {
-              repCount++;
-              repCountEl.textContent = repCount;
-              setBanner("good", `Harika Şınav! (${repCount}. Tekrar)`, `En derin dirsek açısı: ${lowestPrimaryAngle}°`);
-              speak(`Harika, ${repCount}`, "good", true);
+              currentReps++;
+              document.getElementById("studioRepCount").textContent = currentReps;
+              setCoachBanner("good", `Harika Şınav! (${currentReps}/${step.reps})`, `Dirsek açısı: ${lowestAngle}°`);
+              if (currentReps >= step.reps) { onSetCompleted(); return; }
             }
-            stage = "UP";
-            lowestPrimaryAngle = 180;
-            formErrorInRep = false;
+            stage = "UP"; lowestAngle = 180; repHasFormError = false;
           } else if (stage === "UP") {
-            setBanner("", "Şınav Pozisyonu Hazır", "Vücut düzlüğünü bozmadan göğsünü yere yaklaştır");
+            setCoachBanner("", "Şınav Pozisyonu Hazır", "Vücut düzlüğünü koruyarak in");
           }
-        }
+        } else if (ex.id === "lunge") {
+          const leftK = calculate3DAngle(lm3D[23], lm3D[25], lm3D[27]);
+          const rightK = calculate3DAngle(lm3D[24], lm3D[26], lm3D[28]);
+          const kneeAngle = Math.min(leftK, rightK);
+          const lean = calculate3DTorsoLean(shoulder, hip);
+          document.getElementById("hudM1Val").textContent = kneeAngle + "°";
+          document.getElementById("hudM2Val").textContent = lean + "°";
 
-        // --- HAREKET 3: LUNGE (ADIMLAMA) ---
-        else if (currentExercise === "lunge") {
-          const leftKnee3D = calculate3DAngle(lm3D[23], lm3D[25], lm3D[27]);
-          const rightKnee3D = calculate3DAngle(lm3D[24], lm3D[26], lm3D[28]);
-          const activeKneeAngle = Math.min(leftKnee3D, rightKnee3D);
-          const torsoLean = calculate3DTorsoLean(shoulder3D, hip3D);
-
-          metric1Val.textContent = activeKneeAngle + "°";
-          metric2Val.textContent = torsoLean + "°";
-
-          if (activeKneeAngle < 145) {
+          if (kneeAngle < 145) {
             stage = "DOWN";
-            if (activeKneeAngle < lowestPrimaryAngle) lowestPrimaryAngle = activeKneeAngle;
-
-            if (torsoLean > 30) {
-              formErrorInRep = true;
-              setBanner("warn", "Gövdeni dik tut, öne yaslanma!", `Gövde eğimi: ${torsoLean}° (Max 30°)`);
-              speak("Gövdeni dik tut", "warn");
-            } else if (activeKneeAngle <= 95) {
-              setBanner("good", "Mükemmel derinlik! Şimdi yüksel", `Diz açısı: ${activeKneeAngle}°`);
+            if (kneeAngle < lowestAngle) lowestAngle = kneeAngle;
+            if (lean > ex.maxLean) {
+              repHasFormError = true;
+              setCoachBanner("warn", "Gövdeni dik tut, öne yaslanma!", `Gövde eğimi: ${lean}°`);
+            } else if (kneeAngle <= ex.targetAngle) {
+              setCoachBanner("good", "Mükemmel derinlik! Şimdi yüksel", `Diz açısı: ${kneeAngle}°`);
             } else {
-              setBanner("", "Dizini kırmaya devam et...", `Mevcut açı: ${activeKneeAngle}° (Hedef: 95° altı)`);
+              setCoachBanner("", "Dizini kırmaya devam et...", `Açı: ${kneeAngle}° (Hedef: <${ex.targetAngle}°)`);
             }
-          } else if (activeKneeAngle > 162 && stage === "DOWN") {
-            if (lowestPrimaryAngle > 95) {
-              setBanner("warn", "Yetersiz iniş! Tekrar sayılmadı", `En fazla ${lowestPrimaryAngle}° indin`);
-              speak("Biraz daha derin in", "warn");
-            } else if (formErrorInRep) {
-              setBanner("warn", "Tekrar sayılmadı: Gövde öne eğildi", "Sırtını dik tutarak tekrarla");
+          } else if (kneeAngle > 162 && stage === "DOWN") {
+            userStats.attempts += 1;
+            if (lowestAngle > ex.targetAngle) {
+              setCoachBanner("warn", "Yetersiz iniş! Tekrar sayılmadı", `En fazla ${lowestAngle}° indin`);
+            } else if (repHasFormError) {
+              setCoachBanner("warn", "Tekrar sayılmadı: Gövde öne eğildi", "Dik duruşu koru");
             } else {
-              repCount++;
-              repCountEl.textContent = repCount;
-              setBanner("good", `Harika Lunge! (${repCount}. Tekrar)`, `En derin açı: ${lowestPrimaryAngle}°`);
-              speak(`Harika, ${repCount}`, "good", true);
+              currentReps++;
+              document.getElementById("studioRepCount").textContent = currentReps;
+              setCoachBanner("good", `Harika Lunge! (${currentReps}/${step.reps})`, `En derin açı: ${lowestAngle}°`);
+              if (currentReps >= step.reps) { onSetCompleted(); return; }
             }
-            stage = "UP";
-            lowestPrimaryAngle = 180;
-            formErrorInRep = false;
+            stage = "UP"; lowestAngle = 180; repHasFormError = false;
           } else if (stage === "UP") {
-            setBanner("", "Lunge Pozisyonu Hazır", "Bir adım öne çık ve dik bir gövdeyle alçal");
+            setCoachBanner("", "Lunge Hazır", "Dik gövdeyle adım at ve alçal");
+          }
+        } else if (ex.id === "plank") {
+          const bodyLine = calculate3DAngle(shoulder, hip, ankle);
+          document.getElementById("hudM1Val").textContent = bodyLine + "°";
+          document.getElementById("hudM2Val").textContent = `${currentReps}/${step.reps} sn`;
+
+          if (bodyLine >= 155) {
+            plankHoldAccumMs += dt;
+            const sec = Math.floor(plankHoldAccumMs / 1000);
+            if (sec > currentReps) {
+              currentReps = sec;
+              document.getElementById("studioRepCount").textContent = currentReps;
+              if (currentReps >= step.reps) { onSetCompleted(); return; }
+            }
+            setCoachBanner("good", "Mükemmel Plank Duruşu! Koru", `Vücut düzlüğü: ${bodyLine}°`);
+          } else {
+            setCoachBanner("warn", "Kalçanı hizala, belini düşürme!", `Duruş açısı: ${bodyLine}° (En az 155°)`);
           }
         }
       } else {
         guideFrame.classList.remove("ready");
-        statusBadge.textContent = "Kişi Aranıyor";
-        setBanner("warn", "Kameranın karşısına geç", "Tüm vücudun kadraja girecek şekilde konumlan");
+        setCoachBanner("warn", "Kameranın karşısına geç", "Tüm vücudun kadraja girecek şekilde yerleş");
       }
 
       requestAnimationFrame(predictLoop);
+    }
+
+    // Başlangıç kontrolü
+    if (userProfile) {
+      renderDashboard();
     }
   </script>
 </body>
