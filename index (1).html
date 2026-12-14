@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>AI Fitness Koçu - 3D Form Analizi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0b0f19; color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Üst Bar */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: rgba(15, 23, 42, 0.95); z-index: 10;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .exercise-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-block; margin-top: 3px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; background: #1e293b; color: #38bdf8; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn-sm {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.15);
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .rep-box { text-align: right; min-width: 54px; }
+    .rep-count { font-size: 26px; font-weight: 800; color: #22c55e; line-height: 1; }
+    .rep-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+
+    /* Kamera Alanı */
+    .stage { position: relative; flex: 1; width: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    video { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); z-index: 2; }
+
+    /* Kalibrasyon Çerçevesi */
+    .guide-frame {
+      position: absolute; inset: 14px; border: 3px dashed #f59e0b; border-radius: 20px;
+      z-index: 3; pointer-events: none; transition: border-color 0.25s ease;
+    }
+    .guide-frame.ready { border-color: #22c55e; border-style: solid; }
+
+    /* Canlı 3D Metrikler */
+    .metrics {
+      position: absolute; top: 24px; left: 24px; z-index: 4;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .metric-pill {
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(6px);
+      padding: 7px 11px; border-radius: 11px; border-left: 4px solid #38bdf8;
+    }
+    .metric-pill span { display: block; font-size: 10px; color: #94a3b8; }
+    .metric-pill strong { font-size: 16px; color: #fff; }
+
+    /* Canlı Geri Bildirim Bandı */
+    .feedback-banner {
+      position: absolute; bottom: 20px; left: 16px; right: 16px; z-index: 5;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
+      padding: 13px 16px; border-radius: 16px; text-align: center;
+      border: 1px solid rgba(255,255,255,0.14); transition: all 0.2s ease;
+    }
+    .feedback-banner.warn { background: rgba(185, 28, 28, 0.94); border-color: #fca5a5; }
+    .feedback-banner.good { background: rgba(21, 128, 61, 0.94); border-color: #86efac; }
+    .feedback-text { font-size: 15px; font-weight: 700; }
+    .sub-hint { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+
+    /* Hareket Seçim Ekranı */
+    .menu-overlay {
+      position: absolute; inset: 0; background: #0b0f19; z-index: 20;
+      display: flex; flex-direction: column; padding: 20px; overflow-y: auto;
+    }
+    .menu-header { margin-bottom: 18px; }
+    .menu-header h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .menu-header p { font-size: 13px; color: #94a3b8; }
+
+    .exercise-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+    .ex-card {
+      background: #1e293b; border: 2px solid transparent; border-radius: 16px;
+      padding: 14px 16px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .ex-card.selected { border-color: #22c55e; background: #162a2d; }
+    .ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .ex-name { font-size: 17px; font-weight: 800; color: #fff; }
+    .ex-angle-tag {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
+      background: rgba(56, 189, 248, 0.15); color: #38bdf8;
+    }
+    .ex-desc { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+    .ex-rules { margin-top: 8px; font-size: 11px; color: #94a3b8; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary {
+      margin-top: auto; width: 100%; background: #22c55e; color: #052e16; border: none;
+      padding: 16px; font-size: 16px; font-weight: 800; border-radius: 14px; cursor: pointer;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.3);
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div>
+      <div class="exercise-title" id="headerTitle">Bodyweight Squat</div>
+      <span class="badge" id="statusBadge">Hazır</span>
+    </div>
+    <div class="controls">
+      <button class="btn-sm active" id="soundToggleBtn" onclick="toggleSound()">🔊 Ses</button>
+      <button class="btn-sm" onclick="resetCounter()">Sıfırla</button>
+      <button class="btn-sm" onclick="openMenu()">Hareket</button>
+      <div class="rep-box">
+        <div class="rep-count" id="repCount">0</div>
+        <div class="rep-label">Tekrar</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <video id="webcam" playsinline muted></video>
+    <canvas id="outputCanvas"></canvas>
+    <div class="guide-frame" id="guideFrame"></div>
+
+    <div class="metrics">
+      <div class="metric-pill">
+        <span id="metric1Label">3D Diz Açısı</span>
+        <strong id="metric1Val">--°</strong>
+      </div>
+      <div class="metric-pill" style="border-left-color: #a855f7;">
+        <span id="metric2Label">Gövde / Duruş</span>
+        <strong id="metric2Val">--°</strong>
+      </div>
+      <div class="metric-pill" style="border-left-color: #f59e0b;">
+        <span>Kamera Açısı</span>
+        <strong id="cameraAngleVal">--</strong>
+      </div>
+    </div>
+
+    <div class="feedback-banner" id="feedbackBanner">
+      <div class="feedback-text" id="feedbackText">Kamera hazırlanıyor...</div>
+      <div class="sub-hint" id="subHint">Lütfen tripod rehberine göre konumlan</div>
+    </div>
+
+    <!-- Hareket Seçim Ekranı -->
+    <div class="menu-overlay" id="menuOverlay">
+      <div class="menu-header">
+        <h1>Çalışacağın Hareketi Seç</h1>
+        <p>Uygulama seçtiğin harekete göre kamera açısını ve 3D eklem kurallarını kilitler.</p>
+      </div>
+
+      <div class="exercise-list">
+        <div class="ex-card selected" data-ex="squat" onclick="selectExercise('squat', this)">
+          <div class="ex-top">
+            <span class="ex-name">1. Bodyweight Squat</span>
+            <span class="ex-angle-tag">45° Çapraz veya 90° Yan</span>
+          </div>
+          <div class="ex-desc">Tam karşı açı yerine yan/çapraz konumlanır. 3D diz açısının 95° altına inmesini ve sırtın öne eğilmemesini denetler.</div>
+          <div class="ex-rules">
+            <span>• Hedef Diz Açısı: &lt;95°</span>
+            <span>• Max Gövde Eğimi: 42°</span>
+          </div>
+        </div>
+
+        <div class="ex-card" data-ex="pushup" onclick="selectExercise('pushup', this)">
+          <div class="ex-top">
+            <span class="ex-name">2. Push-Up (Şınav)</span>
+            <span class="ex-angle-tag">90° Tam Yan Profil</span>
+          </div>
+          <div class="ex-desc">Telefonu yere yakın yan profile koy. Dirsek bükülmesini (&lt;90°) ve belin aşağı sarkmamasını (plank düzlüğü) ölçer.</div>
+          <div class="ex-rules">
+            <span>• Hedef Dirsek: &lt;90°</span>
+            <span>• Gövde Düzlüğü: &gt;155°</span>
+          </div>
+        </div>
+
+        <div class="ex-card" data-ex="lunge" onclick="selectExercise('lunge', this)">
+          <div class="ex-top">
+            <span class="ex-name">3. Lunge (Adımlama)</span>
+            <span class="ex-angle-tag">45° Çapraz veya 90° Yan</span>
+          </div>
+          <div class="ex-desc">Öndeki dizin 95° altına inmesini ve gövdenin dik kalmasını gerçek zamanlı analiz eder.</div>
+          <div class="ex-rules">
+            <span>• Ön Diz Açısı: &lt;95°</span>
+            <span>• Max Gövde Eğimi: 30°</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="startBtn">Seçili Hareketle Kamerayı Aç</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { PoseLandmarker, FilesetResolver, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("outputCanvas");
+    const ctx = canvas.getContext("2d");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const guideFrame = document.getElementById("guideFrame");
+    const statusBadge = document.getElementById("statusBadge");
+    const headerTitle = document.getElementById("headerTitle");
+    const repCountEl = document.getElementById("repCount");
+    const metric1Label = document.getElementById("metric1Label");
+    const metric1Val = document.getElementById("metric1Val");
+    const metric2Label = document.getElementById("metric2Label");
+    const metric2Val = document.getElementById("metric2Val");
+    const cameraAngleVal = document.getElementById("cameraAngleVal");
+    const feedbackBanner = document.getElementById("feedbackBanner");
+    const feedbackText = document.getElementById("feedbackText");
+    const subHint = document.getElementById("subHint");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+
+    let currentExercise = "squat";
+    let poseLandmarker = null;
+    let cameraStarted = false;
+    let running = false;
+    let soundEnabled = true;
+
+    // Hareket durum değişkenleri
+    let repCount = 0;
+    let stage = "UP";
+    let lowestPrimaryAngle = 180;
+    let formErrorInRep = false;
+    let lastSpokenTime = 0;
+    let lastSpokenMsg = "";
+
+    // Mobil uyumlu Web Audio API (Sesli uyarı çalışmasa bile net ton çalar)
+    let audioCtx = null;
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(type) {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === "good") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880, now + 0.12); // A5
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === "warn") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(220, now); // A3
+          osc.frequency.setValueAtTime(180, now + 0.15);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        }
+      } catch (e) {}
+    }
+
+    // Türkçe Sesli + Ton Destekli Bildirim
+    function speak(text, toneType = null, force = false) {
+      if (!soundEnabled) return;
+      const now = Date.now();
+      if (!force && text === lastSpokenMsg && now - lastSpokenTime < 3200) return;
+      if (!force && now - lastSpokenTime < 2200) return;
+
+      if (toneType) playTone(toneType);
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "tr-TR";
+          utter.rate = 1.05;
+          const voices = window.speechSynthesis.getVoices();
+          const trVoice = voices.find(v => v.lang.includes("tr"));
+          if (trVoice) utter.voice = trVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      lastSpokenTime = now;
+      lastSpokenMsg = text;
+    }
+
+    window.toggleSound = () => {
+      unlockAudio();
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? "🔊 Ses" : "🔇 Sessiz";
+      soundToggleBtn.classList.toggle("active", soundEnabled);
+      if (soundEnabled) speak("Sesli koç aktif", "good", true);
+    };
+
+    window.selectExercise = (exKey, cardEl) => {
+      currentExercise = exKey;
+      document.querySelectorAll(".ex-card").forEach(c => c.classList.remove("selected"));
+      cardEl.classList.add("selected");
+    };
+
+    window.openMenu = () => {
+      running = false;
+      menuOverlay.style.display = "flex";
+      startBtn.textContent = "Seçili Harekete Geç";
+    };
+
+    window.resetCounter = () => {
+      repCount = 0;
+      repCountEl.textContent = "0";
+      stage = "UP";
+      lowestPrimaryAngle = 180;
+      formErrorInRep = false;
+      speak("Sayaç sıfırlandı", null, true);
+    };
+
+    function applyExerciseConfig() {
+      repCount = 0;
+      repCountEl.textContent = "0";
+      stage = "UP";
+      lowestPrimaryAngle = 180;
+      formErrorInRep = false;
+
+      if (currentExercise === "squat") {
+        headerTitle.textContent = "Bodyweight Squat";
+        metric1Label.textContent = "3D Diz Açısı (<95°)";
+        metric2Label.textContent = "Gövde Eğimi (<42°)";
+      } else if (currentExercise === "pushup") {
+        headerTitle.textContent = "Push-Up (Şınav)";
+        metric1Label.textContent = "3D Dirsek (<90°)";
+        metric2Label.textContent = "Bel Düzlüğü (>155°)";
+      } else if (currentExercise === "lunge") {
+        headerTitle.textContent = "Lunge (Adımlama)";
+        metric1Label.textContent = "3D Ön Diz (<95°)";
+        metric2Label.textContent = "Gövde Eğimi (<30°)";
+      }
+    }
+
+    // GERÇEK 3D VEKTÖR AÇISI (X, Y, Z Koordinatları ile kamera açısından bağımsız)
+    function calculate3DAngle(a, b, c) {
+      const v1 = { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+      const v2 = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
+      const dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+      const mag1 = Math.sqrt(v1.x * v1.x + v1.y * v1.y + v1.z * v1.z);
+      const mag2 = Math.sqrt(v2.x * v2.x + v2.y * v2.y + v2.z * v2.z);
+      if (mag1 * mag2 === 0) return 180;
+      const cosAngle = Math.max(-1, Math.min(1, dot / (mag1 * mag2)));
+      return Math.round((Math.acos(cosAngle) * 180) / Math.PI);
+    }
+
+    // 3D Dikey Eksene Göre Gövde Eğim Açısı
+    function calculate3DTorsoLean(shoulder, hip) {
+      const dx = shoulder.x - hip.x;
+      const dy = hip.y - shoulder.y; // Yukarı yön pozitif
+      const dz = shoulder.z - hip.z;
+      const horizDist = Math.sqrt(dx * dx + dz * dz);
+      const angle = Math.atan2(horizDist, Math.max(0.01, dy)) * (180 / Math.PI);
+      return Math.round(angle);
+    }
+
+    // Kullanıcının kameraya duruş açısını tespit et (Ön vs 45° Çapraz vs 90° Yan)
+    function detectBodyOrientation(worldLm) {
+      const leftShoulder = worldLm[11];
+      const rightShoulder = worldLm[12];
+      const dx = Math.abs(leftShoulder.x - rightShoulder.x);
+      const dz = Math.abs(leftShoulder.z - rightShoulder.z);
+      const yawAngle = Math.round(Math.atan2(dz, Math.max(0.01, dx)) * (180 / Math.PI));
+      // 0° = Tam karşı, 45° = Çapraz, 90° = Tam yan
+      return yawAngle;
+    }
+
+    function setBanner(type, title, hint) {
+      feedbackBanner.className = "feedback-banner " + (type || "");
+      feedbackText.textContent = title;
+      subHint.textContent = hint;
+    }
+
+    async function initMediaPipe() {
+      startBtn.textContent = "3D Yapay Zeka Yükleniyor...";
+      startBtn.disabled = true;
+
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+
+      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.6,
+        minPosePresenceConfidence: 0.6,
+        minTrackingConfidence: 0.6
+      });
+    }
+
+    async function handleStartClick() {
+      // Kullanıcı tıkladığı ilk milisaniyede ses motorunu kilitsiz aç
+      unlockAudio();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
+      applyExerciseConfig();
+
+      if (!cameraStarted) {
+        try {
+          await initMediaPipe();
+          if ("wakeLock" in navigator) {
+            try { await navigator.wakeLock.request("screen"); } catch (e) {}
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          video.srcObject = stream;
+          await video.play();
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          cameraStarted = true;
+        } catch (err) {
+          alert("Kamera açılamadı. HTTPS üzerinden açtığınızdan ve izin verdiğinizden emin olun.\n" + err.message);
+          startBtn.textContent = "Tekrar Dene";
+          startBtn.disabled = false;
+          return;
+        }
+      }
+
+      menuOverlay.style.display = "none";
+      startBtn.disabled = false;
+      running = true;
+      speak(`${headerTitle.textContent} seçildi. Lütfen yan açıya geçin`, "good", true);
+      predictLoop();
+    }
+
+    startBtn.addEventListener("click", handleStartClick);
+
+    const drawingUtils = new DrawingUtils(ctx);
+
+    function predictLoop() {
+      if (!running) return;
+      const nowInMs = performance.now();
+      const results = poseLandmarker.detectForVideo(video, nowInMs);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (results.landmarks && results.landmarks.length > 0 && results.worldLandmarks && results.worldLandmarks.length > 0) {
+        const lm2D = results.landmarks[0];
+        const lm3D = results.worldLandmarks[0];
+
+        drawingUtils.drawConnectors(lm2D, PoseLandmarker.POSE_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
+        drawingUtils.drawLandmarks(lm2D, { color: "#22c55e", lineWidth: 1, radius: 4 });
+
+        // Kameraya en net görünen tarafı seç
+        const leftVis = (lm2D[11].visibility + lm2D[23].visibility + lm2D[25].visibility + lm2D[27].visibility) / 4;
+        const rightVis = (lm2D[12].visibility + lm2D[24].visibility + lm2D[26].visibility + lm2D[28].visibility) / 4;
+        const useLeft = leftVis >= rightVis;
+
+        // 2D Kadraj sınır kontrolü için noktalar
+        const checkPts2D = currentExercise === "pushup"
+          ? [lm2D[useLeft ? 11 : 12], lm2D[useLeft ? 13 : 14], lm2D[useLeft ? 15 : 16], lm2D[useLeft ? 23 : 24], lm2D[useLeft ? 27 : 28]]
+          : [lm2D[useLeft ? 11 : 12], lm2D[useLeft ? 23 : 24], lm2D[useLeft ? 25 : 26], lm2D[useLeft ? 27 : 28]];
+
+        const inFrame = checkPts2D.every(
+          p => p.visibility > 0.6 && p.x > 0.04 && p.x < 0.96 && p.y > 0.04 && p.y < 0.96
+        );
+
+        if (!inFrame) {
+          guideFrame.classList.remove("ready");
+          statusBadge.textContent = "Kadraj Dışı";
+          statusBadge.style.color = "#f59e0b";
+          setBanner("warn", "Tüm vücudun kadraja girmeli", "Telefonu biraz geri al; baştan ayak bileğine kadar görünmelisin");
+          requestAnimationFrame(predictLoop);
+          return;
+        }
+
+        // Kamera duruş açısı (0° Ön -> 90° Tam Yan)
+        const yawAngle = detectBodyOrientation(lm3D);
+        let angleLabel = yawAngle < 25 ? `Ön (${yawAngle}°)` : (yawAngle < 65 ? `Çapraz (${yawAngle}°)` : `Yan (${yawAngle}°)`);
+        cameraAngleVal.textContent = angleLabel;
+
+        // Hareket bazlı minimum kamera açısı zorunluluğu (Tam karşıdan ölçüm hatasını engeller)
+        const minRequiredYaw = currentExercise === "pushup" ? 55 : 32;
+        if (yawAngle < minRequiredYaw) {
+          guideFrame.classList.remove("ready");
+          statusBadge.textContent = "Açı Yanlış";
+          statusBadge.style.color = "#f59e0b";
+          const targetTxt = currentExercise === "pushup" ? "90° tam yan profil" : "45° çapraz veya yan açı";
+          setBanner("warn", `Lütfen ${targetTxt} konumuna dön`, `Şu an tam karşıdan (${yawAngle}°) duruyorsun, eklemler gizleniyor`);
+          speak(`Lütfen ${targetTxt} konumuna dön`, "warn");
+          requestAnimationFrame(predictLoop);
+          return;
+        }
+
+        // Kadraj ve açı doğru!
+        guideFrame.classList.add("ready");
+        statusBadge.textContent = "3D Analiz Aktif";
+        statusBadge.style.color = "#22c55e";
+
+        // 3D Noktalar
+        const shoulder3D = lm3D[useLeft ? 11 : 12];
+        const elbow3D = lm3D[useLeft ? 13 : 14];
+        const wrist3D = lm3D[useLeft ? 15 : 16];
+        const hip3D = lm3D[useLeft ? 23 : 24];
+        const knee3D = lm3D[useLeft ? 25 : 26];
+        const ankle3D = lm3D[useLeft ? 27 : 28];
+
+        // --- HAREKET 1: SQUAT ---
+        if (currentExercise === "squat") {
+          const kneeAngle = calculate3DAngle(hip3D, knee3D, ankle3D);
+          const torsoLean = calculate3DTorsoLean(shoulder3D, hip3D);
+
+          metric1Val.textContent = kneeAngle + "°";
+          metric2Val.textContent = torsoLean + "°";
+
+          if (kneeAngle < 145) {
+            stage = "DOWN";
+            if (kneeAngle < lowestPrimaryAngle) lowestPrimaryAngle = kneeAngle;
+
+            if (torsoLean > 42) {
+              formErrorInRep = true;
+              setBanner("warn", "Göğsünü dik tut, öne eğilme!", `3D Gövde eğimi: ${torsoLean}° (Max 42°)`);
+              speak("Göğsünü dik tut, öne eğilme", "warn");
+            } else if (kneeAngle <= 95) {
+              setBanner("good", "Tam derinlik! Şimdi yukarı kalk", `3D Diz açısı: ${kneeAngle}°`);
+            } else {
+              setBanner("", "Çömelmeye devam et...", `Mevcut açı: ${kneeAngle}° (Hedef: 95° altı)`);
+            }
+          } else if (kneeAngle > 162 && stage === "DOWN") {
+            if (lowestPrimaryAngle > 95) {
+              setBanner("warn", "Yetersiz derinlik! Tekrar sayılmadı", `En fazla ${lowestPrimaryAngle}° indin, 95° altına inmelisin`);
+              speak("Biraz daha derin in", "warn");
+            } else if (formErrorInRep) {
+              setBanner("warn", "Tekrar sayılmadı: Sırtın fazla öne eğildi", "Gövdeni dik tutup tekrar dene");
+            } else {
+              repCount++;
+              repCountEl.textContent = repCount;
+              setBanner("good", `Harika Squat! (${repCount}. Tekrar)`, `En derin 3D açı: ${lowestPrimaryAngle}°`);
+              speak(`Harika, ${repCount}`, "good", true);
+            }
+            stage = "UP";
+            lowestPrimaryAngle = 180;
+            formErrorInRep = false;
+          } else if (stage === "UP") {
+            setBanner("", "3D Squat Hazır • Kontrollü Çömel", "Açı ve kadraj mükemmel");
+          }
+        }
+
+        // --- HAREKET 2: PUSH-UP (ŞINAV) ---
+        else if (currentExercise === "pushup") {
+          const elbowAngle = calculate3DAngle(shoulder3D, elbow3D, wrist3D);
+          const bodyLineAngle = calculate3DAngle(shoulder3D, hip3D, ankle3D);
+
+          metric1Val.textContent = elbowAngle + "°";
+          metric2Val.textContent = bodyLineAngle + "°";
+
+          if (bodyLineAngle < 152) {
+            formErrorInRep = true;
+            setBanner("warn", "Belini düşürme / Kalçanı düz tut!", `Vücut düzlüğü: ${bodyLineAngle}° (En az 155° olmalı)`);
+            speak("Belini düz tut", "warn");
+          } else if (elbowAngle < 145) {
+            stage = "DOWN";
+            if (elbowAngle < lowestPrimaryAngle) lowestPrimaryAngle = elbowAngle;
+
+            if (elbowAngle <= 92) {
+              setBanner("good", "Göğüs yeterince indi! Şimdi it", `3D Dirsek açısı: ${elbowAngle}°`);
+            } else {
+              setBanner("", "Gövdeni aşağı indirmeye devam et...", `Dirsek açısı: ${elbowAngle}° (Hedef: 90° altı)`);
+            }
+          } else if (elbowAngle > 160 && stage === "DOWN") {
+            if (lowestPrimaryAngle > 92) {
+              setBanner("warn", "Yarım şınav! Daha fazla inmelisin", `En fazla ${lowestPrimaryAngle}° indin`);
+              speak("Biraz daha aşağı in", "warn");
+            } else if (formErrorInRep) {
+              setBanner("warn", "Tekrar sayılmadı: Bel düzlüğü bozuldu", "Karın kaslarını sıkıp düz çizgiyi koru");
+            } else {
+              repCount++;
+              repCountEl.textContent = repCount;
+              setBanner("good", `Harika Şınav! (${repCount}. Tekrar)`, `En derin dirsek açısı: ${lowestPrimaryAngle}°`);
+              speak(`Harika, ${repCount}`, "good", true);
+            }
+            stage = "UP";
+            lowestPrimaryAngle = 180;
+            formErrorInRep = false;
+          } else if (stage === "UP") {
+            setBanner("", "Şınav Pozisyonu Hazır", "Vücut düzlüğünü bozmadan göğsünü yere yaklaştır");
+          }
+        }
+
+        // --- HAREKET 3: LUNGE (ADIMLAMA) ---
+        else if (currentExercise === "lunge") {
+          const leftKnee3D = calculate3DAngle(lm3D[23], lm3D[25], lm3D[27]);
+          const rightKnee3D = calculate3DAngle(lm3D[24], lm3D[26], lm3D[28]);
+          const activeKneeAngle = Math.min(leftKnee3D, rightKnee3D);
+          const torsoLean = calculate3DTorsoLean(shoulder3D, hip3D);
+
+          metric1Val.textContent = activeKneeAngle + "°";
+          metric2Val.textContent = torsoLean + "°";
+
+          if (activeKneeAngle < 145) {
+            stage = "DOWN";
+            if (activeKneeAngle < lowestPrimaryAngle) lowestPrimaryAngle = activeKneeAngle;
+
+            if (torsoLean > 30) {
+              formErrorInRep = true;
+              setBanner("warn", "Gövdeni dik tut, öne yaslanma!", `Gövde eğimi: ${torsoLean}° (Max 30°)`);
+              speak("Gövdeni dik tut", "warn");
+            } else if (activeKneeAngle <= 95) {
+              setBanner("good", "Mükemmel derinlik! Şimdi yüksel", `Diz açısı: ${activeKneeAngle}°`);
+            } else {
+              setBanner("", "Dizini kırmaya devam et...", `Mevcut açı: ${activeKneeAngle}° (Hedef: 95° altı)`);
+            }
+          } else if (activeKneeAngle > 162 && stage === "DOWN") {
+            if (lowestPrimaryAngle > 95) {
+              setBanner("warn", "Yetersiz iniş! Tekrar sayılmadı", `En fazla ${lowestPrimaryAngle}° indin`);
+              speak("Biraz daha derin in", "warn");
+            } else if (formErrorInRep) {
+              setBanner("warn", "Tekrar sayılmadı: Gövde öne eğildi", "Sırtını dik tutarak tekrarla");
+            } else {
+              repCount++;
+              repCountEl.textContent = repCount;
+              setBanner("good", `Harika Lunge! (${repCount}. Tekrar)`, `En derin açı: ${lowestPrimaryAngle}°`);
+              speak(`Harika, ${repCount}`, "good", true);
+            }
+            stage = "UP";
+            lowestPrimaryAngle = 180;
+            formErrorInRep = false;
+          } else if (stage === "UP") {
+            setBanner("", "Lunge Pozisyonu Hazır", "Bir adım öne çık ve dik bir gövdeyle alçal");
+          }
+        }
+      } else {
+        guideFrame.classList.remove("ready");
+        statusBadge.textContent = "Kişi Aranıyor";
+        setBanner("warn", "Kameranın karşısına geç", "Tüm vücudun kadraja girecek şekilde konumlan");
+      }
+
+      requestAnimationFrame(predictLoop);
+    }
+  </script>
+</body>
+</html>
