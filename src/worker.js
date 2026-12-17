@@ -21,6 +21,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!env.DB) return json({error: 'Hesap sistemi henüz etkin değil (veritabanı bağlı değil)'}, 503);
     try {
       return await route(req, env, url);
     } catch (e) {

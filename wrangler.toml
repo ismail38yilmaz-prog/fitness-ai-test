@@ -1,6 +1,6 @@
 # FormCoach — Cloudflare Workers yapılandırması
-# Eski projenin üzerine yazmak istersen name = "fitness-ai-test" yap.
-name = "formcoach"
+# Cloudflare'deki Worker adıyla aynı olmalı
+name = "fitness-ai-test"
 main = "src/worker.js"
 compatibility_date = "2025-06-01"
 
@@ -11,11 +11,12 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Veritabanı: `npx wrangler d1 create formcoach` komutunun verdiği database_id'yi buraya yapıştır.
-[[d1_databases]]
-binding = "DB"
-database_name = "formcoach"
-database_id = "BURAYA-D1-ID-YAPISTIR"
+# Veritabanı: D1 oluşturulunca aşağıdaki 4 satırın başındaki # işaretlerini kaldır ve database_id'yi yapıştır.
+# Veritabanı bağlanana kadar uygulama hesapsız (tarayıcıda saklayarak) çalışır.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "formcoach"
+# database_id = "BURAYA-D1-ID-YAPISTIR"
 
 [vars]
 # Free kullanıcının ayda buluta kaydedebileceği analiz sayısı
