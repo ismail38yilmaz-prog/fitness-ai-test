@@ -5,7 +5,7 @@
      POST   /api/logout                                  oturumu kapat
      GET    /api/me                                      kullanıcı + plan + kota
      GET    /api/data                                    tüm veriler {key: {value, updated_at}}
-     PUT    /api/data/:key     {value, updated_at}       tek anahtarı kaydet (profile|checkins|analyses|flags)
+     PUT    /api/data/:key     {value, updated_at}       tek anahtarı kaydet (profile|checkins|analyses|flags|sessions)
      GET    /api/export                                  tüm verileri JSON olarak indir (KVKK)
      DELETE /api/me            {password}                hesabı ve tüm verileri sil
      GET    /api/connect/:p    Strava/Polar bağlantısını başlat (yönlendirme)
@@ -18,7 +18,7 @@
    değiştiren isteklerde X-FC başlığı (CSRF), 10 hatalı girişte 15 dk kilit, gövde boyut sınırı.
 */
 import {connectStart, connectCallback, listConnections, disconnect, deleteAllConnections, summary, stravaWebhook, providerStatus} from './wearables.js';
-const KEYS = ['profile','checkins','analyses','flags'];
+const KEYS = ['profile','checkins','analyses','flags','sessions'];
 const SESSION_DAYS = 30;
 const MAX_BODY = 600_000;
 const PBKDF2_ITER = 100_000;
@@ -220,6 +220,7 @@ function validate(key, v) {
   if (!Array.isArray(v)) fail(400, 'Geçersiz veri');
   if (key === 'checkins') return v.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && !x.demo).slice(-730);
   if (key === 'analyses') return v.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).slice(0, 500);
+  if (key === 'sessions') return v.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).slice(0, 1000);
   return v;
 }
 

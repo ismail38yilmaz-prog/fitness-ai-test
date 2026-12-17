@@ -109,6 +109,7 @@ const SCALES = [
 function draft(){ return Store.get('draft',null) || {sleep:7.5,sq:3,sore:2,stress:2,energy:3,hrv:'',rhr:'',rpe:'',min:'',ill:false}; }
 
 function renderToday(){
+  autofillFromSessions();
   const e = todayEntry(), r = e ? readiness(e, hist) : null;
   const P = plan(), dow = dowIdx();
   const sess = P.week[dow];
@@ -132,6 +133,9 @@ function renderToday(){
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
     .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
+    .lvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+    .zbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--el);margin-top:12px}
+    .zbar div{height:100%}
     .vos{color:#FC5200;font-weight:800;text-decoration:underline;font-size:13px;white-space:nowrap}
     .chip{padding:8px 12px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-size:14px;font-weight:700}
     .bars{display:flex;gap:4px;align-items:end;height:70px}
@@ -165,6 +169,7 @@ function renderToday(){
         ${sessionHTML(ad.sess, true)}
         ${!r?`<div class="tiny mute" style="margin-top:12px">Sabah check-in’ini yaparsan seans hazırlık durumuna göre uyarlanır.</div>`:''}
       </div>
+      <div class="card" id="liveCard">${liveHTML(ad.sess)}</div>
       ${trendHTML()}
     </div>
   </div>
@@ -271,6 +276,64 @@ function readDraft(){
   const d = draft();
   if($('ci_sleep')){ d.sleep=$('ci_sleep').value; d.hrv=$('ci_hrv').value; d.rhr=$('ci_rhr').value; d.rpe=$('ci_rpe').value; d.min=$('ci_min').value; d.ill=$('ci_ill').checked; }
   return d;
+}
+
+/* ---------- CANLI ANTRENMAN ---------- */
+window.hrMaxOf = () => hrZones(profile, rhrBase()).max;
+const ZCOL=['#555b6e','#7aa7ff','#3ecf8e','#f5b942','#ff8a3d','#ff4d5e'];
+const fmtT = ms => { const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60, p=n=>String(n).padStart(2,'0'); return (h?h+':':'')+p(m)+':'+p(x); };
+let hrvRun=null;
+function liveHTML(sess){
+  const sup = HR.supported();
+  const hrRow = !sup
+    ? `<div class="banner info" style="margin-top:10px">Bu tarayıcı Bluetooth desteklemiyor (iPhone’da Safari de desteklemez). iPhone’da canlı nabız için uygulamayı <b>Bluefy</b> tarayıcısında (App Store, ücretsiz) aç; bilgisayarda ya da Android’de Chrome kullan. Nabızsız kayıt yine çalışır.</div>`
+    : HR.status==='connected'||HR.status==='reconnecting'
+      ? `<div class="row" style="justify-content:space-between;margin-top:10px"><span class="small"><span class="pill ok">${HR.status==='reconnecting'?'Yeniden bağlanıyor…':'Bağlı'}</span> ${esc(HR.name)}</span><button class="btn sm" data-act="hrOff">Bağlantıyı kes</button></div>`
+      : `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="hrOn">${HR.status==='connecting'?'Aranıyor…':'Nabız sensörü / saat bağla'}</button><span class="tiny mute">Garmin’de “Nabzı yayınla” (Broadcast Heart Rate) özelliğini aç.</span></div>`;
+  const recent = (Store.get('sessions',[])||[]).slice(0,3);
+  if(!Session.active()) return `
+    <div class="row" style="justify-content:space-between"><h4 style="font-size:17px;font-weight:900">Canlı antrenman</h4>${HR.bpm?`<span class="pill"><b id="lvBpm2">${HR.bpm}</b>&nbsp;atım/dk</span>`:''}</div>
+    <p class="small mute" style="margin:6px 0 10px">Antrenmanı buradan başlat; süre, nabız bölgeleri ve yük kaydedilir. Saat şart değil.</p>
+    <div class="row"><input id="lvName" type="text" value="${esc(sess&&!sess.rest?sess.name:'Antrenman')}" style="flex:1;min-width:160px" aria-label="Seans adı"><button class="btn gold" data-act="sesStart">Başlat</button></div>
+    ${hrRow}
+    ${HR.status==='connected'?`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="hrvStart" ${hrvRun?'disabled':''}>${hrvRun?'Ölçülüyor…':'Sabah HRV ölç (2 dk)'}</button><span class="tiny mute" id="hrvMsg">Uzanarak, hareketsiz. Göğüs bandı gerekir; çoğu saat atım aralığı göndermez.</span></div>`:''}
+    ${recent.length?`<h5 style="margin:16px 0 6px;font-size:14px">Son kayıtlar</h5>${recent.map(x=>`<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.date)} · ${esc(x.name)} · ${x.minutes} dk${x.avgHr?` · ort. ${x.avgHr}`:''}</span><span class="mute">RPE ${x.rpe??'—'} · yük ${x.load??'—'}</span></div>`).join('')}`:''}`;
+  const s=Session.s, paused=!!s.pausedAt;
+  return `
+    <div class="row" style="justify-content:space-between"><h4 style="font-size:17px;font-weight:900">${esc(s.name)}</h4><span class="pill ${paused?'warn':'ok'}">${paused?'Duraklatıldı':'Kayıtta'}</span></div>
+    <div class="lvgrid">
+      <div><div class="tiny mute">Süre</div><div class="disp" style="font-size:52px" id="lvTime">${fmtT(Session.elapsed())}</div></div>
+      <div><div class="tiny mute">Nabız</div><div class="disp" style="font-size:52px" id="lvBpm">${HR.bpm??'—'}</div><div class="tiny" id="lvZone"></div></div>
+    </div>
+    <div class="zbar" id="lvZbar"></div>
+    <div class="row tiny mute" style="justify-content:space-between;margin-top:6px"><span id="lvStats"></span></div>
+    <div class="row" style="margin-top:14px">${paused?`<button class="btn" data-act="sesResume">Devam</button>`:`<button class="btn" data-act="sesPause">Duraklat</button>`}<button class="btn gold" data-act="sesStop">Bitir</button><button class="btn sm" data-act="sesDiscard" style="color:var(--risk)">Sil</button></div>
+    ${hrRow}`;
+}
+window.onSessionTick = () => {
+  if(!$('lvTime')) return;
+  $('lvTime').textContent = fmtT(Session.elapsed());
+  const s=Session.s; if(!s) return;
+  if(HR.bpm){ const z=Session.zoneOf(HR.bpm); $('lvBpm').textContent=HR.bpm; $('lvBpm').style.color=ZCOL[z]; $('lvZone').textContent = z?`Bölge ${z} · %${Math.round(100*HR.bpm/hrMaxOf())} maks`:'Bölge altı'; }
+  const tot = s.zoneMs.slice(1).reduce((a,b)=>a+b,0);
+  $('lvZbar').innerHTML = tot ? s.zoneMs.slice(1).map((ms,i)=>`<div style="width:${100*ms/tot}%;background:${ZCOL[i+1]}" title="Bölge ${i+1}"></div>`).join('') : '';
+  $('lvStats').textContent = s.hrN ? `Ort. ${Math.round(s.hrSum/s.hrN)} · maks ${s.hrMax} atım/dk · TRIMP ${Math.round(s.trimp)}` : 'Nabız verisi yok: süre ve RPE ile kaydedilecek';
+};
+let lastHrStatus=HR.status, hadBpm=false;
+HR.on(()=>{
+  if(Session.active()){ onSessionTick(); if(HR.status!==lastHrStatus){ lastHrStatus=HR.status; $('liveCard') && ($('liveCard').innerHTML=liveHTML(plan().week[dowIdx()])); } return; }
+  if(HR.status!==lastHrStatus || (!!HR.bpm)!==hadBpm){ lastHrStatus=HR.status; hadBpm=!!HR.bpm; if($('liveCard') && !$('lvName')?.matches(':focus')) $('liveCard').innerHTML = liveHTML(plan().week[dowIdx()]); }
+  else if($('lvBpm2')) $('lvBpm2').textContent=HR.bpm;
+});
+function autofillFromSessions(){
+  if(todayEntry()) return;
+  const y=addDays(TODAY,-1), ss=(Store.get('sessions',[])||[]).filter(s=>s.date===y);
+  if(!ss.length) return;
+  const d=draft(); if(d.min || d.rpe) return;
+  const min=ss.reduce((a,s)=>a+s.minutes,0), rpeS=ss.filter(s=>s.rpe!=null);
+  d.min=min; if(rpeS.length) d.rpe=Math.round(rpeS.reduce((a,s)=>a+s.rpe*s.minutes,0)/Math.max(1,rpeS.reduce((a,s)=>a+s.minutes,0)));
+  d._wsrc=[d._wsrc,'dünkü kayıtlı antrenman'].filter(Boolean).join(', ');
+  Store.set('draft',d);
 }
 
 /* ---------- PLAN ---------- */
@@ -671,6 +734,29 @@ document.addEventListener('click', e=>{
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
   if(d.set){ readProfile(); profile[d.set] = d.set==='days' ? +d.v : d.v; return saveProfile(true); }
+  if(d.act==='hrOn'){ HR.connect().then(()=>{ renderToday(); toast('Nabız sensörü bağlandı: '+HR.name); }).catch(err=>{ renderToday(); if(err.name!=='NotFoundError') toast(err.message); }); renderToday(); return; }
+  if(d.act==='hrOff'){ HR.disconnect(); return renderToday(); }
+  if(d.act==='sesStart'){ Session.start(($('lvName').value||'Antrenman').slice(0,60)); renderToday(); return; }
+  if(d.act==='sesPause'){ Session.pause(); return renderToday(); }
+  if(d.act==='sesResume'){ Session.resume(); return renderToday(); }
+  if(d.act==='sesDiscard') return dialog('<h3 style="font-size:20px;font-weight:900;margin-bottom:8px">Kayıt silinsin mi?</h3><p class="small">Bu antrenman kaydedilmeden silinir.</p>', ()=>{ Session.discard(); renderToday(); }, 'Sil');
+  if(d.act==='sesStop'){ Session.pause(); return dialog(`<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Antrenman ne kadar zordu?</h3><p class="small mute" style="margin:0 0 10px">0 = dinlenme, 5 = zor, 10 = maksimum efor</p><div class="seg" style="grid-template-columns:repeat(6,minmax(0,1fr))">${[0,1,2,3,4,5,6,7,8,9,10].map(v=>`<button type="button" data-rpe="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`,
+    ()=>{ const sel=document.querySelector('[data-rpe][aria-pressed=true]'); const rec=Session.finish(sel?+sel.dataset.rpe:null); renderToday(); renderPlan(); toast(`Kaydedildi: ${rec.minutes} dk${rec.load!=null?`, yük ${rec.load}`:''}.`); }, 'Kaydet', 'Geri'); }
+  if(d.rpe!=null){ t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return; }
+  if(d.act==='hrvStart'){
+    HR.rr=[]; hrvRun=Date.now(); renderToday();
+    const msg=()=>$('hrvMsg');
+    const iv=setInterval(()=>{
+      const el=(Date.now()-hrvRun)/1000;
+      if(el>15 && HR.rr.length<5){ clearInterval(iv); hrvRun=null; renderToday(); toast('Bu cihaz atım aralığı (RR) göndermiyor; HRV için göğüs bandı gerekir. Saatin HRV değerini elle girebilirsin.'); return; }
+      if(msg()) msg().textContent=`Ölçülüyor: ${Math.round(el)}/120 sn · ${HR.rr.length} atım`;
+      if(el>=120){ clearInterval(iv); hrvRun=null; const r=rmssd(HR.rr);
+        if(!r){ renderToday(); toast('Yeterli temiz atım kaydedilemedi. Hareketsiz kalarak tekrar dene.'); return; }
+        const dr=draft(); dr.hrv=Math.round(r.rmssd); dr.rhr=Math.round(r.hr); dr._wsrc=[dr._wsrc,'HRV ölçümü'].filter(Boolean).join(', '); Store.set('draft',dr);
+        editingCheckin = !!todayEntry(); renderToday(); toast(`HRV (RMSSD) ${Math.round(r.rmssd)} ms, nabız ${Math.round(r.hr)}. Check-in’e eklendi.`); }
+    },1000);
+    return;
+  }
   if(d.act==='wConn'){ location.href='/api/connect/'+d.p; return; }
   if(d.act==='wDisc') return dialog(`<h3 style="font-size:20px;font-weight:900;margin-bottom:8px">Bağlantı kaldırılsın mı?</h3><p class="small">FormCoach’un ${esc(d.p==='strava'?'Strava':'Polar')} erişimi iptal edilir. İstediğin zaman yeniden bağlayabilirsin.</p>`,
     ()=>Wear.disconnect(d.p).then(()=>{ renderToday(); toast('Bağlantı kaldırıldı.'); }).catch(e=>toast(e.message)), 'Kaldır');

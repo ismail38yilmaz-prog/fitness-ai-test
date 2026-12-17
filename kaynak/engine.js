@@ -193,6 +193,9 @@ function baselines(hist, beforeISO){
 
 function acwr(hist, todayISO){
   const loads = {}; hist.forEach(h=>{ if(h.load>0) loads[addDays(h.date,-1)] = +h.load; });
+  // Uygulama içi kaydedilen seanslar varsa o günün yükü onlardan hesaplanır (çift sayım yok)
+  const ses = {}; (Store.get('sessions',[])||[]).forEach(s=>{ if(s.load>0) ses[s.date]=(ses[s.date]||0)+s.load; });
+  Object.assign(loads, ses);
   const days = Object.keys(loads).sort(); if(!days.length) return null;
   const start = days[0], span=[];
   for(let d=start; d<todayISO; d=addDays(d,1)) span.push(loads[d]||0);

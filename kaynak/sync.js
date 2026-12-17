@@ -2,7 +2,7 @@
    Uygulama kendi alan adında (Cloudflare Workers) çalışırken /api uç noktalarını kullanır.
    Önizleme ortamında /api yoktur: senkron kendiliğinden kapalı kalır, her şey bu tarayıcıda çalışır. */
 const Cloud = {
-  KEYS:['profile','checkins','analyses','flags'],
+  KEYS:['profile','checkins','analyses','flags','sessions'],
   enabled:false, user:null, timers:{}, lastError:null,
   async api(path, opts={}){
     const r = await fetch('/api'+path, {credentials:'same-origin', ...opts,
@@ -36,7 +36,7 @@ const Cloud = {
   },
   async push(k){
     try{
-      const r = await this.api('/data/'+k, {method:'PUT', body:JSON.stringify({value:Store.get(k, k==='checkins'||k==='analyses'?[]:{}), updated_at:Store.ts(k)||Date.now()})});
+      const r = await this.api('/data/'+k, {method:'PUT', body:JSON.stringify({value:Store.get(k, ['checkins','analyses','sessions'].includes(k)?[]:{}), updated_at:Store.ts(k)||Date.now()})});
       Store.setTs(k, r.updated_at); this.lastError=null;
     }catch(e){ this.lastError=e.message; if(typeof onCloudError==='function') onCloudError(e); }
   },

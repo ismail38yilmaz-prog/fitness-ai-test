@@ -1,0 +1,95 @@
+/* FormCoach — canlı antrenman: Bluetooth nabız (standart Heart Rate Service) + seans kaydı
+   Saatler (Garmin "Nabzı yayınla", Polar, Coros...) ve göğüs bantları standart BLE nabız servisini yayınlar.
+   Web Bluetooth: Android ve bilgisayarda Chrome/Edge. iPhone Safari desteklemez. */
+const HR = {
+  device:null, char:null, bpm:null, rr:[], last:0, listeners:new Set(), status:'idle', name:'',
+  supported(){ return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+  on(fn){ this.listeners.add(fn); return ()=>this.listeners.delete(fn); },
+  emit(){ this.listeners.forEach(f=>{ try{ f(this); }catch(e){} }); },
+  async connect(){
+    if(!this.supported()) throw new Error('Bu tarayıcı Bluetooth desteklemiyor. Android ya da bilgisayarda Chrome kullan.');
+    this.status='connecting'; this.emit();
+    try{
+      this.device = await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+      this.name = this.device.name || 'Nabız sensörü';
+      this.device.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
+      await this.attach();
+    }catch(e){ this.status='idle'; this.emit(); throw e; }
+  },
+  async attach(){
+    const server = await this.device.gatt.connect();
+    const svc = await server.getPrimaryService('heart_rate');
+    this.char = await svc.getCharacteristic('heart_rate_measurement');
+    this.char.addEventListener('characteristicvaluechanged', e=>this.parse(e.target.value));
+    await this.char.startNotifications();
+    this.status='connected'; this.emit();
+  },
+  /* Heart Rate Measurement (0x2A37): bayrak bit0 = 16-bit nabız, bit3 = enerji alanı, bit4 = RR aralıkları (1/1024 sn) */
+  parse(dv){
+    const f = dv.getUint8(0); let i = 1;
+    const bpm = (f & 1) ? dv.getUint16(i, true) : dv.getUint8(i); i += (f & 1) ? 2 : 1;
+    if(f & 8) i += 2;
+    const rr = [];
+    if(f & 16) for(; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) * 1000 / 1024);
+    this.bpm = bpm || null; this.last = Date.now();
+    if(rr.length){ this.rr.push(...rr); if(this.rr.length > 2000) this.rr.splice(0, this.rr.length - 2000); }
+    Session.sample(this.bpm, rr);
+    this.emit();
+  },
+  async onDisconnect(){
+    this.status='reconnecting'; this.emit();
+    for(let k=0;k<3;k++){
+      await new Promise(r=>setTimeout(r, 1500*(k+1)));
+      try{ await this.attach(); return; }catch(e){}
+    }
+    this.status='idle'; this.bpm=null; this.emit();
+  },
+  disconnect(){ try{ this.device && this.device.gatt.disconnect(); }catch(e){} this.device=null; this.status='idle'; this.bpm=null; this.emit(); }
+};
+
+/* RMSSD: art arda RR farklarının karelerinin ortalamasının kökü. Hatalı atımlar ayıklanır. */
+function rmssd(rr){
+  const c = rr.filter(x=>x>300 && x<2000);
+  const ok = c.filter((x,i)=> i===0 || Math.abs(x-c[i-1]) < 0.2*c[i-1]);
+  if(ok.length < 30) return null;
+  let s=0,n=0; for(let i=1;i<ok.length;i++){ const d=ok[i]-ok[i-1]; s+=d*d; n++; }
+  return {rmssd: Math.sqrt(s/n), hr: 60000/(ok.reduce((a,b)=>a+b,0)/ok.length), beats: ok.length, rejected: c.length-ok.length};
+}
+
+/* Seans kaydı: sayfa yenilense de kaldığı yerden devam eder */
+const Session = {
+  s: Store.get('activeSession', null), tick:null, wake:null,
+  active(){ return !!this.s; },
+  elapsed(){ if(!this.s) return 0; const now = this.s.pausedAt || Date.now(); return Math.max(0, now - this.s.start - this.s.paused); },
+  start(name){
+    this.s = {name, start:Date.now(), paused:0, pausedAt:null, hrSum:0, hrN:0, hrMax:0, zoneMs:[0,0,0,0,0,0], trimp:0, lastT:Date.now()};
+    this.save(); this.keepAwake(); this.loop();
+  },
+  pause(){ if(!this.s || this.s.pausedAt) return; this.s.pausedAt=Date.now(); this.save(); },
+  resume(){ if(!this.s || !this.s.pausedAt) return; this.s.paused += Date.now()-this.s.pausedAt; this.s.pausedAt=null; this.s.lastT=Date.now(); this.save(); this.keepAwake(); },
+  zoneOf(bpm){ const max = (typeof hrMaxOf==='function') ? hrMaxOf() : 190; const p = bpm/max; return p<0.5?0: p<0.6?1: p<0.7?2: p<0.8?3: p<0.9?4:5; },
+  sample(bpm){
+    if(!this.s || this.s.pausedAt || !bpm) return;
+    const now=Date.now(), dt=Math.min(5000, now-this.s.lastT); this.s.lastT=now;
+    this.s.hrSum += bpm; this.s.hrN++; this.s.hrMax=Math.max(this.s.hrMax,bpm);
+    const z=this.zoneOf(bpm); this.s.zoneMs[z]+=dt;
+    this.s.trimp += (dt/60000) * z;   // Edwards TRIMP: bölgedeki dakika × bölge katsayısı (1–5)
+    if(this.s.hrN % 10 === 0) this.save();
+  },
+  finish(rpe){
+    if(!this.s) return null;
+    const min = Math.round(this.elapsed()/60000);
+    const rec = {date: localISO(new Date(this.s.start)), start: new Date(this.s.start).toISOString(), name: this.s.name, minutes: min,
+      rpe, load: rpe!=null ? rpe*min : null, avgHr: this.s.hrN ? Math.round(this.s.hrSum/this.s.hrN) : null, maxHr: this.s.hrMax || null,
+      trimp: this.s.hrN ? Math.round(this.s.trimp) : null, zones: this.s.zoneMs.slice(1).map(ms=>Math.round(ms/60000))};
+    const list = Store.get('sessions', []); list.unshift(rec); Store.set('sessions', list.slice(0, 1000));
+    this.discard();
+    return rec;
+  },
+  discard(){ this.s=null; Store.del('activeSession'); clearInterval(this.tick); this.tick=null; try{ this.wake && this.wake.release(); }catch(e){} this.wake=null; },
+  save(){ Store.set('activeSession', this.s, true); },
+  loop(){ clearInterval(this.tick); this.tick=setInterval(()=>{ if(typeof onSessionTick==='function') onSessionTick(); }, 1000); },
+  async keepAwake(){ try{ if('wakeLock' in navigator) this.wake = await navigator.wakeLock.request('screen'); }catch(e){} }
+};
+if(Session.s) Session.loop();
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && Session.s && !Session.s.pausedAt) Session.keepAwake(); });
