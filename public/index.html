@@ -195,11 +195,12 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(229,193,88,
     <button class="nv" data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Haftalık plan</button>
     <button class="nv" data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>Form testi</button>
     <button class="nv" data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Sporcu profili</button>
+    <button class="nv" data-act="wearSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/></svg><span id="sideWear">Saat bağla</span></button>
     <div class="mini" id="sideMini"></div>
   </aside>
   <div class="topbar">
     <button class="brand" id="homeBtn2" aria-label="Ana sayfa"><div class="logo" style="width:32px;height:32px;font-size:12px">FC</div><span style="font-size:14px">FORMCOACH</span></button>
-    <div id="hdrScore" class="pill">Hazırlık: —</div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="pill" data-act="wearSheet" id="hdrWear">Saat</button><div id="hdrScore" class="pill">Hazırlık: —</div></div>
   </div>
   <main>
     <section id="tab-today" data-tab></section>
@@ -233,7 +234,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(229,193,88,
 </style>
 
 <!-- Diyalog -->
-<style>#dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}#dlg .box{max-width:480px;width:100%}</style>
+<style>#dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}#dlg .box{max-width:520px;width:100%;max-height:90dvh;overflow:auto}.ws{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}</style>
 <div id="dlg" class="hidden" role="dialog" aria-modal="true"><div class="box card" id="dlgBox"></div></div>
 
 <div id="errBox" class="hidden" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#2a0d12;border:1px solid #ff4d5e;color:#ffd2d7;border-radius:14px;padding:12px 14px;font-size:14px"></div>
@@ -1055,6 +1056,7 @@ const HR = {
     try{
       this.device = await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
       this.name = this.device.name || 'Nabız sensörü';
+      try{ localStorage.setItem('fc.bleName', this.name); }catch(e){}
       this.device.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
       await this.attach();
     }catch(e){ this.status='idle'; this.emit(); throw e; }
@@ -1086,6 +1088,20 @@ const HR = {
       try{ await this.attach(); return; }catch(e){}
     }
     this.status='idle'; this.bpm=null; this.emit();
+  },
+  /* Daha önce izin verilmiş cihaza dokunmadan yeniden bağlanmayı dener (Chrome destekliyorsa) */
+  async autoReconnect(){
+    if(!this.supported() || !navigator.bluetooth.getDevices || this.status!=='idle') return false;
+    let name=null; try{ name=localStorage.getItem('fc.bleName'); }catch(e){}
+    if(!name) return false;
+    try{
+      const devs = await navigator.bluetooth.getDevices();
+      const dev = devs.find(d=>d.name===name) || devs[0]; if(!dev) return false;
+      this.device=dev; this.name=dev.name||name; this.status='connecting'; this.emit();
+      dev.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
+      if(dev.watchAdvertisements){ try{ await dev.watchAdvertisements(); await new Promise(r=>setTimeout(r,1500)); }catch(e){} }
+      await this.attach(); return true;
+    }catch(e){ this.status='idle'; this.device=null; this.emit(); return false; }
   },
   disconnect(){ try{ this.device && this.device.gatt.disconnect(); }catch(e){} this.device=null; this.status='idle'; this.bpm=null; this.emit(); }
 };
@@ -1471,7 +1487,37 @@ function go(t){
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
-function enter(t){ $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); }
+function enter(t){ $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); setTimeout(maybeAskWear, 700); }
+/* Girişte saat bağlantısı: kullanıcı menülerde aramak zorunda kalmasın */
+function wearConnected(){ return HR.status==='connected' || (Wear.info && Wear.info.connections.length>0); }
+function maybeAskWear(){
+  if(wearConnected() || Session.active() || !$('dlg').classList.contains('hidden')) return;
+  const pref = Store.get('wearPref', {});
+  if(pref.mode==='manual') return;
+  if(pref.asked===TODAY) return;
+  wearSheet();
+}
+function wearSheet(){
+  Store.set('wearPref', {...Store.get('wearPref',{}), asked:TODAY}, true);
+  const sup=HR.supported(), last=(()=>{ try{ return localStorage.getItem('fc.bleName'); }catch(e){ return null; } })();
+  const cloudRow = !Cloud.enabled ? '' : !Cloud.user
+    ? `<div class="ws"><div><b>Strava · Polar</b><div class="tiny mute">Uyku, HRV ve antrenman geçmişi için ücretsiz hesap gerekir.</div></div><button class="btn sm" data-ws="account">Hesap aç</button></div>`
+    : ['strava','polar'].map(p=>{ const n=p==='strava'?'Strava':'Polar', on=Wear.connected(p), cfg=Wear.configured(p);
+        return `<div class="ws"><div><b>${n}</b><div class="tiny mute">${p==='strava'?'Antrenman geçmişi (Garmin’i Strava’ya bağlayarak da gelir)':'Uyku, HRV, gece nabzı'}</div></div>${on?'<span class="pill ok">Bağlı</span>':cfg?`<button class="btn sm ${p==='strava'?'strava':''}" data-act="wConn" data-p="${p}">Bağlan</button>`:'<span class="pill mute">Yakında</span>'}</div>`; }).join('');
+  $('dlgBox').innerHTML = `
+    <h3 class="disp" style="font-size:38px;margin-bottom:6px">Saatini bağla</h3>
+    <p class="small mute" style="margin:0 0 14px">Bağlı saatle nabız, bölgeler ve antrenman yükü kendiliğinden gelir; hazırlık skoru daha doğru olur.</p>
+    <div class="grid" style="gap:8px">
+      <div class="ws"><div><b>Bluetooth ile canlı nabız</b><div class="tiny mute">${sup?'Garmin’de “Nabzı yayınla” (Broadcast Heart Rate) aç, sonra bağla.':'Bu tarayıcı desteklemiyor. iPhone’da uygulamayı Bluefy tarayıcısında aç; Android/bilgisayarda Chrome kullan.'}</div></div>
+        ${sup?`<button class="btn sm gold" data-ws="ble">${last?esc(last)+' bağla':'Bağla'}</button>`:''}</div>
+      ${cloudRow}
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <button class="btn sm" data-ws="manual">Saatim yok, elle gireceğim</button>
+      <button class="btn sm" data-ws="later">Şimdi değil</button>
+    </div>`;
+  $('dlg').classList.remove('hidden');
+}
 
 /* ---------- Diyalog ---------- */
 function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
@@ -1618,6 +1664,9 @@ function renderToday(){
   </div>
   ${branchFooter(branch())}`;
   renderSide();
+  const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : (Wear.info&&Wear.info.connections.length ? 'Saat bağlı' : 'Saat bağla');
+  if($('hdrWear')){ $('hdrWear').textContent = wl; $('hdrWear').style.color = wl==='Saat bağla'?'':'var(--ok)'; }
+  if($('sideWear')) $('sideWear').textContent = wl;
 }
 
 function ringSVG(score, zone){
@@ -1764,6 +1813,7 @@ window.onSessionTick = () => {
 };
 let lastHrStatus=HR.status, hadBpm=false;
 HR.on(()=>{
+  const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : 'Saat bağla'; if($('hdrWear')) $('hdrWear').textContent=wl; if($('sideWear')) $('sideWear').textContent=wl;
   if(Session.active()){ onSessionTick(); if(HR.status!==lastHrStatus){ lastHrStatus=HR.status; $('liveCard') && ($('liveCard').innerHTML=liveHTML(plan().week[dowIdx()])); } return; }
   if(HR.status!==lastHrStatus || (!!HR.bpm)!==hadBpm){ lastHrStatus=HR.status; hadBpm=!!HR.bpm; if($('liveCard') && !$('lvName')?.matches(':focus')) $('liveCard').innerHTML = liveHTML(plan().week[dowIdx()]); }
   else if($('lvBpm2')) $('lvBpm2').textContent=HR.bpm;
@@ -2177,6 +2227,14 @@ document.addEventListener('click', e=>{
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
   if(d.set){ readProfile(); profile[d.set] = d.set==='days' ? +d.v : d.v; return saveProfile(true); }
+  if(d.ws){
+    const close=()=>$('dlg').classList.add('hidden');
+    if(d.ws==='later') return close();
+    if(d.ws==='manual'){ Store.set('wearPref',{mode:'manual', asked:TODAY}, true); close(); toast('Tamam. Saat bağlamak istersen Bugün sekmesindeki “Saat” butonunu kullan.'); return; }
+    if(d.ws==='account'){ close(); go('profile'); setTimeout(()=>$('ac_email')&&$('ac_email').scrollIntoView({behavior:'smooth',block:'center'}),200); return; }
+    if(d.ws==='ble'){ HR.connect().then(()=>{ close(); go('today'); renderToday(); toast('Bağlandı: '+HR.name); }).catch(err=>{ if(err.name!=='NotFoundError') toast(err.message); }); return; }
+  }
+  if(d.act==='wearSheet') return wearSheet();
   if(d.act==='hrOn'){ HR.connect().then(()=>{ renderToday(); toast('Nabız sensörü bağlandı: '+HR.name); }).catch(err=>{ renderToday(); if(err.name!=='NotFoundError') toast(err.message); }); renderToday(); return; }
   if(d.act==='hrOff'){ HR.disconnect(); return renderToday(); }
   if(d.act==='sesStart'){ Session.start(($('lvName').value||'Antrenman').slice(0,60)); renderToday(); return; }
@@ -2236,6 +2294,7 @@ function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render
 new MutationObserver(()=>loadPhotos()).observe(document.body,{childList:true,subtree:true});
 renderLanding();
 renderAllTabs();
+HR.autoReconnect();
 Cloud.init().then(async changed=>{
   if(changed) reloadState();
   if(Cloud.enabled) renderAllTabs();

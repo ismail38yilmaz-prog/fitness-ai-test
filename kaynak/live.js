@@ -12,6 +12,7 @@ const HR = {
     try{
       this.device = await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
       this.name = this.device.name || 'Nabız sensörü';
+      try{ localStorage.setItem('fc.bleName', this.name); }catch(e){}
       this.device.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
       await this.attach();
     }catch(e){ this.status='idle'; this.emit(); throw e; }
@@ -43,6 +44,20 @@ const HR = {
       try{ await this.attach(); return; }catch(e){}
     }
     this.status='idle'; this.bpm=null; this.emit();
+  },
+  /* Daha önce izin verilmiş cihaza dokunmadan yeniden bağlanmayı dener (Chrome destekliyorsa) */
+  async autoReconnect(){
+    if(!this.supported() || !navigator.bluetooth.getDevices || this.status!=='idle') return false;
+    let name=null; try{ name=localStorage.getItem('fc.bleName'); }catch(e){}
+    if(!name) return false;
+    try{
+      const devs = await navigator.bluetooth.getDevices();
+      const dev = devs.find(d=>d.name===name) || devs[0]; if(!dev) return false;
+      this.device=dev; this.name=dev.name||name; this.status='connecting'; this.emit();
+      dev.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
+      if(dev.watchAdvertisements){ try{ await dev.watchAdvertisements(); await new Promise(r=>setTimeout(r,1500)); }catch(e){} }
+      await this.attach(); return true;
+    }catch(e){ this.status='idle'; this.device=null; this.emit(); return false; }
   },
   disconnect(){ try{ this.device && this.device.gatt.disconnect(); }catch(e){} this.device=null; this.status='idle'; this.bpm=null; this.emit(); }
 };

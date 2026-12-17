@@ -28,7 +28,37 @@ function go(t){
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
-function enter(t){ $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); }
+function enter(t){ $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); setTimeout(maybeAskWear, 700); }
+/* Girişte saat bağlantısı: kullanıcı menülerde aramak zorunda kalmasın */
+function wearConnected(){ return HR.status==='connected' || (Wear.info && Wear.info.connections.length>0); }
+function maybeAskWear(){
+  if(wearConnected() || Session.active() || !$('dlg').classList.contains('hidden')) return;
+  const pref = Store.get('wearPref', {});
+  if(pref.mode==='manual') return;
+  if(pref.asked===TODAY) return;
+  wearSheet();
+}
+function wearSheet(){
+  Store.set('wearPref', {...Store.get('wearPref',{}), asked:TODAY}, true);
+  const sup=HR.supported(), last=(()=>{ try{ return localStorage.getItem('fc.bleName'); }catch(e){ return null; } })();
+  const cloudRow = !Cloud.enabled ? '' : !Cloud.user
+    ? `<div class="ws"><div><b>Strava · Polar</b><div class="tiny mute">Uyku, HRV ve antrenman geçmişi için ücretsiz hesap gerekir.</div></div><button class="btn sm" data-ws="account">Hesap aç</button></div>`
+    : ['strava','polar'].map(p=>{ const n=p==='strava'?'Strava':'Polar', on=Wear.connected(p), cfg=Wear.configured(p);
+        return `<div class="ws"><div><b>${n}</b><div class="tiny mute">${p==='strava'?'Antrenman geçmişi (Garmin’i Strava’ya bağlayarak da gelir)':'Uyku, HRV, gece nabzı'}</div></div>${on?'<span class="pill ok">Bağlı</span>':cfg?`<button class="btn sm ${p==='strava'?'strava':''}" data-act="wConn" data-p="${p}">Bağlan</button>`:'<span class="pill mute">Yakında</span>'}</div>`; }).join('');
+  $('dlgBox').innerHTML = `
+    <h3 class="disp" style="font-size:38px;margin-bottom:6px">Saatini bağla</h3>
+    <p class="small mute" style="margin:0 0 14px">Bağlı saatle nabız, bölgeler ve antrenman yükü kendiliğinden gelir; hazırlık skoru daha doğru olur.</p>
+    <div class="grid" style="gap:8px">
+      <div class="ws"><div><b>Bluetooth ile canlı nabız</b><div class="tiny mute">${sup?'Garmin’de “Nabzı yayınla” (Broadcast Heart Rate) aç, sonra bağla.':'Bu tarayıcı desteklemiyor. iPhone’da uygulamayı Bluefy tarayıcısında aç; Android/bilgisayarda Chrome kullan.'}</div></div>
+        ${sup?`<button class="btn sm gold" data-ws="ble">${last?esc(last)+' bağla':'Bağla'}</button>`:''}</div>
+      ${cloudRow}
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <button class="btn sm" data-ws="manual">Saatim yok, elle gireceğim</button>
+      <button class="btn sm" data-ws="later">Şimdi değil</button>
+    </div>`;
+  $('dlg').classList.remove('hidden');
+}
 
 /* ---------- Diyalog ---------- */
 function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
@@ -175,6 +205,9 @@ function renderToday(){
   </div>
   ${branchFooter(branch())}`;
   renderSide();
+  const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : (Wear.info&&Wear.info.connections.length ? 'Saat bağlı' : 'Saat bağla');
+  if($('hdrWear')){ $('hdrWear').textContent = wl; $('hdrWear').style.color = wl==='Saat bağla'?'':'var(--ok)'; }
+  if($('sideWear')) $('sideWear').textContent = wl;
 }
 
 function ringSVG(score, zone){
@@ -321,6 +354,7 @@ window.onSessionTick = () => {
 };
 let lastHrStatus=HR.status, hadBpm=false;
 HR.on(()=>{
+  const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : 'Saat bağla'; if($('hdrWear')) $('hdrWear').textContent=wl; if($('sideWear')) $('sideWear').textContent=wl;
   if(Session.active()){ onSessionTick(); if(HR.status!==lastHrStatus){ lastHrStatus=HR.status; $('liveCard') && ($('liveCard').innerHTML=liveHTML(plan().week[dowIdx()])); } return; }
   if(HR.status!==lastHrStatus || (!!HR.bpm)!==hadBpm){ lastHrStatus=HR.status; hadBpm=!!HR.bpm; if($('liveCard') && !$('lvName')?.matches(':focus')) $('liveCard').innerHTML = liveHTML(plan().week[dowIdx()]); }
   else if($('lvBpm2')) $('lvBpm2').textContent=HR.bpm;
@@ -734,6 +768,14 @@ document.addEventListener('click', e=>{
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
   if(d.set){ readProfile(); profile[d.set] = d.set==='days' ? +d.v : d.v; return saveProfile(true); }
+  if(d.ws){
+    const close=()=>$('dlg').classList.add('hidden');
+    if(d.ws==='later') return close();
+    if(d.ws==='manual'){ Store.set('wearPref',{mode:'manual', asked:TODAY}, true); close(); toast('Tamam. Saat bağlamak istersen Bugün sekmesindeki “Saat” butonunu kullan.'); return; }
+    if(d.ws==='account'){ close(); go('profile'); setTimeout(()=>$('ac_email')&&$('ac_email').scrollIntoView({behavior:'smooth',block:'center'}),200); return; }
+    if(d.ws==='ble'){ HR.connect().then(()=>{ close(); go('today'); renderToday(); toast('Bağlandı: '+HR.name); }).catch(err=>{ if(err.name!=='NotFoundError') toast(err.message); }); return; }
+  }
+  if(d.act==='wearSheet') return wearSheet();
   if(d.act==='hrOn'){ HR.connect().then(()=>{ renderToday(); toast('Nabız sensörü bağlandı: '+HR.name); }).catch(err=>{ renderToday(); if(err.name!=='NotFoundError') toast(err.message); }); renderToday(); return; }
   if(d.act==='hrOff'){ HR.disconnect(); return renderToday(); }
   if(d.act==='sesStart'){ Session.start(($('lvName').value||'Antrenman').slice(0,60)); renderToday(); return; }
@@ -793,6 +835,7 @@ function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render
 new MutationObserver(()=>loadPhotos()).observe(document.body,{childList:true,subtree:true});
 renderLanding();
 renderAllTabs();
+HR.autoReconnect();
 Cloud.init().then(async changed=>{
   if(changed) reloadState();
   if(Cloud.enabled) renderAllTabs();
