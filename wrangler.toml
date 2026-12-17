@@ -11,12 +11,11 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Veritabanı: D1 oluşturulunca aşağıdaki 4 satırın başındaki # işaretlerini kaldır ve database_id'yi yapıştır.
-# Veritabanı bağlanana kadar uygulama hesapsız (tarayıcıda saklayarak) çalışır.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "formcoach"
-# database_id = "BURAYA-D1-ID-YAPISTIR"
+# Veritabanı (Cloudflare D1)
+[[d1_databases]]
+binding = "DB"
+database_name = "formcoach"
+database_id = "31cfcd9a-9a42-4fdc-8c84-4c325e17924c"
 
 [vars]
 # Free kullanıcının ayda buluta kaydedebileceği analiz sayısı
