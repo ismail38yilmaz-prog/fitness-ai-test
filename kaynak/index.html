@@ -217,6 +217,45 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(229,193,88,
   </div></nav>
 </div>
 
+<!-- ===================== İLK GİRİŞ (ONBOARDING) ===================== -->
+<style>
+#onb{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column}
+#onb .top{padding:calc(var(--st) + 14px) 20px 10px;max-width:680px;width:100%;margin:0 auto}
+#onb .bar{height:6px;border-radius:99px;background:var(--el);overflow:hidden}#onb .bar div{height:100%;background:var(--gold);transition:width .3s}
+#onb .body{flex:1;overflow:auto;padding:10px 20px 20px;max-width:680px;width:100%;margin:0 auto}
+#onb .foot{padding:12px 20px calc(var(--sb) + 16px);max-width:680px;width:100%;margin:0 auto;display:flex;gap:10px}
+#onb .foot .btn{flex:1}
+#onb h2{font-size:clamp(36px,7vw,54px);margin:10px 0 8px}
+#onb .q{color:#c9cdd6;font-size:17px;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:64px;font-size:16px}
+.opt b{display:block;font-size:17px}.opt span{color:var(--mute);font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(229,193,88,.1);box-shadow:0 0 0 1px var(--gold)}
+.opt .ic{width:44px;height:44px;border-radius:14px;background:var(--el);display:grid;place-items:center;flex:none;font-weight:900;color:var(--gold)}
+.obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.obb{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:var(--card);height:120px;text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:flex-end}
+.obb .photo{opacity:0}.obb .photo.on{opacity:.55}
+.obb svg.fig{position:absolute;inset:8px;width:calc(100% - 16px);height:70%;opacity:.8}
+.obb.hasphoto svg.fig{opacity:0}
+.obb b{position:relative;font-family:var(--disp);font-style:italic;font-size:26px;line-height:1}
+.obb span{position:relative;font-size:12px;color:#d6d8de}
+.obb[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.slide{position:relative;border-radius:28px;overflow:hidden;min-height:min(62dvh,520px);display:flex;align-items:flex-end;padding:24px;border:1px solid var(--line);background:#0b0c11}
+.slide .photo{opacity:0}.slide .photo.on{opacity:1}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(5,5,7,.95))}
+.slide>div:last-child{position:relative;z-index:1}
+.slide h2{font-size:clamp(40px,9vw,64px)!important}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--el2)}.dots i.on{background:var(--gold);width:22px;border-radius:99px}
+.num{display:flex;align-items:center;gap:14px;justify-content:center;margin:20px 0}
+.num button{width:56px;height:56px;border-radius:18px;background:var(--el);border:1px solid var(--line);font-size:26px;font-weight:800}
+.num output{font-family:var(--disp);font-style:italic;font-size:72px;min-width:130px;text-align:center}
+</style>
+<section id="onb" class="hidden" aria-label="İlk kurulum">
+  <div class="top"><div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm" data-ob="back" id="obBack">‹ Geri</button><span class="tiny mute" id="obStep"></span><button class="btn sm" data-ob="skip" id="obSkip">Atla</button></div><div class="bar"><div id="obBar"></div></div></div>
+  <div class="body" id="obBody"></div>
+  <div class="foot"><button class="btn gold lg" data-ob="next" id="obNext">Devam</button></div>
+</section>
+
 <!-- ===================== BÜYÜK FOOTER ===================== -->
 <style>
 .bigfoot{margin-top:56px;border-top:1px solid var(--line);background:linear-gradient(180deg,#0a0a0e,#050507);padding:48px 0 calc(var(--sb) + 28px)}
