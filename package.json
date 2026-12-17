@@ -1,0 +1,11 @@
+{
+  "name": "formcoach",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:init": "wrangler d1 execute formcoach --remote --file=schema.sql",
+    "db:init:local": "wrangler d1 execute formcoach --local --file=schema.sql",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

@@ -1,0 +1,22 @@
+# FormCoach — Cloudflare Workers yapılandırması
+# Eski projenin üzerine yazmak istersen name = "fitness-ai-test" yap.
+name = "formcoach"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+
+# Statik dosyalar (uygulama, model, fotoğraflar). /api/* istekleri önce worker'a gider.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Veritabanı: `npx wrangler d1 create formcoach` komutunun verdiği database_id'yi buraya yapıştır.
+[[d1_databases]]
+binding = "DB"
+database_name = "formcoach"
+database_id = "BURAYA-D1-ID-YAPISTIR"
+
+[vars]
+# Free kullanıcının ayda buluta kaydedebileceği analiz sayısı
+FREE_ANALYSES_PER_MONTH = "3"
