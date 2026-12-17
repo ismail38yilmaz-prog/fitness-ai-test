@@ -3,6 +3,8 @@
 name = "fitness-ai-test"
 main = "src/worker.js"
 compatibility_date = "2025-06-01"
+# Panelden eklenen değişkenler (STRAVA_CLIENT_ID vb.) her yayında korunur
+keep_vars = true
 
 # Statik dosyalar (uygulama, model, fotoğraflar). /api/* istekleri önce worker'a gider.
 [assets]
@@ -18,5 +20,5 @@ database_name = "formcoach"
 database_id = "31cfcd9a-9a42-4fdc-8c84-4c325e17924c"
 
 [vars]
-# Free kullanıcının ayda buluta kaydedebileceği analiz sayısı
-FREE_ANALYSES_PER_MONTH = "3"
+# Ücretsiz plandaki aylık analiz kaydı sınırı. 0 = sınırsız (3D analiz herkese sınırsız)
+FREE_ANALYSES_PER_MONTH = "0"

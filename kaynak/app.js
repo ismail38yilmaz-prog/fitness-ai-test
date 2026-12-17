@@ -68,7 +68,7 @@ function bigFooter(){
       <div><h5>Branşlar</h5><ul>${BRANCHES.slice(0,5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
       <div><h5>&nbsp;</h5><ul>${BRANCHES.slice(5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
     </div>
-    <div class="legal"><span>FormCoach tıbbi teşhis koymaz ve sağlık profesyonelinin yerini tutmaz. Ağrı, baş dönmesi, göğüs ağrısı veya nefes darlığında egzersizi bırak ve doktora başvur.</span><span>Verilerin yalnızca bu tarayıcıda saklanır.</span></div>
+    <div class="legal"><span>FormCoach tıbbi teşhis koymaz ve sağlık profesyonelinin yerini tutmaz. Ağrı, baş dönmesi, göğüs ağrısı veya nefes darlığında egzersizi bırak ve doktora başvur.</span><span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></span></div>
   </div></footer>`;
 }
 function renderLanding(){
@@ -130,6 +130,9 @@ function renderToday(){
     .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
     .ex .dose{text-align:right;display:flex;flex-direction:column}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
+    .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
+    .vos{color:#FC5200;font-weight:800;text-decoration:underline;font-size:13px;white-space:nowrap}
     .chip{padding:8px 12px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-size:14px;font-weight:700}
     .bars{display:flex;gap:4px;align-items:end;height:70px}
     .bars div{flex:1;border-radius:5px 5px 2px 2px;min-height:4px}
@@ -189,6 +192,7 @@ function checkinHTML(d){
   return `
     <h3 style="font-size:20px;font-weight:900;margin-bottom:4px">Sabah check-in</h3>
     <p class="small mute" style="margin:0 0 14px">1 dakika. Saatin yoksa sadece ilk bölümü doldurman yeterli.</p>
+    ${d._wsrc?`<div class="banner info" style="margin-bottom:12px">Saatinden otomatik dolduruldu: ${esc(d._wsrc)}. Kontrol et, gerekirse düzelt. Dünkü seansın zorluğunu (RPE) sen gir.</div>`:''}
     <div class="grid" style="gap:14px">
       <label><span class="l">Uyku süresi (saat)</span><input id="ci_sleep" type="number" inputmode="decimal" step="0.25" min="0" max="14" value="${esc(d.sleep)}"></label>
       ${SCALES.map(([k,l,ends])=>`<div><span class="l small mute" style="font-weight:700">${l} <span class="tiny">(1 = ${ends[0].toLowerCase()}, 5 = ${ends[4].toLowerCase()})</span></span>
@@ -206,14 +210,43 @@ function checkinHTML(d){
 }
 function wearableHTML(){
   const demo = hist.some(h=>h.demo);
-  return `<div class="card">
-    <div class="row" style="justify-content:space-between"><h4 style="font-size:17px;font-weight:900">Akıllı saat bağlantısı</h4><span class="pill">Geliştirme aşamasında</span></div>
-    <div class="chips" style="margin:10px 0">${['Strava','Garmin','Polar','Apple Health','Huawei Health'].map(x=>`<span class="chip mute" aria-disabled="true">${x}</span>`).join('')}</div>
-    <p class="small mute" style="margin:0">Otomatik senkron henüz yok. Strava, Garmin ve Polar web üzerinden (OAuth) bağlanabilir; Apple Health için native iOS uygulaması gerekir. Şimdilik değerleri saatinin uygulamasından bakıp yukarıya elle gir.</p>
-    <div class="row" style="margin-top:12px">
-      ${demo?`<button class="btn sm" data-act="clearDemo">Örnek veriyi sil</button>`:`<button class="btn sm" data-act="loadDemo">Örnek 4 haftalık veri yükle</button>`}
-      <span class="tiny mute">${demo?'Örnek veri yüklü: kişisel baseline’ın nasıl çalıştığını gösterir.':'Kişisel baseline’ı denemek için.'}</span>
-    </div></div>`;
+  const demoRow = `<div class="row" style="margin-top:12px">${demo?`<button class="btn sm" data-act="clearDemo">Örnek veriyi sil</button>`:`<button class="btn sm" data-act="loadDemo">Örnek 4 haftalık veri yükle</button>`}<span class="tiny mute">${demo?'Örnek veri yüklü: kişisel baseline’ın nasıl çalıştığını gösterir.':'Kişisel baseline’ı denemek için.'}</span></div>`;
+  const head = t => `<div class="row" style="justify-content:space-between"><h4 style="font-size:17px;font-weight:900">Akıllı saat bağlantısı</h4>${t?`<span class="pill">${t}</span>`:''}</div>`;
+  if(!Cloud.enabled) return `<div class="card">${head('Önizleme')}<p class="small mute" style="margin:10px 0 0">Strava ve Polar bağlantısı uygulamanın kendi adresinde, hesap açınca çalışır. Bu önizlemede değerleri elle gir.</p>${demoRow}</div>`;
+  if(!Cloud.user) return `<div class="card">${head()}<p class="small mute" style="margin:10px 0">Saatini bağlamak için önce ücretsiz hesap aç. Bağlantıdan sonra uyku, HRV, nabız ve antrenman süren check-in’e otomatik gelir.</p><button class="btn sm gold" data-go="profile">Hesap aç</button>${demoRow}</div>`;
+  const prov = [
+    ['strava','Strava','Antrenmanlar (süre, nabız)'],
+    ['polar','Polar','Uyku, HRV, gece nabzı, antrenmanlar']
+  ].map(([id,n,what])=>{
+    const on=Wear.connected(id), cfg=Wear.configured(id);
+    return `<div class="prov"><div><b>${n}</b><div class="tiny mute">${what}</div></div>
+      ${on?`<div class="row" style="gap:6px"><span class="pill ok">Bağlı</span><button class="btn sm" data-act="wDisc" data-p="${id}">Kaldır</button></div>`
+        : cfg?`<button class="btn sm ${id==='strava'?'strava':'gold'}" data-act="wConn" data-p="${id}">${n} ile bağlan</button>`:`<span class="pill mute">Yakında</span>`}</div>`;
+  }).join('') + `
+    <div class="prov"><div><b>Garmin</b><div class="tiny mute">Garmin yeni geliştirici başvurularını geçici olarak durdurdu; açıldığında eklenecek. Şimdilik Garmin’i Strava’ya bağlayarak verilerini getirebilirsin.</div></div><span class="pill mute">Beklemede</span></div>
+    <div class="prov"><div><b>Apple Health</b><div class="tiny mute">iOS uygulaması gerektirir (yol haritasında).</div></div><span class="pill mute">Planlı</span></div>`;
+  const acts = (Wear.data&&Wear.data.activities||[]).slice(0,5);
+  const errs = Wear.data ? Object.entries(Wear.data.errors||{}) : [];
+  return `<div class="card">${head(Wear.loading?'Yükleniyor…':'')}
+    <div class="grid" style="gap:8px;margin-top:10px">${prov}</div>
+    ${errs.length?`<p class="tiny risk" style="margin:8px 0 0">${errs.map(([p,m])=>esc(p+': '+m)).join(' · ')}</p>`:''}
+    ${acts.length?`<h5 style="margin:16px 0 8px;font-size:14px">Son antrenmanlar</h5><div class="grid" style="gap:6px">${acts.map(x=>`<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0">
+      <span>${esc(String(x.start||'').slice(0,10))} · ${esc(x.name||x.sport)} · ${x.minutes} dk${x.hr?` · ${Math.round(x.hr)} atım/dk`:''}</span>
+      ${x.source==='strava'?`<a href="${esc(x.url)}" target="_blank" rel="noopener" class="vos">View on Strava</a>`:`<span class="tiny mute">Polar</span>`}</div>`).join('')}</div>`:''}
+    <p class="tiny mute" style="margin:12px 0 0">Saat verileri yalnızca sana gösterilir, yapay zekâ modellerine verilmez. Strava verisi sunucuda saklanmaz, her açılışta anlık çekilir.</p>
+    ${demoRow}</div>`;
+}
+function autofillFromWear(){
+  if(!Wear.data || todayEntry()) return;
+  const d = draft(), y = addDays(TODAY,-1), src=[];
+  const night = (Wear.data.nights||[]).filter(n=>n.date>=y).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const rc = (Wear.data.recharge||[]).filter(n=>n.date>=y).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const yMin = (Wear.data.activities||[]).filter(a=>String(a.start).slice(0,10)===y).reduce((s,a)=>s+a.minutes,0);
+  if(night && night.hours>0 && !d._wSleep){ d.sleep=night.hours; d._wSleep=1; src.push('uyku'); }
+  if(rc && rc.hrv && !d.hrv){ d.hrv=Math.round(rc.hrv); src.push('HRV'); }
+  if(rc && rc.hr && !d.rhr){ d.rhr=Math.round(rc.hr); src.push('gece nabzı'); }
+  if(yMin && !d.min){ d.min=yMin; src.push('dünkü süre'); }
+  if(src.length){ d._wsrc=src.join(', '); Store.set('draft',d); }
 }
 function trendHTML(){
   const last = [...hist].sort((a,z)=>a.date<z.date?-1:1).slice(-14);
@@ -419,7 +452,7 @@ async function acAuth(kind){
   const email=$('ac_email').value, pw=$('ac_pw').value, consent=$('ac_consent').checked;
   if(kind==='register' && !consent){ $('acMsg').textContent='Hesap oluşturmak için onay kutusunu işaretle.'; return; }
   $('acMsg').textContent='';
-  try{ await Cloud.auth(kind, email, pw, consent); reloadState(); renderAllTabs(); go('profile'); toast(kind==='register'?'Hesabın oluşturuldu, verilerin senkronlanıyor.':'Giriş yapıldı.'); }
+  try{ await Cloud.auth(kind, email, pw, consent); reloadState(); await Wear.load(); autofillFromWear(); renderAllTabs(); go('profile'); toast(kind==='register'?'Hesabın oluşturuldu, verilerin senkronlanıyor.':'Giriş yapıldı.'); }
   catch(e){ $('acMsg').textContent = e.message; }
 }
 
@@ -638,6 +671,9 @@ document.addEventListener('click', e=>{
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
   if(d.set){ readProfile(); profile[d.set] = d.set==='days' ? +d.v : d.v; return saveProfile(true); }
+  if(d.act==='wConn'){ location.href='/api/connect/'+d.p; return; }
+  if(d.act==='wDisc') return dialog(`<h3 style="font-size:20px;font-weight:900;margin-bottom:8px">Bağlantı kaldırılsın mı?</h3><p class="small">FormCoach’un ${esc(d.p==='strava'?'Strava':'Polar')} erişimi iptal edilir. İstediğin zaman yeniden bağlayabilirsin.</p>`,
+    ()=>Wear.disconnect(d.p).then(()=>{ renderToday(); toast('Bağlantı kaldırıldı.'); }).catch(e=>toast(e.message)), 'Kaldır');
   if(d.act==='acLogin') return acAuth('login');
   if(d.act==='acRegister') return acAuth('register');
   if(d.act==='acLogout'){ Cloud.logout().then(()=>{ renderProfile(); toast('Çıkış yapıldı. Bu cihazdaki veriler duruyor.'); }); return; }
@@ -671,7 +707,18 @@ function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render
 new MutationObserver(()=>loadPhotos()).observe(document.body,{childList:true,subtree:true});
 renderLanding();
 renderAllTabs();
-Cloud.init().then(changed=>{ if(changed) reloadState(); if(Cloud.enabled) renderAllTabs(); });
+Cloud.init().then(async changed=>{
+  if(changed) reloadState();
+  if(Cloud.enabled) renderAllTabs();
+  const q = new URLSearchParams(location.search);
+  if(q.get('baglanti')){
+    const msg = {ok:'bağlandı. Verilerin geliyor.', iptal:'bağlantısı iptal edildi.', izin:'bağlantısı için aktivite okuma iznini işaretlemen gerekiyor.', 'polar-onay':'hesabında veri paylaşım onaylarını kabul etmen gerekiyor (Polar Flow ayarları).', yapilandirilmadi:'bağlantısı henüz yapılandırılmadı.', hata:'bağlantısı kurulamadı. Tekrar dene.'}[q.get('sonuc')]||'bağlantısı tamamlanamadı.';
+    toast((q.get('baglanti')==='strava'?'Strava ':'Polar ')+msg);
+    try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    if(!$('splash').classList.contains('hidden')) enter('today');
+  }
+  if(Cloud.user){ await Wear.load(); autofillFromWear(); renderToday(); }
+});
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
 if(last){ enter(last); }
 }

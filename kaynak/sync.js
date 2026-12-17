@@ -50,3 +50,18 @@ const Cloud = {
   async refreshMe(){ try{ const d=await this.api('/me'); this.user=d.user; }catch(e){} },
   async remove(password){ await this.api('/me',{method:'DELETE', body:JSON.stringify({password})}); this.user=null; }
 };
+
+/* Akıllı saat / platform bağlantıları */
+const Wear = {
+  info:null, data:null, loading:false,
+  async load(){
+    if(!Cloud.user) return;
+    this.loading=true;
+    try{ this.info = await Cloud.api('/wearables'); if(this.info.connections.length) this.data = await Cloud.api('/wearables/summary'); }
+    catch(e){ this.info = this.info || {providers:{}, connections:[]}; }
+    this.loading=false;
+  },
+  connected(p){ return !!(this.info && this.info.connections.some(c=>c.provider===p)); },
+  configured(p){ return !!(this.info && this.info.providers[p]); },
+  async disconnect(p){ await Cloud.api('/connect/'+p, {method:'DELETE'}); await this.load(); }
+};

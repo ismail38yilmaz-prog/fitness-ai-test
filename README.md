@@ -57,3 +57,34 @@ Planlar: `free`, `pro`, `coach`. Ücretsiz plandaki aylık analiz kaydı sınır
 ## Klasörler
 - `public/index.html`: yayındaki tek dosyalık uygulama (kaynak dosyaların birleştirilmiş hali).
 - `kaynak/`: düzenlemesi kolay ayrı dosyalar (data.js = branşlar ve hareketler, engine.js = program motoru ve hazırlık skoru, analysis.js = form analizi, app.js = arayüz, sync.js = senkron).
+
+## Akıllı saat bağlantıları (Strava, Polar)
+
+Bağlantı kodu hazır. Çalışması için uygulama anahtarlarını Cloudflare’e eklemen gerekir:
+Cloudflare → Workers & Pages → fitness-ai-test → Settings → Variables and Secrets → Add (tür: **Secret**).
+
+| Ad | Nereden |
+|---|---|
+| `STRAVA_CLIENT_ID` | https://www.strava.com/settings/api |
+| `STRAVA_CLIENT_SECRET` | aynı sayfa |
+| `POLAR_CLIENT_ID` | https://admin.polaraccesslink.com |
+| `POLAR_CLIENT_SECRET` | aynı sayfa |
+| `TOKEN_KEY` | rastgele uzun bir metin (token’ları şifreler; sonradan değiştirilirse bağlantılar yeniden kurulmalı) |
+| `STRAVA_VERIFY_TOKEN` | rastgele bir metin (webhook için, opsiyonel) |
+
+### Strava
+1. Strava geliştirici programı (Standard Tier) için **Strava aboneliği** gerekir.
+2. https://www.strava.com/settings/api → uygulama oluştur. *Authorization Callback Domain*: `fitness-ai-test.merapusula-destek.workers.dev`. Website: uygulama adresi.
+3. Yeni uygulamalar yalnızca 1 sporcu (geliştiricinin kendisi) ile başlar; aynı sayfadan incelemesiz 10 sporcuya yükseltilebilir. Daha fazlası için Strava incelemesi gerekir.
+4. İnceleme için: gizlilik politikası (`/gizlilik.html`), Strava marka kurallarına uygun “Connect with Strava” düğmesi ve “Powered by Strava” logosu (resmi dosyalar: https://developers.strava.com/guidelines/ — indirip `public/img/strava/` altına koy), aktivitelerde “View on Strava” bağlantısı (hazır).
+5. Kurallar: Strava verisi yapay zekâ modellerine verilmez, yalnızca verinin sahibine gösterilir (antrenöre gösterilmez), uzun süre saklanmaz. Kod bu kurallara göre yazıldı.
+6. Webhook (opsiyonel, önerilir): kullanıcı Strava’dan erişimi kaldırınca bağlantı otomatik silinir. Kayıt:
+   `curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=ID -F client_secret=SECRET -F callback_url=https://fitness-ai-test.merapusula-destek.workers.dev/api/strava/webhook -F verify_token=STRAVA_VERIFY_TOKEN_DEĞERİ`
+
+### Polar
+1. https://admin.polaraccesslink.com → Polar Flow hesabınla giriş → yeni istemci oluştur, lisans sözleşmesini kabul et.
+2. *Authorization callback URL*: `https://fitness-ai-test.merapusula-destek.workers.dev/api/callback/polar`
+3. Polar; uyku, HRV (gece toparlanma) ve gece nabzını verir. Bunlar check-in’e otomatik dolar.
+
+### Garmin
+Garmin Connect Developer Program yeni başvuruları geçici olarak durdurdu. Açıldığında eklenecek.

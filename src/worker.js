@@ -8,9 +8,16 @@
      PUT    /api/data/:key     {value, updated_at}       tek anahtarı kaydet (profile|checkins|analyses|flags)
      GET    /api/export                                  tüm verileri JSON olarak indir (KVKK)
      DELETE /api/me            {password}                hesabı ve tüm verileri sil
+     GET    /api/connect/:p    Strava/Polar bağlantısını başlat (yönlendirme)
+     GET    /api/callback/:p   sağlayıcıdan dönüş
+     DELETE /api/connect/:p    bağlantıyı kaldır (sağlayıcıda da iptal eder)
+     GET    /api/wearables     yapılandırılmış sağlayıcılar + bağlantılar
+     GET    /api/wearables/summary  son aktiviteler, uyku, HRV (anlık, saklanmaz)
+     GET/POST /api/strava/webhook   Strava erişim iptali bildirimi
    Güvenlik: PBKDF2-SHA256 şifre özeti, HttpOnly+Secure çerez, token’ın yalnızca özeti saklanır,
    değiştiren isteklerde X-FC başlığı (CSRF), 10 hatalı girişte 15 dk kilit, gövde boyut sınırı.
 */
+import {connectStart, connectCallback, listConnections, disconnect, deleteAllConnections, summary, stravaWebhook, providerStatus} from './wearables.js';
 const KEYS = ['profile','checkins','analyses','flags'];
 const SESSION_DAYS = 30;
 const MAX_BODY = 600_000;
@@ -49,6 +56,13 @@ async function body(req) {
 
 async function route(req, env, url) {
   const p = url.pathname, m = req.method;
+  // Dış servislerden gelen istekler (CSRF başlığı taşımaz)
+  if (p === '/api/strava/webhook') return stravaWebhook(env, req, url);
+  const cb = p.match(/^\/api\/callback\/(strava|polar)$/);
+  if (cb && m === 'GET') {
+    const r = await connectCallback(env, cb[1], url);
+    return Response.redirect(`${url.origin}/?baglanti=${cb[1]}&sonuc=${r.result}`, 302);
+  }
   if (m !== 'GET' && req.headers.get('x-fc') !== '1') fail(403, 'Geçersiz istek');
 
   if (p === '/api/register' && m === 'POST') return register(req, env);
@@ -61,6 +75,17 @@ async function route(req, env, url) {
     return json({user: await publicUser(env, user)});
   }
   if (!user) fail(401, 'Oturum açman gerekiyor');
+
+  /* ---------- Akıllı saat / platform bağlantıları ---------- */
+  const cn = p.match(/^\/api\/connect\/(strava|polar)$/);
+  if (cn && m === 'GET') {
+    const r = await connectStart(env, user, cn[1], url.origin);
+    if (r.error) return Response.redirect(`${url.origin}/?baglanti=${cn[1]}&sonuc=yapilandirilmadi`, 302);
+    return Response.redirect(r.redirect, 302);
+  }
+  if (cn && m === 'DELETE') { await disconnect(env, user, cn[1]); return json({ok: true}); }
+  if (p === '/api/wearables' && m === 'GET') return json({providers: providerStatus(env), connections: await listConnections(env, user)});
+  if (p === '/api/wearables/summary' && m === 'GET') return json(await summary(env, user));
 
   if (p === '/api/data' && m === 'GET') {
     const rows = await env.DB.prepare('SELECT key, value, updated_at FROM user_data WHERE user_id = ?').bind(user.id).all();
@@ -89,6 +114,7 @@ async function route(req, env, url) {
   if (p === '/api/me' && m === 'DELETE') {
     const b = await body(req);
     if (!(await verifyPassword(String(b.password || ''), user.salt, user.pass_hash))) fail(403, 'Şifre hatalı');
+    await deleteAllConnections(env, user);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM user_data WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
@@ -172,14 +198,14 @@ async function publicUser(env, user) {
 /* ---------- Plan / kota ---------- */
 const monthKey = ts => { const d = new Date(ts); return d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0'); };
 async function quota(env, user) {
-  if (user.plan !== 'free') return {limit: null, used: null};
+  if (user.plan !== 'free' || !(+env.FREE_ANALYSES_PER_MONTH)) return {limit: null, used: null};
   const row = await env.DB.prepare("SELECT value FROM user_data WHERE user_id = ? AND key = 'analyses'").bind(user.id).first();
   const list = row ? JSON.parse(row.value) : [];
   const m = monthKey(Date.now());
   return {limit: +env.FREE_ANALYSES_PER_MONTH || 3, used: list.filter(a => String(a.date||'').slice(0,7) === m).length};
 }
 async function checkQuota(env, user, list) {
-  if (user.plan !== 'free') return;
+  if (user.plan !== 'free' || !(+env.FREE_ANALYSES_PER_MONTH)) return;  // 0 = sınırsız
   const limit = +env.FREE_ANALYSES_PER_MONTH || 3, m = monthKey(Date.now());
   if (list.filter(a => String(a.date||'').slice(0,7) === m).length > limit)
     fail(402, `Ücretsiz planda ayda ${limit} analiz kaydedilebilir. Pro ile sınırsız.`);
