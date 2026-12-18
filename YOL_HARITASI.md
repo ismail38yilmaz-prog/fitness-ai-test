@@ -124,3 +124,8 @@
 
 ## Soldan açılan menü
 - ✅ Üst barda ☰ düğmesi (masaüstünde yan menüde "Tüm araçlar"). Gruplar: Analiz, Antrenman, Bağlantılar. Vücut analizi ayrı sayfaya taşındı; Form testi sekmesinde ona giden kısa bir kart var.
+
+## Seti tekrar izle
+- ✅ Canlı sesli koçta her set cihaz belleğine kaydedilir (MediaRecorder; hiçbir yere gönderilmez). Set sonunda "Tekrar izle": video + kayıtlı iskelet, uyarı anı çipleri ("3. tekrar: Barı vücuduna yakın tut") ile o ana 1 sn önceden yavaş çekimde atlama, hatalı bölüm kırmızı, ileri-geri kaydırma.
+- ✅ Deadlift kamera talimatı: hafif çapraz (30–45°), plaka kapatmasın.
+- 🔜 İsteyen kullanıcı için videoyu telefona kaydetme.

@@ -1447,6 +1447,7 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
       if(!this.on) return;
       if(v.videoWidth){ can.width=v.videoWidth; can.height=v.videoHeight;
         const r = await Pose3D.send(v); drawPose(ctx, r.poseLandmarks, can.width, can.height);
+        if(this.rec && !this.sum && this.rec.frames.length<9000) this.rec.frames.push({t:(performance.now()-this.rec.t0)/1000, lm:r.poseLandmarks?r.poseLandmarks.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4),visibility:+(p.visibility??1).toFixed(2)})):null});
         if(this.coach && !this.sum){ const t=performance.now(); this.coach.update(r.poseLandmarks, r.poseWorldLandmarks, can.width, can.height, t);
           this.coach.events.forEach(ev=>this.handle(ev, t));
           if(this.coach.reps>0 && t-this.lastRepT>12000 && this.coach.state==='up') this.endSet(); }
@@ -1455,10 +1456,31 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     };
     tick();
   },
-  newSet(){ this.coach=this.ex==='auto'?makeAutoCoach():makeCoach(this.ex,this.view); this.sum=null; this.lastRepT=performance.now(); if($('lcRep')) $('lcRep').textContent='0';
+  newSet(){ this.coach=this.ex==='auto'?makeAutoCoach():makeCoach(this.ex,this.view); this.sum=null; this.lastRepT=performance.now(); this.startRec(); if($('lcRep')) $('lcRep').textContent='0';
     if($('lcCue')) $('lcCue').textContent='Tüm vücudun görünsün, sonra başla.';
     if($('lcBar')) $('lcBar').innerHTML='<button class="btn gold lg" data-act="lcEnd">Seti bitir</button>'; },
+  /* Set kaydı: video yalnızca bu cihazın belleğinde tutulur, hiçbir yere gönderilmez */
+  startRec(){
+    if(this.replayUrl){ URL.revokeObjectURL(this.replayUrl); this.replayUrl=null; }
+    this.rec={t0:performance.now(), frames:[], events:[], chunks:[], mr:null, mime:''};
+    try{
+      if(!this.stream || typeof MediaRecorder==='undefined') return;
+      const mime=['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+      const mr=new MediaRecorder(this.stream, mime?{mimeType:mime, videoBitsPerSecond:2500000}:undefined);
+      mr.ondataavailable=e=>{ if(e.data&&e.data.size) this.rec.chunks.push(e.data); };
+      mr.start(1000); this.rec.mr=mr; this.rec.mime=mr.mimeType||mime;
+    }catch(e){ this.rec.mr=null; }
+  },
+  stopRec(){
+    const R=this.rec; if(!R) return Promise.resolve(null);
+    return new Promise(res=>{
+      if(!R.mr || R.mr.state==='inactive') return res(R.chunks.length?URL.createObjectURL(new Blob(R.chunks,{type:R.mime})):null);
+      R.mr.onstop=()=>res(R.chunks.length?URL.createObjectURL(new Blob(R.chunks,{type:R.mime||'video/mp4'})):null);
+      try{ R.mr.stop(); }catch(e){ res(null); }
+    });
+  },
   handle(ev, t){
+    if(this.rec && !this.sum && (ev.type==='cue'||ev.type==='rep') && !['seen','frame','unk'].includes(ev.key)) this.rec.events.push({t:(t-this.rec.t0)/1000, type:ev.type, text:ev.text, key:ev.key||'', rep:(this.coach&&this.coach.reps)||0});
     if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent='1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
     if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
     else { $('lcCue').textContent=ev.text; Voice.say(ev.text,{key:ev.key,prio:ev.prio||2,cool:ev.cool||6000}); }
@@ -1469,10 +1491,53 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     const say=[s.text, s.advice&&s.advice.text].filter(Boolean).join(' ');
     Voice.say(say,{key:'sum'+Date.now(),prio:4,cool:0});
     $('lcCue').innerHTML=`<b>${esc(s.text)}</b>${s.advice?`<br>${esc(s.advice.text)}`:''}`;
-    $('lcBar').innerHTML='<button class="btn lg" data-act="lcClose">Bitir</button><button class="btn gold lg" data-act="lcNew">Yeni set</button>';
+    $('lcBar').innerHTML='<button class="btn lg" data-act="lcClose">Bitir</button><button class="btn lg" data-act="lcReplay" id="lcReplayBtn" disabled>Tekrar izle</button><button class="btn gold lg" data-act="lcNew">Yeni set</button>';
+    this.stopRec().then(url=>{ this.replayUrl=url; const b=$('lcReplayBtn'); if(!b) return; if(url||this.rec.frames.length) b.disabled=false; else b.remove(); });
     if(s.n){ const list=Store.get('coachSets',[]); list.unshift({date:TODAY, ex:this.ex, view:this.view, n:s.n, issues:s.issues, advice:s.advice&&s.advice.k}); Store.set('coachSets',list.slice(0,300)); }
   },
-  stop(){ this.on=false; Voice.stop(); if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; } try{this.lock&&this.lock.release();}catch(e){} this.lock=null;
+  /* Seti tekrar izle: video + kaydedilmiş iskelet, uyarı anlarına atlama, yavaş çekim */
+  SEG:{bar:[[11,13],[13,15],[12,14],[14,16],[15,27],[16,28]], back:[[11,23],[12,24]], hips:[[23,25],[24,26],[11,23],[12,24]], lock:[[23,25],[24,26],[11,23],[12,24]],
+       grip:[[13,15],[14,16]], valgus:[[23,25],[25,27],[24,26],[26,28]], depth:[[23,25],[24,26]], trunk:[[11,23],[12,24]], heel:[[27,29],[28,30],[29,31],[30,32]], lunge:[[23,25],[24,26]]},
+  replay(){
+    const R=this.rec; if(!R) return;
+    const cues=R.events.filter(e=>e.type==='cue' && e.key!=='good');
+    const box=document.createElement('div'); box.id='lcRp';
+    box.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
+    box.innerHTML=`<div class="gptop"><button class="gpx" data-act="lcRpClose" aria-label="Kapat">✕</button><b style="flex:1">Seti tekrar izle</b><button class="btn sm" data-act="lcRpSlow" id="lcRpSlow">Yavaş: kapalı</button></div>
+      <div class="lcstage"><div class="stage mirror">${this.replayUrl?`<video id="lcRpVid" playsinline muted src="${this.replayUrl}"></video>`:'<div style="position:absolute;inset:0;display:grid;place-items:center;color:#aaa;padding:20px;text-align:center">Bu tarayıcı videoyu kaydedemedi; sadece iskelet hareketi gösteriliyor.</div>'}<canvas id="lcRpCan"></canvas></div>
+        <div class="lchud" style="flex-direction:column;align-items:stretch;gap:10px"><div class="lccue" id="lcRpCue" style="padding:0">${cues.length?'Uyarı anına dokun, o tekrara atlasın.':'Bu sette form uyarısı yok.'}</div>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${cues.map((e,i)=>`<button class="btn sm" data-rpi="${i}" style="flex:none;background:rgba(255,77,94,.22);color:#fff;border-color:rgba(255,77,94,.5)">${e.rep?e.rep+'. tekrar: ':''}${esc(e.text)}</button>`).join('')}</div>
+        <input id="lcRpSeek" type="range" min="0" max="1000" value="0" style="width:100%;accent-color:var(--gold)"></div></div>
+      <div class="lcbar"><button class="btn lg" data-act="lcRpBack">‹ 2 sn</button><button class="btn gold lg" data-act="lcRpPlay" id="lcRpPlay">Oynat</button></div>`;
+    $('lc').appendChild(box);
+    const v=$('lcRpVid'), can=$('lcRpCan'), ctx=can.getContext('2d');
+    const dur=()=> v&&isFinite(v.duration)&&v.duration>0 ? v.duration : (R.frames.length?R.frames[R.frames.length-1].t:1);
+    let clock=0, playing=false, last=0;   // video yoksa iskeleti kendi saatimizle oynat
+    const now=()=> v ? v.currentTime : clock;
+    const frameAt=t=>{ let lo=0,hi=R.frames.length-1; if(hi<0) return null; while(lo<hi){ const m=(lo+hi+1)>>1; if(R.frames[m].t<=t) lo=m; else hi=m-1; } return R.frames[lo]; };
+    const draw=()=>{
+      if(!$('lcRp')) return;
+      const W=(v&&v.videoWidth)||720, H=(v&&v.videoHeight)||960; if(can.width!==W){ can.width=W; can.height=H; }
+      if(!v && playing){ const n=performance.now(); clock=Math.min(dur(), clock+(n-last)/1000*(this.rpSlow?0.5:1)); last=n; if(clock>=dur()) playing=false; }
+      const t=now(), f=frameAt(t), hit=cues.find(e=>Math.abs(e.t-t)<0.7);
+      drawPose(ctx, f&&f.lm, W, H, hit?(this.SEG[hit.key]||[]):[]);
+      $('lcRpCue').textContent = hit ? `${hit.rep?hit.rep+'. tekrar · ':''}${hit.text}` : (cues.length?'Uyarı anına dokun, o tekrara atlasın.':'Bu sette form uyarısı yok.');
+      const sk=$('lcRpSeek'); if(sk && !this.rpDrag) sk.value=Math.round(1000*t/dur());
+      $('lcRpPlay').textContent = (v? !v.paused : playing) ? 'Durdur' : 'Oynat';
+      requestAnimationFrame(draw);
+    };
+    this.rp={ v, seek:t=>{ t=Math.max(0,Math.min(dur(),t)); if(v) v.currentTime=t; else clock=t; },
+      toggle:()=>{ if(v){ v.paused?v.play().catch(()=>{}):v.pause(); } else { playing=!playing; last=performance.now(); if(clock>=dur()) clock=0; } },
+      jump:i=>{ const e=cues[i]; this.rp.seek(e.t-1.2); if(v){ v.playbackRate=0.5; this.rpSlow=true; $('lcRpSlow').textContent='Yavaş: açık'; v.play().catch(()=>{}); } else { this.rpSlow=true; playing=true; last=performance.now(); } },
+      dur };
+    if(v){ v.addEventListener('loadedmetadata',()=>{ if(!isFinite(v.duration)){ v.currentTime=1e6; v.addEventListener('timeupdate',function f(){ v.removeEventListener('timeupdate',f); v.currentTime=0; }); } }); }
+    $('lcRpSeek').addEventListener('input',e=>{ this.rpDrag=true; this.rp.seek(+e.target.value/1000*dur()); });
+    $('lcRpSeek').addEventListener('change',()=>{ this.rpDrag=false; });
+    draw();
+    if(cues.length) Voice.say(`${cues.length} uyarı anı var. Birine dokun, o tekrara yavaş çekimde gideyim.`,{key:'rp'+Date.now(),prio:3,cool:0});
+  },
+  closeReplay(silent){ const b=$('lcRp'); if(b){ const v=$('lcRpVid'); if(v) v.pause(); b.remove(); } this.rp=null; },
+  stop(){ this.on=false; Voice.stop(); this.closeReplay(true); try{ this.rec&&this.rec.mr&&this.rec.mr.state!=='inactive'&&this.rec.mr.stop(); }catch(e){} if(this.replayUrl){ URL.revokeObjectURL(this.replayUrl); this.replayUrl=null; } if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; } try{this.lock&&this.lock.release();}catch(e){} this.lock=null;
     $('lc').classList.add('hidden'); $('lc').innerHTML=''; document.body.style.overflow=''; }
 };
 /* ---------- REHBERLİ ANTRENMAN ---------- */
@@ -1641,8 +1706,15 @@ document.addEventListener('click', e=>{
     if(d.qcy!=null){ QC.d.rpe=+d.qcy; QC.d.min= +d.qcy===0 ? 0 : (+$('qcMin').value||0); return setTimeout(qcNext,150); }
     return; }
   if(t.closest('#lc')){
+    if(d.act==='bdScanClose') return BD.scanStop();
     if(d.act==='lcClose') return LC.stop();
     if(d.act==='lcEnd') return LC.endSet();
+    if(d.act==='lcReplay') return LC.replay();
+    if(d.act==='lcRpClose') return LC.closeReplay();
+    if(d.act==='lcRpPlay') return LC.rp&&LC.rp.toggle();
+    if(d.act==='lcRpBack') return LC.rp&&LC.rp.seek((LC.rp.v?LC.rp.v.currentTime:0)-2);
+    if(d.act==='lcRpSlow'){ LC.rpSlow=!LC.rpSlow; if(LC.rp&&LC.rp.v) LC.rp.v.playbackRate=LC.rpSlow?0.5:1; t.textContent='Yavaş: '+(LC.rpSlow?'açık':'kapalı'); return; }
+    if(d.rpi!=null) return LC.rp&&LC.rp.jump(+d.rpi);
     if(d.act==='lcNew'){ LC.newSet(); Voice.say('Yeni set. Hazır olduğunda başla.',{key:'new'+Date.now(),prio:3,cool:0}); return; }
     if(d.act==='lcMute'){ Voice.on=!Voice.on; if(!Voice.on) Voice.stop(); t.textContent=Voice.on?'🔊 Ses açık':'🔇 Ses kapalı'; return; }
     return; }

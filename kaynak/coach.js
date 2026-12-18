@@ -30,7 +30,7 @@ const Voice = {
 
 const COACH_EX = {
   squat:   {name:'Squat', views:{front:'Önden', side:'Yandan'}, how:{front:'Telefonu 2–3 m önüne, kalça yüksekliğine koy. Baştan ayağa görün.', side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Baştan ayağa görün.'}},
-  deadlift:{name:'Deadlift', views:{side:'Yandan', front:'Önden'}, how:{side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Bar ve ayakların görünsün.', front:'Telefonu 2–3 m önüne koy. Tutuş genişliği ve dizler önden kontrol edilir.'}}
+  deadlift:{name:'Deadlift', views:{side:'Yandan', front:'Önden'}, how:{side:'Telefonu 2–3 m uzağa, tam yan yerine öne doğru hafif çapraz (yaklaşık 30–45°) ve diz-kalça arası yüksekliğe koy: plakalar kol ve dizini kapatmasın. Tüm vücudun ve bar görünsün.', front:'Telefonu 2–3 m önüne koy. Tutuş genişliği ve dizler önden kontrol edilir.'}}
 };
 
 /* Saf hesap motoru: tarayıcıya bağlı değil, test edilebilir. */
