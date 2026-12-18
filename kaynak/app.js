@@ -414,26 +414,21 @@ function renderToday(){
     const hard=P.week.filter(s=>s.kind==='hard').length, tr=P.week.filter(s=>!s.rest).length;
     return hero({id:branch().id, kick:`${DAYS[dow]}, ${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} · ${esc(branch().name)}`, title:gr+'.',
       text: ad.sess&&!ad.sess.rest ? `Bugün: <b>${esc(ad.sess.name)}</b>${ad.sess.rpe?` · RPE ${esc(ad.sess.rpe)}`:''}. ${r?'Seans sabah check-in’ine göre ayarlandı.':'Check-in yap, seansı hazırlık durumuna göre ayarlayalım.'}` : 'Bugün dinlenme günü. Toparlanma da antrenmanın parçası.',
-      stats:[[r?(r.zone==='ill'?'—':r.score):'—','hazırlık'],[tr,'antrenman günü'],[hard,'zorlu seans'],[esc(P.c.phase.label.split(' (')[0]),'dönem']]});})()}
+      stats:[[r?(r.zone==='ill'?'—':r.score):'—','hazırlık'],[tr,'gün / hafta'],[hard,'zorlu seans']]});})()}
   ${profile.redflags&&profile.redflags.length?`<div class="banner risk" style="margin-bottom:12px"><b>Önce bir doktora görün.</b> Profilinde işaretlediğin belirtiler egzersizden önce tıbbi değerlendirme gerektirebilir.</div>`:''}
   ${!profile.saved?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Program şu an varsayılan ayarlarla. Branşını, seviyeni ve hedefini gir.</span><button class="btn sm gold" data-go="profile">Profili oluştur</button></div>`:''}
   <div class="two">
     <div class="grid">
-      <div class="card">
-        ${r && !editingCheckin ? readinessHTML(r) : checkinHTML(d)}
-      </div>
-      ${wearableHTML()}
+      ${todayCardHTML(ad, sess, dow)}
+      ${P.c.coach?`<div class="banner gold"><b>Koçun notu:</b> ${esc(P.c.coach)}</div>`:''}
     </div>
     <div class="grid">
-      <div class="card" style="border-color:rgba(43,80,255,.3)">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="small" style="color:var(--gold);font-weight:800">Bugünün antrenmanı</span>${ad.msg?`<span class="pill warn">${esc(ad.msg)}</span>`:''}</div>
-        ${sessionHTML(ad.sess, true)}
-        ${(sess && !sess.rest) || (weekState().missed||[]).includes(dow) ? `<div class="row" style="margin-top:12px">${dayActions()}</div>` : ''}
-        ${P.c.coach?`<div class="banner gold" style="margin-top:12px"><b>Koç:</b> ${esc(P.c.coach)}</div>`:''}
-        ${!r?`<div class="tiny mute" style="margin-top:12px">Sabah check-in’ini yaparsan seans hazırlık durumuna göre uyarlanır.</div>`:''}
-      </div>
-      <div class="card" id="liveCard">${liveHTML(ad.sess)}</div>
+      <div class="card">${r ? readinessHTML(r) : qcCardHTML()}</div>
+      ${Session.active()?`<div class="card" id="liveCard">${liveHTML(ad.sess)}</div>`:''}
       ${trendHTML()}
+      <details class="more"><summary>Diğer kayıt yolları ve saat bağlantısı</summary><div class="grid" style="margin-top:12px">
+        ${Session.active()?'':`<div class="card" id="liveCard">${liveHTML(ad.sess)}</div>`}
+        ${wearableHTML()}</div></details>
     </div>
   </div>
   ${branchFooter(branch())}`;
@@ -443,9 +438,36 @@ function renderToday(){
   if($('sideWear')) $('sideWear').textContent = wl;
 }
 
+
+function qcCardHTML(){
+  return `<div class="qccard"><div><h3 style="font-size:20px;font-weight:850">Bugün nasılsın?</h3><p class="small mute" style="margin:4px 0 0">5 kısa soru, yaklaşık 20 saniye. Bugünkü seans cevaplarına göre ayarlanır.</p></div>
+    <button class="btn gold" data-act="qcStart">Check-in yap</button></div>`;
+}
+function estMin(s){
+  if(!s||!s.ex||!s.ex.length) return null;
+  const sec=s.ex.reduce((a,x)=>{ const n=Math.max(1,Math.round(numOf(x.sets)||1)); return a+n*(45+restSec(x.rest,x)); },0);
+  return Math.max(10, Math.round(sec/60/5)*5 + 5);
+}
+function todayCardHTML(ad, sess, dow){
+  const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
+  if(!s || s.rest) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:''}</div>`;
+  const k=kindTxt[s.kind]||kindTxt.mod, m=estMin(s), nEx=(s.ex||[]).length;
+  const sub=[nEx?`${nEx} hareket`:'', m?`yaklaşık ${m} dk`:'', (s.lines||[])[0]&&!nEx?esc(s.lines[0]):''].filter(Boolean).join(' · ');
+  return `<div class="card tcard">
+    <div class="row" style="justify-content:space-between"><span class="tlab">Bugünün antrenmanı</span><span class="pill ${k[1]}">${k[0]}</span></div>
+    <h3 class="disp tname">${esc(s.name)}</h3>
+    ${sub?`<p class="small mute" style="margin:6px 0 0">${sub}</p>`:''}
+    ${ad.msg?`<div class="banner info" style="margin-top:12px">${esc(ad.msg)}</div>`:''}
+    ${done?`<div class="row" style="margin-top:18px"><span class="pill ok">✓ Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button></div>`
+      : skip?`<div class="row" style="margin-top:18px">${dayActions()}</div>`
+      : `<button class="btn gold lg tgo" data-act="gpStart">${nEx?'Antrenmanı başlat':'Antrenmanı başlat ve kaydet'}</button>
+         <div class="row tsec"><button class="btn sm" data-act="exToggle">${nEx?'Hareketleri gör':'Detayları gör'}</button><button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bugün yapamayacağım</button></div>`}
+    <div id="exDetail" class="hidden" style="margin-top:14px">${sessionHTML(s, false)}</div>
+  </div>`;
+}
 function ringSVG(score, zone){
   const c = {green:'var(--ok)',amber:'var(--warn)',red:'var(--risk)',ill:'var(--risk)'}[zone], L=2*Math.PI*40, v=(score??0)/100;
-  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#E7EAEE" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="24" font-weight="900" font-family="Inter">${score??'—'}</text></svg>`;
+  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#E7EAEE" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#1A1D21" font-size="24" font-weight="900" font-family="Inter">${score??'—'}</text></svg>`;
 }
 function readinessHTML(r){
   const z = zoneTxt[r.zone], p=r.parts;
@@ -456,7 +478,7 @@ function readinessHTML(r){
     <div class="score">${ringSVG(r.score, r.zone)}<div><div class="small mute">Sabah check-in</div><h3 class="${z[1]}" style="font-size:22px;font-weight:900">${z[0]}</h3>
       <div class="tiny mute">Öznel durum ${p.well??'—'}/100</div></div></div>
     ${r.reasons.length?`<ul class="small" style="margin:12px 0 0;padding-left:18px">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="small mute" style="margin:12px 0 0">Belirgin bir yorgunluk işareti yok.</p>`}
-    <div class="chips" style="margin-top:12px"><span class="chip">${esc(hrvT)}</span><span class="chip">${esc(rhrT)}</span><span class="chip">${esc(aT)}</span></div>
+    ${(p.hrv||p.rhr||(p.acwr&&p.acwr.ready))?`<div class="chips" style="margin-top:12px">${p.hrv?`<span class="chip">${esc(hrvT)}</span>`:''}${p.rhr?`<span class="chip">${esc(rhrT)}</span>`:''}${p.acwr&&p.acwr.ready?`<span class="chip">${esc(aT)}</span>`:''}</div>`:''}
     <button class="btn sm" style="margin-top:14px" data-act="editCheckin">Check-in’i düzenle</button>`;
 }
 function checkinHTML(d){
@@ -1011,6 +1033,125 @@ function withConsent(fn){
     ()=>{ Store.set('consent',true); fn(); }, 'Anladım, onaylıyorum');
 }
 
+/* ---------- REHBERLİ ANTRENMAN ---------- */
+const numOf = v => { const m=String(v??'').match(/\d+(?:[.,]\d+)?/); return m?+m[0].replace(',','.'):null; };
+function restSec(r, x){ // "2–3 dk" → 150 sn (aralığın ortası); boşsa hareketten tahmin
+  const s=String(r||''), ns=(s.match(/\d+(?:[.,]\d+)?/g)||[]).map(v=>+v.replace(',','.'));
+  if(ns.length){ const n=ns.length>1?(ns[0]+ns[1])/2:ns[0]; return Math.round(/dk|min/i.test(s)?n*60:n); }
+  if(x){ const reps=numOf(x.reps); if(x.load && reps!=null && reps<=6) return 150; if(x.load) return 90; if(/sn|dk/.test(String(x.reps))) return 30; }
+  return 60; }
+let GP=null, gpTick=null, gpLock=null;
+function gpStart(sess){
+  const ex=(sess.ex||[]).map(x=>({...x, n:Math.max(1,Math.round(numOf(x.sets)||1))}));
+  if(!ex.length) return;
+  GP={name:sess.name, ex, i:0, set:1, phase:'work', restEnd:0, restTotal:0, t0:Date.now(), doneSets:0, totalSets:ex.reduce((a,x)=>a+x.n,0), skipped:0};
+  try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>gpLock=l).catch(()=>{}); }catch(e){}
+  $('gp').classList.remove('hidden'); document.body.style.overflow='hidden'; gpRender();
+  clearInterval(gpTick); gpTick=setInterval(gpTimer,250);
+}
+function gpClose(){ clearInterval(gpTick); GP=null; $('gp').classList.add('hidden'); document.body.style.overflow=''; try{gpLock&&gpLock.release();}catch(e){} gpLock=null; }
+function gpTimer(){
+  if(!GP) return;
+  const el=$('gpEl'); if(el) el.textContent=fmtT(Date.now()-GP.t0);
+  if(GP.phase!=='rest') return;
+  const left=Math.max(0,GP.restEnd-Date.now());
+  const c=$('gpCount'); if(c) c.textContent=fmtT(left+999);
+  const ring=$('gpRing'); if(ring){ const L=2*Math.PI*90; ring.setAttribute('stroke-dasharray',`${L*left/(GP.restTotal*1000)} ${L}`); }
+  if(left<=0){ try{navigator.vibrate&&navigator.vibrate([180,80,180]);}catch(e){} gpNextAfterRest(); }
+}
+function gpNextAfterRest(){ GP.phase='work'; gpRender(); }
+function gpAdvance(){ // setten sonra
+  const x=GP.ex[GP.i];
+  GP.doneSets++;
+  if(GP.set<x.n){ GP.set++; return gpRest(restSec(x.rest,x)); }
+  if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; return gpRest(Math.max(30,restSec(x.rest,x))); }
+  GP.phase='end'; gpRender();
+}
+function gpRest(sec){ GP.phase='rest'; GP.restTotal=sec; GP.restEnd=Date.now()+sec*1000; gpRender(); gpTimer(); }
+function gpSkipEx(){ const x=GP.ex[GP.i]; GP.skipped+= x.n-GP.set+1; if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; GP.phase='work'; gpRender(); } else { GP.phase='end'; gpRender(); } }
+const plainRIR = x => { const m=String(x.note||'').match(/RIR\s*(\d)/i); return m?`Son tekrarda ${m[1]} tekrar daha yapabilecek kadar zor olsun.`:''; };
+function gpRender(){
+  if(!GP) return;
+  const x=GP.ex[GP.i], pct=Math.round(100*GP.doneSets/GP.totalSets);
+  const top=`<div class="gptop"><button class="gpx" data-act="gpExit" aria-label="Antrenmandan çık">✕</button><div class="gpprog"><div style="width:${pct}%"></div></div><span class="gpel" id="gpEl">${fmtT(Date.now()-GP.t0)}</span></div>`;
+  let body='';
+  if(GP.phase==='work'){
+    body=`<div class="gpk">Hareket ${GP.i+1} / ${GP.ex.length}</div>
+      <h2 class="disp gpname">${esc(x.name)}</h2>
+      ${x.cue?`<p class="gpcue">${esc(x.cue)}</p>`:''}
+      <div class="gpbig">${x.load?`<div><b>${esc(String(x.load).replace(/\s*\*$/,''))}</b><span>ağırlık${x.loadEst?' (tahmini)':''}</span></div>`:''}<div><b>${esc(x.reps)}</b><span>tekrar / süre</span></div></div>
+      <div class="gpsets">${Array.from({length:x.n},(_,k)=>`<i class="${k<GP.set-1?'d':k===GP.set-1?'c':''}"></i>`).join('')}</div>
+      <div class="gpk" style="margin-top:6px">Set ${GP.set} / ${x.n}</div>
+      ${plainRIR(x)?`<p class="gpcue">${esc(plainRIR(x))}</p>`:x.note?`<p class="gpcue">${esc(x.note)}</p>`:''}
+      <div class="gpact"><button class="btn gold lg" data-act="gpSet">Seti tamamladım</button><button class="gplink" data-act="gpSkip">Bu hareketi atla</button></div>`;
+  } else if(GP.phase==='rest'){
+    const nx=GP.ex[GP.i], nextTxt = GP.set>1 ? `Sıradaki: Set ${GP.set} / ${nx.n} · ${esc(nx.reps)}` : `Sıradaki hareket: ${esc(nx.name)}`;
+    body=`<div class="gpk">Dinlen</div>
+      <div class="gpring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle id="gpRing" cx="100" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"/></svg><b id="gpCount"></b></div>
+      <p class="gpnext">${nextTxt}${nx.load?` · ${esc(String(nx.load).replace(/\s*\*$/,''))}`:''}</p>
+      <div class="gpact row" style="justify-content:center"><button class="btn lg" data-act="gpPlus">+15 sn</button><button class="btn gold lg" data-act="gpGo">Dinlenmeyi geç</button></div>`;
+  } else {
+    const min=Math.max(1,Math.round((Date.now()-GP.t0)/60000));
+    body=`<div class="gpk">Antrenman bitti</div><h2 class="disp gpname">Harika iş.</h2>
+      <div class="gpbig"><div><b>${min}</b><span>dakika</span></div><div><b>${GP.doneSets}</b><span>set</span></div></div>
+      <p class="gpcue" style="margin-top:18px">Ne kadar zordu?</p>
+      <div class="gprpe">${[['3','Kolay'],['5','Orta'],['7','Zor'],['9','Çok zor']].map(([v,l])=>`<button data-gprpe="${v}">${l}</button>`).join('')}</div>`;
+  }
+  $('gp').innerHTML=top+`<div class="gpbody">${body}</div>`;
+  if(GP.phase==='rest') gpTimer();
+}
+function gpFinish(rpe){
+  const min=Math.max(1,Math.round((Date.now()-GP.t0)/60000)), name=GP.name;
+  const list=Store.get('sessions',[]); list.unshift({date:TODAY, start:new Date(GP.t0).toISOString(), name, minutes:min, rpe, load:rpe*min, source:'rehber', sets:GP.doneSets}); Store.set('sessions',list.slice(0,1000));
+  gpClose();
+  const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w);
+  renderToday(); renderPlan(); askLoadFeedback();
+}
+function askLoadFeedback(){
+  const s=plan().week[dowIdx()], bases=[...new Set(((s&&s.ex)||[]).filter(x=>x.load).map(x=>((LOADMAP[profile.equip]||{})[x.id]||[])[0]).filter(Boolean))];
+  if(!bases.length){ toast('Harika, kaydedildi.'); return; }
+  $('dlgBox').innerHTML = `<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Ağırlıklar nasıldı?</h3><p class="small mute" style="margin:0 0 12px">Cevabına göre sonraki seansların kilolarını ayarlarız.</p>
+    <div class="grid" style="gap:8px"><button class="opt" data-lfb="1.025"><div><b>Kolay geldi</b><span>Daha fazla tekrar yapabilirdim → kilo %2,5 artar</span></div></button>
+    <button class="opt" data-lfb="1"><div><b>Tam kıvamında</b><span>Son tekrarlar zordu ama form bozulmadı → aynı kalır</span></div></button>
+    <button class="opt" data-lfb="0.95"><div><b>Zor geldi</b><span>Tekrarları zor tamamladım ya da form bozuldu → kilo %5 azalır</span></div></button></div>`;
+  $('dlgBox').dataset.bases = bases.join(','); $('dlg').classList.remove('hidden');
+}
+
+/* ---------- HIZLI CHECK-IN ---------- */
+const QC_SCALES = {
+  sq:['Uykun nasıldı?',[['😫','Çok kötü'],['😕','Kötü'],['😐','İdare eder'],['🙂','İyi'],['😴','Çok iyi']]],
+  sore:['Kaslarında ağrı var mı?',[['💪','Hiç yok'],['🙂','Biraz'],['😐','Orta'],['😣','Epey'],['🥵','Çok fazla']]],
+  stress:['Stres seviyen?',[['😌','Çok az'],['🙂','Az'],['😐','Orta'],['😟','Yüksek'],['😫','Çok yüksek']]],
+  energy:['Enerjin ve motivasyonun?',[['🪫','Çok düşük'],['😕','Düşük'],['😐','Normal'],['🙂','İyi'],['⚡','Çok yüksek']]]
+};
+let QC=null;
+function qcStart(){
+  const en=todayEntry(), d=en?{...draft(),...en, rpe:'', min:''}:draft();
+  const hasWatch = HR.status==='connected' || (Wear.info&&Wear.info.connections&&Wear.info.connections.length) || d.hrv || d.rhr || ((Store.get('wearPref',{})||{}).mode && (Store.get('wearPref',{})||{}).mode!=='manual');
+  const steps=['sleep','sq','sore','stress','energy','ill'];
+  if(d.rpe===''||d.rpe==null) steps.push('yday');
+  if(hasWatch) steps.push('watch');
+  QC={d, steps, k:0}; $('qc').classList.remove('hidden'); document.body.style.overflow='hidden'; qcRender();
+}
+function qcClose(){ QC=null; $('qc').classList.add('hidden'); document.body.style.overflow=''; }
+function qcRender(){
+  const st=QC.steps[QC.k], d=QC.d, pct=Math.round(100*QC.k/QC.steps.length);
+  let b='';
+  if(st==='sleep') b=`<h2 class="disp qch">Kaç saat uyudun?</h2><div class="num"><button data-qcs="-0.5" aria-label="Azalt">−</button><output id="qcSleep">${(+d.sleep||7.5).toLocaleString('tr-TR')}</output><button data-qcs="0.5" aria-label="Artır">+</button></div><p class="small mute" style="text-align:center">saat</p>${d._wsrc?`<p class="tiny mute" style="text-align:center">Saatinden geldi, gerekirse düzelt.</p>`:''}<div class="qcnext"><button class="btn gold lg" data-qcnext="1">Devam</button></div>`;
+  else if(QC_SCALES[st]){ const [q,opts]=QC_SCALES[st]; b=`<h2 class="disp qch">${q}</h2><div class="qcopts">${opts.map(([em,l],i)=>`<button data-qcv="${i+1}" aria-pressed="${+d[st]===i+1}"><span class="em">${em}</span>${l}</button>`).join('')}</div>`; }
+  else if(st==='ill') b=`<h2 class="disp qch">Ateş, boğaz ağrısı ya da hastalık belirtin var mı?</h2><div class="qcopts two"><button data-qcill="0" aria-pressed="${!d.ill}"><span class="em">👍</span>Hayır, iyiyim</button><button data-qcill="1" aria-pressed="${!!d.ill}"><span class="em">🤒</span>Evet, var</button></div>`;
+  else if(st==='yday') b=`<h2 class="disp qch">Dün antrenman yaptın mı?</h2><div class="qcopts">${[['0','🛋️','Yapmadım'],['3','🚶','Hafifti'],['5','🏃','Orta'],['7','🔥','Zordu'],['9','🥵','Çok zordu']].map(([v,em,l])=>`<button data-qcy="${v}"><span class="em">${em}</span>${l}</button>`).join('')}</div>
+    <label style="display:block;margin-top:16px"><span class="small mute">Yaptıysan yaklaşık kaç dakika?</span><input id="qcMin" type="number" inputmode="numeric" min="0" max="400" value="${esc(d.min||45)}"></label>`;
+  else if(st==='watch') b=`<h2 class="disp qch">Saatindeki değerler</h2><p class="q small mute">İsteğe bağlı. Bilmiyorsan boş bırak.</p><div class="f3"><label><span class="l">Gece HRV (ms)</span><input id="qcHrv" type="number" inputmode="numeric" value="${esc(d.hrv)}"></label><label><span class="l">Dinlenik nabız</span><input id="qcRhr" type="number" inputmode="numeric" value="${esc(d.rhr)}"></label></div><div class="qcnext"><button class="btn gold lg" data-qcnext="1">Bitir</button></div>`;
+  $('qc').innerHTML=`<div class="gptop"><button class="gpx dark" data-act="qcExit" aria-label="Kapat">✕</button><div class="gpprog light"><div style="width:${pct}%"></div></div><span class="tiny mute">${QC.k+1}/${QC.steps.length}</span></div><div class="qcbody">${QC.k?`<button class="gplink dark" data-qcback="1">‹ Geri</button>`:''}${b}</div>`;
+}
+function qcNext(){
+  const st=QC.steps[QC.k];
+  if(st==='watch'){ QC.d.hrv=$('qcHrv').value; QC.d.rhr=$('qcRhr').value; }
+  if(QC.k<QC.steps.length-1){ QC.k++; return qcRender(); }
+  Store.set('draft',QC.d); qcClose(); saveCheckin(); toast('Check-in kaydedildi. Bugünkü seans buna göre ayarlandı.');
+}
+
 /* ---------- Olaylar ---------- */
 document.addEventListener('click', e=>{
   const t = e.target.closest('button,[data-act]'); if(!t) return;
@@ -1021,9 +1162,29 @@ document.addEventListener('click', e=>{
   if(t.id==='homeBtn'||t.id==='homeBtn2'){ A.stopLive(); $('shell').classList.add('hidden'); $('splash').classList.remove('hidden'); return; }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
   if(d.nav) return go(d.nav);
+  if(t.closest('#gp')){ if(!GP) return;
+    if(d.act==='gpSet') return gpAdvance();
+    if(d.act==='gpSkip') return gpSkipEx();
+    if(d.act==='gpGo') return gpNextAfterRest();
+    if(d.act==='gpPlus'){ GP.restEnd+=15000; GP.restTotal+=15; return gpTimer(); }
+    if(d.gprpe) return gpFinish(+d.gprpe);
+    if(d.act==='gpExit'){ if(GP.doneSets===0 || GP.phase==='end'){ gpClose(); return; } return dialog('<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Antrenmanı bitirmek istiyor musun?</h3><p class="small mute">Yaptığın setler kaydedilecek.</p>', ()=>{ GP.phase='end'; gpRender(); }, 'Bitir ve kaydet', 'Devam et'); }
+    return; }
+  if(t.closest('#qc')){ if(!QC) return; const st=QC.steps[QC.k];
+    if(d.act==='qcExit') return qcClose();
+    if(d.qcback){ QC.k=Math.max(0,QC.k-1); return qcRender(); }
+    if(d.qcs){ QC.d.sleep=Math.min(14,Math.max(0,(+QC.d.sleep||7.5)+(+d.qcs))); $('qcSleep').textContent=QC.d.sleep.toLocaleString('tr-TR'); return; }
+    if(d.qcnext) return qcNext();
+    if(d.qcv){ QC.d[st]=+d.qcv; t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t)); return setTimeout(qcNext,220); }
+    if(d.qcill!=null){ QC.d.ill=d.qcill==='1'; t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t)); return setTimeout(qcNext,220); }
+    if(d.qcy!=null){ QC.d.rpe=+d.qcy; QC.d.min= +d.qcy===0 ? 0 : (+$('qcMin').value||0); return setTimeout(qcNext,150); }
+    return; }
+  if(d.act==='gpStart'){ const s=adaptSession(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
+  if(d.act==='qcStart') return qcStart();
+  if(d.act==='exToggle'){ const el=$('exDetail'); el.classList.toggle('hidden'); t.textContent=el.classList.contains('hidden')?'Hareketleri gör':'Hareketleri gizle'; return; }
   if(d.scale){ const dr=readDraft(); dr[d.scale]=+d.v; Store.set('draft',dr); t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return; }
   if(d.act==='saveCheckin') return saveCheckin();
-  if(d.act==='editCheckin'){ const en=todayEntry(); if(en) Store.set('draft',{...en, rpe:'', min:''}); editingCheckin=true; return renderToday(); }
+  if(d.act==='editCheckin') return qcStart();
   if(d.act==='loadDemo'){ hist = hist.filter(h=>!h.demo).concat(demoHistory().filter(x=>!hist.some(h=>h.date===x.date))); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
@@ -1042,15 +1203,7 @@ document.addEventListener('click', e=>{
   if(d.wkday!=null){ const w=cycleDay(weekState(), +d.wkday, profile.recurring); saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='wkReset'){ const w=weekState(); w.busy=[]; w.match=[]; w.free=[]; saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='wkRecurring'){ const e2=effWeek(); profile.recurring={busy:e2.busy, match:e2.match}; Store.set('profile',profile); const w=weekState(); w.busy=[]; w.match=[]; w.free=[]; saveWeek(w); renderPlan(); renderToday(); renderProfile(); toast('Sabit haftalık programın kaydedildi; her hafta buna göre planlanacak.'); return; }
-  if(d.act==='dayDone'){ const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w);
-    const s=plan().week[dowIdx()], bases=[...new Set((s.ex||[]).filter(x=>x.load).map(x=>((LOADMAP[profile.equip]||{})[x.id]||[])[0]).filter(Boolean))];
-    renderToday(); renderPlan();
-    if(!bases.length){ toast('Harika, kaydedildi.'); return; }
-    $('dlgBox').innerHTML = `<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Ağırlıklar nasıldı?</h3><p class="small mute" style="margin:0 0 12px">Cevabına göre sonraki seansların kilolarını ayarlarız.</p>
-      <div class="grid" style="gap:8px"><button class="opt" data-lfb="1.025"><div><b>Kolay geldi</b><span>Hedeflenen zorluktan daha fazla tekrar kalıyordu → kilo %2,5 artar</span></div></button>
-      <button class="opt" data-lfb="1"><div><b>Tam kıvamında</b><span>Son setlerde 1–3 tekrar kalıyordu → aynı kalır</span></div></button>
-      <button class="opt" data-lfb="0.95"><div><b>Zor geldi</b><span>Tekrarları zor tamamladım ya da form bozuldu → kilo %5 azalır</span></div></button></div>`;
-    $('dlgBox').dataset.bases = bases.join(','); $('dlg').classList.remove('hidden'); return; }
+  if(d.act==='dayDone'){ const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w); renderToday(); renderPlan(); return askLoadFeedback(); }
   if(d.lfb){ const f=+d.lfb, bases=($('dlgBox').dataset.bases||'').split(',').filter(Boolean); profile.liftAdj=profile.liftAdj||{};
     bases.forEach(k=>profile.liftAdj[k]=Math.round((+(profile.liftAdj[k])||1)*f*1000)/1000); Store.set('profile',profile); $('dlg').classList.add('hidden'); renderToday(); renderPlan();
     toast(f>1?'Sonraki seanslarda kilolar biraz artırıldı.':f<1?'Sonraki seanslarda kilolar hafifletildi. Formun her zaman öncelikli.':'Kilolar aynı kalıyor. Güzel iş.'); return; }

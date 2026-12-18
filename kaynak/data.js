@@ -330,7 +330,7 @@ const BRANCHES = [
     const MAIN=['squat','trapdl','rdl','push','ohp','pullup','row','hipthrust'];
     const ACC={split:['3','8–10/bacak'],stepup:['3','10/bacak'],calf:['3','12–15/bacak'],er:['2–3','12–15'],ytw:['2','8 her harf'],pallof:['3','10/yön'],deadbug:['3','8/yön'],sideplank:['3','30 sn/yön']};
     const mk = (ids,name)=>({name,kind:'hard',cat:'strength',build:(c)=>{const p=pres(c);let k=0;return {rpe:'7–8',lines:[`Ana hareketler: ${p[0]} set × ${p[1]} tekrar — ${p[2]}.`,'Yardımcı hareketler ve gövde: belirtilen aralıkta, RIR 2.','Her hafta ya tekrar ya da yük ekle; tekniği bozulan set sayılmaz.'],
-      ex:ids.map(id=>{ if(MAIN.includes(id) && k++<3) return R(id,p[0],p[1],'',''); const a=ACC[id]||['3','8–12']; return R(id,a[0],a[1],'',''); })}}});
+      ex:ids.map(id=>{ const rst={str:'2–3 dk',hyp:'90 sn',gen:'75 sn'}[c.p.ans.goal||'gen']; if(MAIN.includes(id) && k++<3) return R(id,p[0],p[1],rst,''); const a=ACC[id]||['3','8–12']; return R(id,a[0],a[1],'60 sn',''); })}}});
     return {
       G_FULL_A:mk(['squat','push','row','rdl','pallof'],'Tüm vücut A'),
       G_FULL_B:mk(['trapdl','ohp','pullup','split','deadbug'],'Tüm vücut B'),

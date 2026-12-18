@@ -51,3 +51,10 @@
 - ✅ Açılış animasyonu: logo daralıp genişler, nabız çizgisi çizilir, ekran yukarı kayar (oturum başına bir kez, dokununca geçilir, "hareketi azalt" ayarında kapalı).
 - ✅ Hap şeklinde butonlar, sekmeler arası yumuşak geçiş, sade alt menü.
 - ⏸ Bluetooth (web) iPhone'da Garmin'i göstermiyor (iOS, telefona bağlı saati web aramasında gizliyor). Mağaza uygulamasında Apple Health + yerel Bluetooth ile çözülecek.
+
+## 18 Aralık — Kolay kullanım (1. tur)
+- ✅ **Rehberli antrenman modu:** tek hareket / tek ekran; büyük kilo ve tekrar, set göstergesi, "Seti tamamladım", otomatik dinlenme sayacı (+15 sn / geç, bitince titreşim), ekran kapanmaz, sonunda zorluk sorusu → kayıt + kilo geri bildirimi. Dinlenme süreleri hareketten çıkarılıyor (ağır ana kaldırış 2–3 dk).
+- ✅ **Sade Bugün ekranı:** ortada tek kart (bugünün antrenmanı + büyük Başlat), hareket listesi isteğe bağlı açılıyor; canlı kayıt, dosya yükleme ve saat bağlantısı "Diğer" altında.
+- ✅ **Hızlı check-in:** her ekranda tek soru, emojili seçenekler, ~20 sn; HRV/nabız sadece saati olana soruluyor; dünkü antrenman kayıtlıysa sorulmuyor.
+- ✅ Uyarlama mesajları sade dilde ("her hareketten 1 set çıkardık…"); HRV/nabız girmeyene teknik etiketler gösterilmiyor.
+- 🔜 Sıradakiler: terimler (RIR, TRIMP, eşik…) sade dil + dokun-açıkla, plan günü menüsü, profil bölümlere ayrılması, form testi rehberi.

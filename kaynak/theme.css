@@ -149,3 +149,66 @@ section[data-tab]:not(.hidden){animation:fcTab .32s cubic-bezier(.2,.7,.2,1)}
 .bgrid button[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)!important}
 .bgrid .bchk{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center}
 .blk h3{font-family:var(--disp);font-stretch:112%;font-size:28px}
+
+/* Bugün v2 */
+.tcard{padding:26px}
+.tlab{font-size:14px;font-weight:650;color:var(--mute)}
+.tname{font-size:clamp(30px,4.4vw,44px);margin-top:8px}
+.tgo{width:100%;margin-top:20px;font-size:18px}
+.tsec{margin-top:12px;justify-content:center;gap:8px}
+.tsec .btn{background:transparent;border-color:transparent;color:var(--mute)}
+.tsec .btn:hover{background:var(--bg);color:var(--ink)}
+.qccard{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+details.more{border-radius:24px;background:transparent}
+details.more summary{cursor:pointer;list-style:none;padding:14px 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:650;font-size:15px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font-size:20px;color:var(--mute)}
+details.more[open] summary::after{content:"–"}
+/* rehberli antrenman */
+#gp,#qc{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:auto}
+#gp{background:var(--night);color:#fff;--mute:rgba(255,255,255,.65)}
+#qc{background:var(--bg)}
+.gptop{display:flex;align-items:center;gap:14px;padding:calc(var(--st) + 14px) 20px 10px;max-width:720px;width:100%;margin:0 auto}
+.gpx{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px;flex:none}
+.gpx.dark{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.gpprog{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.gpprog.light{background:var(--el2)}
+.gpprog div{height:100%;background:var(--gold);transition:width .4s}
+.gpel{font-variant-numeric:tabular-nums;font-weight:650;color:rgba(255,255,255,.75);font-size:15px;min-width:52px;text-align:right}
+.gpbody,.qcbody{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:620px;width:100%;margin:0 auto;padding:16px 22px calc(var(--sb) + 28px);text-align:center}
+.qcbody{text-align:left;justify-content:flex-start;padding-top:8vh}
+.gpk{font-size:15px;font-weight:650;color:rgba(255,255,255,.65)}
+.gpname{font-size:clamp(34px,8vw,56px);margin:10px 0 0;color:#fff}
+.gpcue{color:rgba(255,255,255,.75);margin:12px auto 0;max-width:460px;font-size:15.5px}
+.gpbig{display:flex;justify-content:center;gap:clamp(24px,8vw,64px);margin-top:34px}
+.gpbig b{display:block;font-family:var(--disp);font-stretch:112%;font-weight:850;font-size:clamp(44px,12vw,76px);line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.gpbig span{font-size:14px;color:rgba(255,255,255,.6);font-weight:600}
+.gpsets{display:flex;justify-content:center;gap:8px;margin-top:30px}
+.gpsets i{width:34px;height:6px;border-radius:99px;background:rgba(255,255,255,.16)}
+.gpsets i.d{background:var(--ok)}.gpsets i.c{background:#fff}
+.gpact{margin-top:34px;display:grid;gap:12px;justify-items:center}
+.gpact .btn.gold{width:min(100%,420px);min-height:62px;font-size:19px}
+#gp .btn:not(.gold){background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+.gplink{color:rgba(255,255,255,.6);font-weight:600;font-size:15px;padding:8px;text-decoration:underline;text-underline-offset:3px}
+.gplink.dark{color:var(--mute);text-decoration:none;margin-bottom:10px;align-self:flex-start;padding:0}
+.gpring{position:relative;width:min(240px,62vw);aspect-ratio:1;margin:24px auto 0}
+.gpring svg{width:100%;height:100%}
+.gpring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-stretch:112%;font-weight:850;font-size:clamp(48px,13vw,72px);font-variant-numeric:tabular-nums}
+.gpnext{color:rgba(255,255,255,.8);margin:22px 0 0;font-weight:600}
+.gprpe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;width:min(100%,420px);margin-inline:auto}
+.gprpe button{min-height:58px;border-radius:18px;background:rgba(255,255,255,.1);color:#fff;font-weight:700;font-size:17px}
+.gprpe button:hover{background:var(--gold)}
+/* hızlı check-in */
+.qch{font-size:clamp(30px,7vw,46px);margin:0 0 22px}
+.qcopts{display:grid;gap:10px}
+.qcopts button{display:flex;align-items:center;gap:14px;min-height:62px;padding:12px 18px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:17px;font-weight:650;text-align:left;transition:transform .1s,border-color .15s}
+.qcopts button:active{transform:scale(.98)}
+.qcopts button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#F4F6FF}
+.qcopts .em{font-size:26px;width:32px;text-align:center}
+.qcnext{margin-top:28px}.qcnext .btn{width:100%}
+#qc .num output{font-size:84px;font-family:var(--disp);font-stretch:112%;font-weight:850}
+#qc .f3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#qc label .l{display:block;font-size:13px;font-weight:650;color:var(--mute);margin-bottom:6px}
+
+.foot .gains div{background:rgba(255,255,255,.1)!important;border:0!important;color:#fff}
+@media(max-width:760px){.hero .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}

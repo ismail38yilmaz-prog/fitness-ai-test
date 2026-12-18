@@ -386,17 +386,17 @@ function readiness(entry, hist){
 
 function adaptSession(sess, r){
   if(!sess || sess.rest || !r) return {sess, msg:null};
-  if(r.zone==='ill') return {sess:{...sess, name:'Antrenman yok — dinlen', kind:'rest', lines:['Hastalık belirtisi varken antrenman yapma.','Belirtiler geçtikten sonra 1–2 gün hafif aktiviteyle başla.','Ateş, göğüs ağrısı veya nefes darlığı varsa doktora başvur.'], ex:[]}, msg:'Plan iptal edildi'};
+  if(r.zone==='ill') return {sess:{...sess, name:'Antrenman yok — dinlen', kind:'rest', lines:['Hastalık belirtisi varken antrenman yapma.','Belirtiler geçtikten sonra 1–2 gün hafif aktiviteyle başla.','Ateş, göğüs ağrısı veya nefes darlığı varsa doktora başvur.'], ex:[]}, msg:'Hastalık belirtisi var: bugün antrenman yok. İyileşince plan kaldığı yerden devam eder.'};
   if(r.zone==='green') return {sess, msg:null};
   if(r.zone==='amber'){
     if(sess.kind==='easy') return {sess, msg:null};
     return {sess:{...sess, lines:['Bugün hacmi yaklaşık %30 azalt; efor RPE 7’yi geçmesin. Ağırlıkları yaklaşık %10 hafiflet, intervallerde tekrar sayısını azalt, sıçrama temaslarını %40 düşür.', ...sess.lines],
-      ex:(sess.ex||[]).map(x=>({...x, sets: typeof x.sets==='number'? Math.max(1,x.sets-1) : x.sets}))}, msg:'Hafifletildi'};
+      ex:(sess.ex||[]).map(x=>{ const m=String(x.sets).match(/\d+/); return {...x, sets: m? Math.max(1,+m[0]-1) : x.sets}; })}, msg:'Hazırlığın orta seviyede: her hareketten 1 set çıkardık ve ağırlıkları biraz hafiflettik. Kendini iyi hissedersen yine de zorlama.'};
   }
-  if(sess.kind==='easy') return {sess:{...sess, lines:['Süreyi yaklaşık %30 kısalt, çok rahat tempoda kal.', ...sess.lines]}, msg:'Kısaltıldı'};
+  if(sess.kind==='easy') return {sess:{...sess, lines:['Süreyi yaklaşık %30 kısalt, çok rahat tempoda kal.', ...sess.lines]}, msg:'Hazırlığın orta seviyede: süreyi yaklaşık %30 kısalttık, rahat tempoda kal.'};
   return {sess:{...sess, orig:sess.name, name:'Toparlanma günü', kind:'easy', rpe:'2–3',
     lines:[`Planlanan “${sess.name}” seansını, hazırlık skoru yükseldiğinde bu haftanın boş bir gününe kaydır (zorlu günleri yan yana koyma).`,'20–30 dk çok hafif yürüyüş ya da bisiklet (Zone 1–2).','10 dk mobilite.'],
-    ex:[{id:'tspine',name:EX.tspine.n.all,sets:2,reps:'8/yön'},{id:'couch',name:EX.couch.n.all,sets:2,reps:'45 sn/taraf'},{id:'catcow',name:EX.catcow.n.all,sets:2,reps:'8'}]}, msg:'Toparlanmaya çevrildi'};
+    ex:[{id:'tspine',name:EX.tspine.n.all,sets:2,reps:'8/yön'},{id:'couch',name:EX.couch.n.all,sets:2,reps:'45 sn/taraf'},{id:'catcow',name:EX.catcow.n.all,sets:2,reps:'8'}]}, msg:'Vücudun bugün yorgun görünüyor: zorlu seansı hafif bir toparlanma seansına çevirdik. Planın bozulmadı.'};
 }
 
 /* Örnek (demo) geçmiş: kişisel baseline’ın nasıl çalıştığını görmek için */
