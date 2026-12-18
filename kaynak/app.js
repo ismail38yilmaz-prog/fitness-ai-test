@@ -73,7 +73,7 @@ function correctiveCardHTML(){
   return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program aktif</h4>
       <div class="small mute">3D testi (${esc(blocks[0].date)}): ${blocks.map(b=>esc(b.why)).join(', ')}. Haftada 3 gün, ısınmada 10–12 dakika.</div></div>
       ${due?`<button class="btn sm gold" data-go="analyze">Yeniden test zamanı</button>`:`<span class="pill">Yeniden test: ${esc(retest)}</span>`}</div>
-    <div class="row" style="gap:6px;margin-top:10px">${blocks.map(b=>`<span class="pill" style="border-color:rgba(94,234,212,.4);color:#9ff3e6">${esc(b.name)}</span>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:10px">${blocks.map(b=>`<span class="pill" style="border-color:rgba(16,150,130,.4);color:#0d7a6c">${esc(b.name)}</span>`).join('')}</div>
     ${progressHTML()}</div>`;
 }
 function progressHTML(){ // aynı testin önceki sonucuyla karşılaştırma
@@ -191,7 +191,7 @@ function obRender(){
   if(step==='schedule'){
     const r=d.recurring||{busy:[],match:[]}, st=k=>(r.match||[]).includes(k)?'match':(r.busy||[]).includes(k)?'busy':'free';
     h=`<h2 class="disp">Haftan nasıl geçiyor?</h2><p class="q">Her hafta düzenli olarak meşgul olduğun günler ya da maçın (halı saha, lig maçı) varsa işaretle. Dokundukça değişir: Müsait → Meşgul → Maç.</p>
-      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(122,167,255,.6);background:rgba(122,167,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#bcd0ff':s==='match'?'#ffc49c':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
+      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
   if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','▣'],['home','Evde','Dambıl ve direnç lastiği','◫'],['none','Ekipmansız','Sadece vücut ağırlığı','○']].map(o=>opt('obequip',o[0],d.equip,o[1],o[2],o[3])).join('')}</div>`;
@@ -381,16 +381,16 @@ function renderToday(){
     .ring{width:96px;height:96px;flex:none}
     .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
     .seg button{min-height:44px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-weight:800}
-    .seg button[aria-pressed=true]{background:var(--gold);color:#111;border-color:var(--gold)}
+    .seg button[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
     .f3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     label .l{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:5px}
     .exlist{margin-top:12px;display:grid;gap:8px}
     .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
     .ex .dose{text-align:right;display:flex;flex-direction:column}
     .ex .ld{color:var(--gold);font-weight:800;font-size:14px;white-space:nowrap}
-    .ex.corr{border-color:rgba(94,234,212,.45);background:rgba(94,234,212,.06)}
-    .corrtag{display:inline-block;margin:4px 0 6px;padding:5px 10px;border-radius:10px;background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.4);color:#9ff3e6;font-size:13px;font-weight:800}
-    .corrtag span{font-weight:600;color:#c8f7f0}
+    .ex.corr{border-color:rgba(16,150,130,.45);background:rgba(16,150,130,.06)}
+    .corrtag{display:inline-block;margin:4px 0 6px;padding:5px 10px;border-radius:10px;background:rgba(16,150,130,.1);border:1px solid rgba(16,150,130,.4);color:#0d7a6c;font-size:13px;font-weight:800}
+    .corrtag span{font-weight:600;color:#245a52}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
     .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
@@ -407,7 +407,7 @@ function renderToday(){
     .fart{height:clamp(150px,20vw,230px)}
     @media(max-width:700px){.fgrid{grid-template-columns:1fr}.fart{height:150px}}
     .gains{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:22px}
-    .gains div{background:rgba(5,5,7,.6);border:1px solid var(--line);border-radius:18px;padding:16px;font-weight:700;font-size:15px;display:flex;gap:10px;align-items:flex-start}
+    .gains div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;font-weight:700;font-size:15px;display:flex;gap:10px;align-items:flex-start}
     .gd{width:10px;height:10px;border-radius:50%;background:var(--bc);flex:none;margin-top:6px}
   </style>
   ${(()=>{const h=new Date().getHours(); const gr=h<11?'Günaydın':h<18?'İyi günler':'İyi akşamlar';
@@ -425,7 +425,7 @@ function renderToday(){
       ${wearableHTML()}
     </div>
     <div class="grid">
-      <div class="card" style="border-color:rgba(229,193,88,.3)">
+      <div class="card" style="border-color:rgba(43,80,255,.3)">
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="small" style="color:var(--gold);font-weight:800">Bugünün antrenmanı</span>${ad.msg?`<span class="pill warn">${esc(ad.msg)}</span>`:''}</div>
         ${sessionHTML(ad.sess, true)}
         ${(sess && !sess.rest) || (weekState().missed||[]).includes(dow) ? `<div class="row" style="margin-top:12px">${dayActions()}</div>` : ''}
@@ -444,8 +444,8 @@ function renderToday(){
 }
 
 function ringSVG(score, zone){
-  const c = {green:'#3ecf8e',amber:'#f5b942',red:'#ff4d5e',ill:'#ff4d5e'}[zone], L=2*Math.PI*40, v=(score??0)/100;
-  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#161821" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="24" font-weight="900" font-family="Inter">${score??'—'}</text></svg>`;
+  const c = {green:'var(--ok)',amber:'var(--warn)',red:'var(--risk)',ill:'var(--risk)'}[zone], L=2*Math.PI*40, v=(score??0)/100;
+  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#E7EAEE" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="24" font-weight="900" font-family="Inter">${score??'—'}</text></svg>`;
 }
 function readinessHTML(r){
   const z = zoneTxt[r.zone], p=r.parts;
@@ -523,7 +523,7 @@ function trendHTML(){
   const last = [...hist].sort((a,z)=>a.date<z.date?-1:1).slice(-14);
   if(last.length<3) return '';
   const rs = last.map(e=>({e, r:readiness(e, hist)}));
-  const col = {green:'#3ecf8e',amber:'#f5b942',red:'#ff4d5e',ill:'#ff4d5e'};
+  const col = {green:'var(--ok)',amber:'var(--warn)',red:'var(--risk)',ill:'var(--risk)'};
   return `<div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:10px">Son ${last.length} gün hazırlık</h4>
     <div class="bars">${rs.map(({e,r})=>`<div title="${esc(e.date)}: ${r.score??'hasta'}" style="height:${r.score??15}%;background:${col[r.zone]}"></div>`).join('')}</div>
     <div class="row tiny mute" style="justify-content:space-between;margin-top:6px"><span>${esc(last[0].date.slice(5))}</span><span>${esc(last[last.length-1].date.slice(5))}</span></div></div>`;
@@ -546,7 +546,7 @@ function readDraft(){
 
 /* ---------- CANLI ANTRENMAN ---------- */
 window.hrMaxOf = () => hrZones(profile, rhrBase()).max;
-const ZCOL=['#555b6e','#7aa7ff','#3ecf8e','#f5b942','#ff8a3d','#ff4d5e'];
+const ZCOL=['#555b6e','#7aa7ff','var(--ok)','var(--warn)','#ff8a3d','var(--risk)'];
 const fmtT = ms => { const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60, p=n=>String(n).padStart(2,'0'); return (h?h+':':'')+p(m)+':'+p(x); };
 let hrvRun=null;
 function liveHTML(sess){
@@ -633,15 +633,15 @@ function renderPlan(){
     .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.kv span{color:var(--mute)}
     .week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
     @media(max-width:760px){.week{grid-template-columns:1fr}}
-    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(229,193,88,.35)}
+    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(43,80,255,.35)}
     .day.missed{opacity:.7}
     .wkcard,.corrcard{margin-bottom:16px}
-    .corrcard{border-color:rgba(94,234,212,.3)}
+    .corrcard{border-color:rgba(16,150,130,.3)}
     .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
     .wkd{min-height:64px;border-radius:14px;background:var(--el);border:1px solid var(--line);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     .wkd span{font-size:12px;color:var(--mute);font-weight:800}.wkd b{font-size:12px;line-height:1.15;text-align:center}
-    .wkd.busy{background:rgba(122,167,255,.12);border-color:rgba(122,167,255,.5)}.wkd.busy b{color:#bcd0ff}
-    .wkd.match{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6)}.wkd.match b{color:#ffc49c}
+    .wkd.busy{background:rgba(43,80,255,.12);border-color:rgba(43,80,255,.5)}.wkd.busy b{color:#2440c8}
+    .wkd.match{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6)}.wkd.match b{color:#b4530a}
     .wkd.now{box-shadow:0 0 0 2px var(--gold)}.wkd.past{opacity:.45}
     @media(max-width:520px){.wkd b{font-size:11px}}
     .day .dn{font-size:13px;font-weight:800;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between}
@@ -649,7 +649,7 @@ function renderPlan(){
     .wd{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;border-top:4px solid var(--el2)}
     .wd span{font-size:13px;color:var(--mute);font-weight:800}.wd b{display:block;font-size:13px;line-height:1.25;margin-top:4px}
     .wd.hard{border-top-color:var(--risk)}.wd.mod{border-top-color:var(--warn)}.wd.easy{border-top-color:var(--ok)}.wd.rest b{color:var(--mute)}
-    .wd.on{border-color:var(--gold);background:rgba(229,193,88,.08)}
+    .wd.on{border-color:var(--gold);background:rgba(43,80,255,.08)}
     @media(max-width:760px){.wstrip{display:flex;overflow-x:auto}.wd{flex:0 0 120px}}
   </style>
   ${hero({id:b.id, kick:`${esc(c.phase.label)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} · ${({gym:'Salon',home:'Ev',none:'Ekipmansız'})[profile.equip]}`, title:`${esc(b.name)}<br>haftalık plan`,
@@ -700,7 +700,7 @@ function renderProfile(){
     .bgrid b{display:block;font-size:16px}.bgrid span{font-size:13px;color:var(--mute)}
     .seg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
     .seg2 button{min-height:44px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-weight:800;font-size:14px;padding:4px}
-    .seg2 button[aria-pressed=true]{background:var(--gold);color:#111;border-color:var(--gold)}
+    .seg2 button[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
     .ck{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-size:15px}
     .ck input{width:20px;height:20px;flex:none;margin-top:2px}
     .pf label .l{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:5px}
@@ -796,7 +796,7 @@ function accountHTML(){
     <div class="row" style="margin-top:14px"><a class="btn sm" href="/api/export" download>Verilerimi indir (JSON)</a><button class="btn sm" data-act="acLogout">Çıkış yap</button><button class="btn sm" data-act="acDelete" style="color:var(--risk)">Hesabı sil</button></div></div>`;
 }
 function toast(msg){
-  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(229,193,88,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(43,80,255,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
   t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),5000);
 }
 window.onCloudError = e => { toast(e.status===402 ? e.message+' Bu sonuç yalnızca bu cihazda kaldı.' : 'Senkron hatası: '+e.message); if(tab==='profile') renderProfile(); };
@@ -821,7 +821,7 @@ const A = {
     <style>
       .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
       .tests button{text-align:left;padding:14px;border-radius:16px;background:var(--el);border:1px solid var(--line);min-height:70px}
-      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(229,193,88,.1)}
+      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(43,80,255,.1)}
       .tf{height:80px;margin-bottom:6px}
       .tests b{display:block}.tests span{font-size:13px;color:var(--mute)}
       .stage{position:relative;width:100%;max-height:70vh;background:#000;border-radius:20px;overflow:hidden;margin:0 auto;border:1px solid var(--line)}
@@ -842,7 +842,7 @@ const A = {
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
-        <div class="seg2" style="display:flex;gap:6px">${Object.entries(T.views).map(([k,l])=>`<button class="btn sm" data-view="${k}" style="${k===this.view?'background:var(--gold);color:#111;border-color:var(--gold)':''}">${l}</button>`).join('')}</div>
+        <div class="seg2" style="display:flex;gap:6px">${Object.entries(T.views).map(([k,l])=>`<button class="btn sm" data-view="${k}" style="${k===this.view?'background:var(--gold);color:#fff;border-color:var(--gold)':''}">${l}</button>`).join('')}</div>
         <span class="tiny mute">Video en fazla 12 sn analiz edilir</span>
       </div>
       <p class="small" style="margin:12px 0">${esc(T.how[this.view])}</p>
@@ -947,7 +947,7 @@ const A = {
           <span class="dot" style="background:${col[f.status]}"></span>
           <div><div style="font-weight:800">${esc(f.title)}</div>
             ${f.value!=null?`<div style="font-size:22px;font-weight:900;color:${col[f.status]}">${r1(f.value)} <span class="tiny mute" style="font-weight:600">${esc(f.unit||'')}</span></div>`:''}
-            <div class="small" style="color:#cfd2da">${esc(f.text)}</div>
+            <div class="small" style="color:var(--ink2)">${esc(f.text)}</div>
             ${f.rec&&f.rec.length&&f.status!=='ok'?`<div class="tiny" style="margin-top:6px;color:var(--gold)">Önerilen: ${f.rec.map(id=>esc(EX[id].n[profile.equip]||EX[id].n.all||EX[id].n.gym)).join(' · ')}</div>`:''}
           </div>
           <div style="text-align:right"><span class="tiny" style="color:${col[f.status]};font-weight:800">${sTxt[f.status]}</span>${f.frame>=0&&!this.isImg?`<br><button class="btn sm" style="margin-top:6px" data-frame="${i}">Kareye git</button>`:''}</div>

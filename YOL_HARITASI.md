@@ -44,3 +44,10 @@
 - ✅ **#17 Otomatik kilo ayarı:** "Tamamladım" sonrası Kolay (+%2,5) / Tam (aynı) / Zor (−%5); ana kaldırış bazında birikir (%60–150 sınırlı).
 - ✅ **Dosyadan antrenman yükleme:** Strava (Export GPX/Original) ve Garmin Connect (Export to TCX) dosyaları cihazda okunur; süre, mesafe, nabız, bölgeler, TRIMP, RPE ile yük hesabına girer. Aynı antrenman iki kez kaydedilmez. FIT desteği 🔜.
 - ⏸ **#18 AI koç:** kullanıcı isteğiyle sona bırakıldı. Kararlar: sadece branş/antrenman verisi/beslenme konuşur, sohbete girmez; günlük mesaj sınırı (ör. ücretsiz 3, Pro 20); kullanıcı başı mesaj ve maliyet veritabanında tutulur ve admin panelinden izlenir.
+
+## 18 Aralık — Tasarım v2
+- ✅ Açık, ferah tema: açık gri zemin, beyaz kartlar, kobalt mavi vurgu; fotoğraflı alanlar koyu ve tam ekran.
+- ✅ Yeni yazı tipleri (uygulama içinde, internetten yüklenmiyor): Archivo (geniş başlıklar) + Inter.
+- ✅ Açılış animasyonu: logo daralıp genişler, nabız çizgisi çizilir, ekran yukarı kayar (oturum başına bir kez, dokununca geçilir, "hareketi azalt" ayarında kapalı).
+- ✅ Hap şeklinde butonlar, sekmeler arası yumuşak geçiş, sade alt menü.
+- ⏸ Bluetooth (web) iPhone'da Garmin'i göstermiyor (iOS, telefona bağlı saati web aramasında gizliyor). Mağaza uygulamasında Apple Health + yerel Bluetooth ile çözülecek.
