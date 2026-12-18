@@ -66,3 +66,9 @@
 - ✅ Set sonu: tekrar sayısı + hangi tekrarda ne bozuldu + ağırlık önerisi (son tekrarlarda form bozulduysa / belirgin yavaşladıysa azalt; temiz ve sabit tempoysa artır). 12 sn hareketsizlikte set kendiliğinden biter.
 - ⚠️ Tek kamerayla bel yuvarlanması kesin ölçülemez; dolaylı işaretler kullanılıyor. Gerçek videolarla eşik ayarı yapılacak.
 - 🔜 Sıradaki hareketler: lunge, şınav, hip thrust, overhead press, bench (yandan); rehberli antrenman ile birleştirme (o anki harekete göre koç otomatik açılsın).
+
+## 18 Aralık — Kurulum sadeleştirme
+- ✅ Kurulumdan ağrı/sakatlık ve sağlık ön kontrol soruları kaldırıldı (13 → 11 adım). Profilde "Ağrı ve sağlık (isteğe bağlı)" altında kapalı duruyor.
+- ✅ Ağırlık sorusu: kg + set + tekrar (ör. 100 kg, 3 set, 5 tekrar). 3+ set yapılabildiyse 1RM hesabına 1 tekrar yedek eklenir.
+- ✅ Ekipman seçeneklerine görseller: salon (deadlift fotoğrafı), ev (dambıl/kettlebell çizimi), ekipmansız (yoga fotoğrafı).
+- ✅ Bisiklet ve tenis için uygulama tarzında çizilmiş görseller (img/cycling.jpg, img/tennis.jpg).

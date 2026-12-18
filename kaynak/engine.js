@@ -288,7 +288,8 @@ function oneRMs(p){
   const out={}, bw=+p.weight||70, L=LV[p.level]??1, sx=p.sex==='k'?'k':'e';
   for(const [k] of LIFTS){
     const l=(p.lifts||{})[k], w=+(l&&l.w), r=+(l&&l.r);
-    if(w>0 && r>0 && r<=15) out[k]={rm:w*(1+r/30), est:false};
+    const st=+((p.lifts||{})[k]||{}).s||1;  // birden fazla set yapılabildiyse ilk setler maksimal değildir: ~1 tekrar yedek say
+    if(w>0 && r>0 && r<=20) out[k]={rm:w*(1+(r+(st>=3?1:0))/30), est:false};
     else out[k]={rm:bw*BW_RATIO[sx][k][L], est:true};
     const adj = +((p.liftAdj||{})[k]) || 1; out[k].rm *= Math.min(1.5, Math.max(0.6, adj));
   }

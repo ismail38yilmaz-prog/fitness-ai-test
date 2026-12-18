@@ -139,13 +139,23 @@ function wearSheet(){
 
 /* ---------- İLK GİRİŞ: tanıtım + adım adım sorular ---------- */
 const OB = {i:0, slide:0, d:null};
+const ICO = (p) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  gym: ICO('<path d="M2 12h20"/><rect x="4" y="7" width="3" height="10" rx="1"/><rect x="17" y="7" width="3" height="10" rx="1"/><path d="M1.5 9.5v5M22.5 9.5v5"/>'),
+  home: ICO('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M9 15h6"/><path d="M8 13v4M16 13v4"/>'),
+  none: ICO('<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M12 9l-5 3M12 9l5 3M12 14l-3.5 6M12 14l3.5 6"/>'),
+  perf: ICO('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  fit: ICO('<path d="M6.5 6.5 17.5 17.5"/><path d="M4 9 9 4M15 20l5-5"/><path d="M2.5 7.5l2-2M17 21l2-2M5.5 4.5 3 7M19.5 16.5 17 19"/>'),
+  post: ICO('<circle cx="12" cy="4" r="2"/><path d="M12 6.5v8"/><path d="M8.5 21 12 14.5 15.5 21"/><path d="M7 10h10"/>'),
+  health: ICO('<path d="M3 12h4l2-5 4 10 2-5h6"/>')
+};
 const OB_GOALS = [
-  ['perf','Branşımda daha iyi olmak','Koşu, futbol, basketbol, yüzme…','◎'],
-  ['fit','Kuvvet, kas ya da form','Salon, ev ya da ekipmansız','▲'],
-  ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için','┃'],
-  ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin','♥']
+  ['perf','Branşımda daha iyi olmak','Koşu, futbol, basketbol, yüzme…',IC.perf],
+  ['fit','Kuvvet, kas ya da form','Salon, ev ya da ekipmansız',IC.fit],
+  ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için',IC.post],
+  ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin',IC.health]
 ];
-const OB_STEPS = ['intro','goal','branch','intake','level','days','schedule','equip','lifts','body','pain','flags','target','watch','done'];
+const OB_STEPS = ['intro','goal','branch','intake','level','days','schedule','equip','lifts','body','target','watch','done'];
 function obStart(){
   OB.i=0; OB.slide=0;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
@@ -194,9 +204,9 @@ function obRender(){
       <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
-  if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','▣'],['home','Evde','Dambıl ve direnç lastiği','◫'],['none','Ekipmansız','Sadece vücut ağırlığı','○']].map(o=>opt('obequip',o[0],d.equip,o[1],o[2],o[3])).join('')}</div>`;
-  if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Programdaki her harekete kilo yazabilmemiz için son yaptığın bir seti gir (ör. 60 kg × 5). Bilmiyorsan atla; vücut ağırlığına ve seviyene göre tahmin edip ilk seansta ayarlarız.</p>
-    <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div>`;
+  if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','strength'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','home'],['none','Ekipmansız','Sadece vücut ağırlığı','posture']].map(o=>`<button class="opt ph" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}"><span class="phimg"><span class="photo" data-photo="${o[3]}"></span></span><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span></div></button>`).join('')}</div>`;
+  if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
+    <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
       <div><div style="font-weight:800;margin-bottom:8px">Cinsiyet</div><div class="obgrid">${[['e','Erkek'],['k','Kadın']].map(o=>`<button class="opt" data-obsex="${o[0]}" aria-pressed="${d.sex===o[0]}" style="justify-content:center"><b>${o[1]}</b></button>`).join('')}</div></div>
       <label><span style="font-weight:800;display:block;margin-bottom:8px">Yaş</span><input id="ob_age" type="number" inputmode="numeric" min="13" max="90" value="${esc(d.age)}"></label>
@@ -233,7 +243,7 @@ function obCollect(){
   document.querySelectorAll('#onb [data-obin]').forEach(el=>d.ans[el.dataset.obin]=el.value);
   if(g('ob_age')!==undefined){ d.age=g('ob_age'); d.weight=g('ob_w'); }
   if(g('ob_goal')!==undefined){ d.goalText=g('ob_goal'); d.goalDate=g('ob_date'); }
-  if($('obl_squat_w')){ d.lifts=d.lifts||{}; LIFTS.forEach(([k])=>d.lifts[k]={w:g('obl_'+k+'_w'), r:g('obl_'+k+'_r')}); }
+  if($('obl_squat_w')){ d.lifts=d.lifts||{}; LIFTS.forEach(([k])=>d.lifts[k]={w:g('obl_'+k+'_w'), s:g('obl_'+k+'_s'), r:g('obl_'+k+'_r')}); }
 }
 function obValid(){
   const s=OB_STEPS[OB.i], d=OB.d;
@@ -755,7 +765,7 @@ function renderProfile(){
 
   <div class="blk"><h3>Ağırlıklarım</h3>
     <p class="small mute" style="margin:-4px 0 10px">Son zamanlarda yaptığın bir seti gir (ör. squat 60 kg × 5 tekrar). Programdaki tüm kilolar buna göre hesaplanır. Boş bırakırsan vücut ağırlığın ve seviyene göre tahmin edilir.</p>
-    <div class="pf">${LIFTS.map(([k,l])=>{ const v=(p.lifts||{})[k]||{}; return `<div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">${l}</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="pl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="pl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div></div>
+    <div class="pf">${LIFTS.map(([k,l])=>{ const v=(p.lifts||{})[k]||{}; return `<div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">${l}</span><div class="lifts3"><label><input id="pl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="pl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="pl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div></div>
 
   <div class="blk"><h3>Hedef</h3><div class="pf">
     <label><span class="l">Hedefin</span><input id="pf_goal" type="text" placeholder="örn. 10K’yı 48 dk altında koşmak" value="${esc(p.goalText)}"></label>
@@ -770,6 +780,7 @@ function renderProfile(){
     <label><span class="l">Dinlenik nabız (check-in yoksa)</span><input id="pf_rhr" type="number" inputmode="numeric" min="30" max="110" placeholder="opsiyonel" value="${esc(p.rhrManual)}"></label>
   </div></div>
 
+  <details class="more" style="margin-top:22px"><summary>Ağrı ve sağlık (isteğe bağlı)</summary>
   <div class="blk"><h3>Şu an ağrı ya da hassasiyet olan bölgeler</h3>
     <p class="small mute" style="margin:-4px 0 10px">İşaretlediğin bölgeyi yükleyen hareketler daha güvenli alternatiflerle değiştirilir.</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${INJURIES.map(([k,l])=>`<label class="ck"><input type="checkbox" data-inj="${k}" ${p.injuries.includes(k)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
@@ -777,6 +788,7 @@ function renderProfile(){
   <div class="blk"><h3>Sağlık ön kontrolü</h3>
     <p class="small mute" style="margin:-4px 0 10px">Bunlardan biri varsa egzersize başlamadan önce doktora görün.</p>
     <div class="grid" style="gap:8px">${RED_FLAGS.map((t,i)=>`<label class="ck"><input type="checkbox" data-rf="${i}" ${p.redflags.includes(i)?'checked':''}>${esc(t)}</label>`).join('')}</div></div>
+  </details>
 
   <div class="blk"><h3>Hesap ve verilerim</h3>${accountHTML()}</div>
   <div class="row" style="margin-top:18px"><button class="btn gold" data-go="plan">Planımı gör</button><button class="btn" data-act="obAgain">Kurulumu baştan yap</button><button class="btn" data-act="wipe">Bu cihazdaki verileri sil</button></div>`;
@@ -788,7 +800,7 @@ function readProfile(){
   profile.maxHr=g('pf_max')??profile.maxHr; profile.rhrManual=g('pf_rhr')??profile.rhrManual;
   document.querySelectorAll('[data-ans]').forEach(el=>profile.ans[el.dataset.ans]=el.value);
   profile.injuries=[...document.querySelectorAll('[data-inj]:checked')].map(el=>el.dataset.inj);
-  profile.lifts = profile.lifts||{}; LIFTS.forEach(([k])=>{ if($('pl_'+k+'_w')) profile.lifts[k]={w:$('pl_'+k+'_w').value, r:$('pl_'+k+'_r').value}; });
+  profile.lifts = profile.lifts||{}; LIFTS.forEach(([k])=>{ if($('pl_'+k+'_w')) profile.lifts[k]={w:$('pl_'+k+'_w').value, s:$('pl_'+k+'_s').value, r:$('pl_'+k+'_r').value}; });
   profile.redflags=[...document.querySelectorAll('[data-rf]:checked')].map(el=>+el.dataset.rf);
 }
 function saveProfile(rerender){

@@ -228,3 +228,22 @@ details.more[open] summary::after{content:"–"}
 .lccue{font-size:clamp(18px,4.6vw,26px);font-weight:700;line-height:1.25;padding-bottom:8px}
 .lcbar{display:flex;gap:10px;justify-content:center;padding:12px 20px calc(var(--sb) + 16px);background:#000}
 .lcbar .btn{flex:1;max-width:280px}
+
+/* kurulum alt çubuğu: açık zemin */
+#onb .foot{background:linear-gradient(180deg,rgba(242,244,243,0),var(--bg) 40%)!important;border-radius:0!important;color:var(--ink)!important;--ink:#1A1D21;--mute:#68707A;min-height:0}
+#onb .foot .photo{display:none}
+.opt .ic{display:grid;place-items:center;width:48px;height:48px;flex:none}
+.opt[aria-pressed=true] .ic{background:#E6EBFF;color:var(--gold)}
+#onb .top .btn{background:#fff;border:1px solid var(--line)}
+
+.lifts3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.lifts3 label{position:relative;display:block}
+.lifts3 input{width:100%;padding-right:52px}
+.lifts3 span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:650;color:var(--mute);pointer-events:none}
+.opt.ph{padding:10px;gap:14px;align-items:center}
+.opt.ph .phimg{position:relative;width:96px;height:78px;border-radius:14px;overflow:hidden;flex:none;background:var(--night)}
+.opt.ph .phimg .photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .3s}
+.opt.ph .phimg .photo.on{opacity:1}
+
+.lifts3 input::-webkit-outer-spin-button,.lifts3 input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lifts3 input{-moz-appearance:textfield}
