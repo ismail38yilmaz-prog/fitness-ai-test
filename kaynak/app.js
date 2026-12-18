@@ -19,7 +19,20 @@ const branch = () => BRANCHES.find(b=>b.id===profile.branch)||BRANCHES[0];
 const weekKey = () => addDays(TODAY, -dowIdx());
 function weekState(){ let w=Store.get('week',null); if(!w || w.key!==weekKey()) w={key:weekKey(), busy:[], match:[], free:[], missed:[], done:[], snap:null}; return w; }
 function saveWeek(w){ Store.set('week', w); }
+const isPro = () => !Cloud.enabled || (Cloud.user && Cloud.user.plan!=='free');   // önizlemede açık (demo)
+function correctiveBlocks(){
+  const cutoff = addDays(TODAY,-42), latest = {};
+  analyses.filter(a=>a.date>=cutoff).forEach(a=>{ const k=a.test+'/'+a.view; if(!latest[k]) latest[k]=a; });  // en yeni test (liste yeniden eskiye)
+  const out=[];
+  Object.values(latest).forEach(a=>a.items.forEach(i=>{
+    if(!i.k || !(i.s==='warn'||i.s==='risk')) return;
+    const b = CORRECTIVE.find(c=>c.keys.test(i.k));
+    if(b && !out.some(x=>x.id===b.id)) out.push({...b, date:a.date, sev:i.s});
+  }));
+  return out.sort((x,y)=>(y.sev==='risk')-(x.sev==='risk'));
+}
 const plan = () => {
+  flags.corrective = isPro() ? correctiveBlocks() : [];
   const w = weekState(), t = dowIdx(), locked = {};
   if(!w.snap){ // hafta ortasında ilk açılış: geçmiş günler normal planla yapılmış sayılır
     const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free});
@@ -44,6 +57,33 @@ function effWeek(){ // bu haftanın görünen durumu = sabit program + bu haftay
   const w=weekState(), rec=profile.recurring||{}, free=new Set(w.free||[]);
   const busy=[...new Set([...(rec.busy||[]),...w.busy])].filter(d=>!free.has(d)), match=[...new Set([...(rec.match||[]),...w.match])].filter(d=>!free.has(d));
   return {...w, busy, match:match, free:[...free]};
+}
+function correctiveCardHTML(){
+  const blocks = correctiveBlocks();
+  const last = analyses[0];
+  if(!blocks.length){
+    return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program <span class="pill" style="color:var(--gold)">Pro</span></h4>
+      <div class="small mute">${analyses.length?'Son testlerinde düzeltilmesi gereken bir bulgu yok. 3–4 haftada bir tekrar test et.':'3D form testi yap; bulduğumuz hatalara göre programına hedefli düzeltici çalışmalar ekleyelim.'}</div></div>
+      <button class="btn sm gold" data-go="analyze">Form testi yap</button></div></div>`;
+  }
+  const retest = addDays(blocks[0].date, 21), due = retest<=TODAY;
+  if(!isPro()) return `<div class="card corrcard"><h4 style="font-size:20px;font-weight:900">Düzeltici program <span class="pill" style="color:var(--gold)">Pro</span></h4>
+    <p class="small" style="margin:6px 0 10px">3D testinde şunları bulduk: <b>${blocks.map(b=>esc(b.why)).join(', ')}</b>. Pro ile bunları düzelten hedefli çalışmalar haftalık planına otomatik eklenir ve 3 hafta sonra ilerlemen ölçülür.</p>
+    <div class="row" style="gap:6px">${blocks.map(b=>`<span class="pill">${esc(b.name)}</span>`).join('')}</div></div>`;
+  return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program aktif</h4>
+      <div class="small mute">3D testi (${esc(blocks[0].date)}): ${blocks.map(b=>esc(b.why)).join(', ')}. Haftada 3 gün, ısınmada 10–12 dakika.</div></div>
+      ${due?`<button class="btn sm gold" data-go="analyze">Yeniden test zamanı</button>`:`<span class="pill">Yeniden test: ${esc(retest)}</span>`}</div>
+    <div class="row" style="gap:6px;margin-top:10px">${blocks.map(b=>`<span class="pill" style="border-color:rgba(94,234,212,.4);color:#9ff3e6">${esc(b.name)}</span>`).join('')}</div>
+    ${progressHTML()}</div>`;
+}
+function progressHTML(){ // aynı testin önceki sonucuyla karşılaştırma
+  const byTest={}; analyses.forEach(a=>{ const k=a.test+'/'+a.view; (byTest[k]=byTest[k]||[]).push(a); });
+  const rows=[];
+  Object.values(byTest).forEach(list=>{ if(list.length<2) return; const [now,prev]=list;
+    now.items.forEach(i=>{ const p=prev.items.find(x=>x.k===i.k); if(!p || i.v==null || p.v==null || !/^(valgus|lv|slsv|pelvic|lean|trunk|shift|stiff|cva)/.test(i.k||'')) return;
+      const better = /stiff|cva/.test(i.k) ? i.v>p.v : i.v<p.v;
+      rows.push(`<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(i.t)}</span><span>${r1(p.v)} → <b class="${better?'ok':'warn'}">${r1(i.v)}</b> ${esc((i.u||'').split(' ')[0])}</span></div>`); }); });
+  return rows.length?`<h5 style="margin:14px 0 4px;font-size:14px">İlerleme (önceki teste göre)</h5>${rows.join('')}`:'';
 }
 function weekEditorHTML(P){
   const w=effWeek(), t=dowIdx();
@@ -306,10 +346,11 @@ function sessionHTML(s, big){
   return `
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
+    ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
-      <div class="ex">
+      <div class="ex ${x.corr?'corr':''}">
         <div><b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}`;
@@ -347,6 +388,9 @@ function renderToday(){
     .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
     .ex .dose{text-align:right;display:flex;flex-direction:column}
     .ex .ld{color:var(--gold);font-weight:800;font-size:14px;white-space:nowrap}
+    .ex.corr{border-color:rgba(94,234,212,.45);background:rgba(94,234,212,.06)}
+    .corrtag{display:inline-block;margin:4px 0 6px;padding:5px 10px;border-radius:10px;background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.4);color:#9ff3e6;font-size:13px;font-weight:800}
+    .corrtag span{font-weight:600;color:#c8f7f0}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
     .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
@@ -518,6 +562,8 @@ function liveHTML(sess){
     <p class="small mute" style="margin:6px 0 10px">Antrenmanı buradan başlat; süre, nabız bölgeleri ve yük kaydedilir. Saat şart değil.</p>
     <div class="row"><input id="lvName" type="text" value="${esc(sess&&!sess.rest?sess.name:'Antrenman')}" style="flex:1;min-width:160px" aria-label="Seans adı"><button class="btn gold" data-act="sesStart">Başlat</button></div>
     ${hrRow}
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="fileImport">Antrenman dosyası yükle (.tcx / .gpx)</button><button class="btn sm" data-act="fileHelp" style="padding-inline:10px" aria-label="Dosya nasıl alınır">?</button></div>
+    <input id="wfile" type="file" accept=".tcx,.gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
     ${HR.status==='connected'?`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="hrvStart" ${hrvRun?'disabled':''}>${hrvRun?'Ölçülüyor…':'Sabah HRV ölç (2 dk)'}</button><span class="tiny mute" id="hrvMsg">Uzanarak, hareketsiz. Göğüs bandı gerekir; çoğu saat atım aralığı göndermez.</span></div>`:''}
     ${recent.length?`<h5 style="margin:16px 0 6px;font-size:14px">Son kayıtlar</h5>${recent.map(x=>`<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.date)} · ${esc(x.name)} · ${x.minutes} dk${x.avgHr?` · ort. ${x.avgHr}`:''}</span><span class="mute">RPE ${x.rpe??'—'} · yük ${x.load??'—'}</span></div>`).join('')}`:''}`;
   const s=Session.s, paused=!!s.pausedAt;
@@ -589,7 +635,8 @@ function renderPlan(){
     @media(max-width:760px){.week{grid-template-columns:1fr}}
     .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(229,193,88,.35)}
     .day.missed{opacity:.7}
-    .wkcard{margin-bottom:16px}
+    .wkcard,.corrcard{margin-bottom:16px}
+    .corrcard{border-color:rgba(94,234,212,.3)}
     .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
     .wkd{min-height:64px;border-radius:14px;background:var(--el);border:1px solid var(--line);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     .wkd span{font-size:12px;color:var(--mute);font-weight:800}.wkd b{font-size:12px;line-height:1.15;text-align:center}
@@ -609,6 +656,7 @@ function renderPlan(){
     text:esc(b.needs), stats:[[profile.days,'gün / hafta'],[P.week.filter(s=>s.kind==='hard').length,'zorlu seans'],[7-profile.days,'dinlenme günü']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
   ${weekEditorHTML(P)}
+  ${correctiveCardHTML()}
   <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS_S[s.d]}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px">
@@ -867,7 +915,7 @@ const A = {
     this.status('');
     const res = analyzeFrames(this.test, this.view, this.frames, this.W, this.H, this.dt, {jt:profile.ans.jt});
     this.res=res;
-    const items = res.findings.filter(f=>f.value!=null).map(f=>({t:f.title,v:f.value,u:f.unit||'',s:f.status}));
+    const items = res.findings.filter(f=>f.value!=null).map(f=>({k:f.key,t:f.title,v:f.value,u:f.unit||'',s:f.status}));
     if(items.length){ analyses.unshift({date:TODAY, test:this.test, view:this.view, validPct:res.validPct, items}); analyses=analyses.slice(0,30); Store.set('analyses',analyses); }
     if(this.test==='jump'){
       if(res.flags.jumpCm){ flags.jumpCm=res.flags.jumpCm; flags.jumpDate=TODAY; }
@@ -994,11 +1042,34 @@ document.addEventListener('click', e=>{
   if(d.wkday!=null){ const w=cycleDay(weekState(), +d.wkday, profile.recurring); saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='wkReset'){ const w=weekState(); w.busy=[]; w.match=[]; w.free=[]; saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='wkRecurring'){ const e2=effWeek(); profile.recurring={busy:e2.busy, match:e2.match}; Store.set('profile',profile); const w=weekState(); w.busy=[]; w.match=[]; w.free=[]; saveWeek(w); renderPlan(); renderToday(); renderProfile(); toast('Sabit haftalık programın kaydedildi; her hafta buna göre planlanacak.'); return; }
-  if(d.act==='dayDone'){ const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w); renderToday(); renderPlan(); toast('Harika, kaydedildi.'); return; }
+  if(d.act==='dayDone'){ const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w);
+    const s=plan().week[dowIdx()], bases=[...new Set((s.ex||[]).filter(x=>x.load).map(x=>((LOADMAP[profile.equip]||{})[x.id]||[])[0]).filter(Boolean))];
+    renderToday(); renderPlan();
+    if(!bases.length){ toast('Harika, kaydedildi.'); return; }
+    $('dlgBox').innerHTML = `<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Ağırlıklar nasıldı?</h3><p class="small mute" style="margin:0 0 12px">Cevabına göre sonraki seansların kilolarını ayarlarız.</p>
+      <div class="grid" style="gap:8px"><button class="opt" data-lfb="1.025"><div><b>Kolay geldi</b><span>Hedeflenen zorluktan daha fazla tekrar kalıyordu → kilo %2,5 artar</span></div></button>
+      <button class="opt" data-lfb="1"><div><b>Tam kıvamında</b><span>Son setlerde 1–3 tekrar kalıyordu → aynı kalır</span></div></button>
+      <button class="opt" data-lfb="0.95"><div><b>Zor geldi</b><span>Tekrarları zor tamamladım ya da form bozuldu → kilo %5 azalır</span></div></button></div>`;
+    $('dlgBox').dataset.bases = bases.join(','); $('dlg').classList.remove('hidden'); return; }
+  if(d.lfb){ const f=+d.lfb, bases=($('dlgBox').dataset.bases||'').split(',').filter(Boolean); profile.liftAdj=profile.liftAdj||{};
+    bases.forEach(k=>profile.liftAdj[k]=Math.round((+(profile.liftAdj[k])||1)*f*1000)/1000); Store.set('profile',profile); $('dlg').classList.add('hidden'); renderToday(); renderPlan();
+    toast(f>1?'Sonraki seanslarda kilolar biraz artırıldı.':f<1?'Sonraki seanslarda kilolar hafifletildi. Formun her zaman öncelikli.':'Kilolar aynı kalıyor. Güzel iş.'); return; }
   if(d.act==='daySkip'){ const w=weekState(), t=dowIdx(); w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; saveWeek(w); renderToday(); renderPlan(); const P=plan(); toast(P.c.coach || 'Plan yeniden düzenlendi.'); return; }
   if(d.act==='dayUndo'){ const w=weekState(), t=dowIdx(); w.done=(w.done||[]).filter(x=>x!==t); if((w.missed||[]).includes(t)){ w.missed=w.missed.filter(x=>x!==t); w.busy=w.busy.filter(x=>x!==t); } saveWeek(w); renderToday(); renderPlan(); return; }
   if(d.act==='dayMissed'){ const w=weekState(), dd=+d.d; w.missed = (w.missed||[]).includes(dd) ? w.missed.filter(x=>x!==dd) : [...(w.missed||[]), dd]; saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='obAgain') return obStart();
+  if(d.act==='wimpNo'){ $('dlg').classList.add('hidden'); return; }
+  if(d.act==='wimpOk'){ const r=window.__wimp, sel=document.querySelector('#dlgBox [data-rpe][aria-pressed=true]'), rpe=sel?+sel.dataset.rpe:null;
+    const rec={date:localISO(r.start), start:r.start.toISOString(), name:'İçe aktarılan antrenman'+(r.distKm?` (${r.distKm} km)`:''), minutes:r.minutes, rpe, load:rpe!=null?rpe*r.minutes:null, avgHr:r.avgHr, maxHr:r.maxHr, trimp:r.trimp, zones:r.zones, source:'dosya'};
+    const list=Store.get('sessions',[]); if(list.some(s=>s.start===rec.start)){ $('dlg').classList.add('hidden'); return toast('Bu antrenman zaten kayıtlı.'); }
+    list.unshift(rec); list.sort((x,y)=>String(y.start).localeCompare(String(x.start))); Store.set('sessions', list.slice(0,1000));
+    $('dlg').classList.add('hidden'); renderToday(); renderPlan(); toast(`Kaydedildi: ${rec.minutes} dk${rec.load!=null?`, yük ${rec.load}`:''}. Hazırlık skorundaki yük hesabına eklendi.`); return; }
+  if(d.act==='fileImport'){ $('wfile').click(); return; }
+  if(d.act==='fileHelp') return dialog(`<h3 style="font-size:20px;font-weight:900;margin-bottom:8px">Antrenman dosyası nasıl alınır?</h3><div class="small">
+    <p><b>Strava (web):</b> aktiviteyi aç → üç nokta menüsü → <b>Export GPX</b> ya da <b>Export Original</b>.</p>
+    <p><b>Garmin Connect (web):</b> aktiviteyi aç → ayarlar (dişli) menüsü → <b>Export to TCX</b>.</p>
+    <p>İndirdiğin .tcx ya da .gpx dosyasını buraya yükle; süre, mesafe, nabız ve bölgeler hesaplanır. Dosya cihazında okunur.</p>
+    <p class="tiny mute">FIT dosyası desteği yakında. Menü adları uygulama sürümüne göre biraz farklı olabilir.</p></div>`, null, 'Tamam', '');
   if(d.act==='hrOn'){ HR.connect().then(()=>{ renderToday(); toast('Nabız sensörü bağlandı: '+HR.name); }).catch(err=>{ renderToday(); if(err.name!=='NotFoundError') toast(err.message); }); renderToday(); return; }
   if(d.act==='hrOff'){ HR.disconnect(); return renderToday(); }
   if(d.act==='sesStart'){ Session.start(($('lvName').value||'Antrenman').slice(0,60)); renderToday(); return; }
@@ -1047,6 +1118,17 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('change', e=>{
   const el=e.target;
+  if(el.id==='wfile'){ const f=el.files[0]; el.value=''; if(!f) return;
+    if(/\.fit$/i.test(f.name)) return toast('FIT dosyası henüz desteklenmiyor. Strava’dan GPX ya da Garmin Connect’ten TCX olarak dışa aktar.');
+    f.text().then(txt=>{ let r; try{ r=parseWorkoutFile(txt, f.name); }catch(err){ return toast(err.message); }
+      window.__wimp = r;
+      $('dlgBox').innerHTML = `<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Antrenman: ${esc(localISO(r.start))}</h3>
+        <p class="small" style="margin:0 0 10px">${r.minutes} dk${r.distKm?` · ${r.distKm.toLocaleString('tr-TR')} km`:''}${r.avgHr?` · ort. nabız ${r.avgHr} (maks ${r.maxHr})`:' · nabız verisi yok'}${r.trimp!=null?` · TRIMP ${r.trimp}`:''}</p>
+        <p class="small mute" style="margin:0 0 8px">Ne kadar zordu? (0 = dinlenme, 10 = maksimum)</p>
+        <div class="seg" style="grid-template-columns:repeat(6,minmax(0,1fr))">${[0,1,2,3,4,5,6,7,8,9,10].map(v=>`<button type="button" data-rpe="${v}" aria-pressed="false">${v}</button>`).join('')}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="wimpNo">Vazgeç</button><button class="btn gold" data-act="wimpOk">Kaydet</button></div>`;
+      $('dlg').classList.remove('hidden'); });
+    return; }
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
   if(el.closest && el.closest('#tab-profile') && (/^p[fl]_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });

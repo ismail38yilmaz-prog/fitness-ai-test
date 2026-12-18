@@ -37,3 +37,10 @@
 - Tenis: 4 günlük programda kondisyon seansı eksikti, eklendi; omuz/dirsek koruma güç seansına da eklendi; servis-vole stiline özel drill.
 - Fitness: gövde ve yardımcı hareketler artık ana kaldırışlarla aynı set/tekrarı almıyor (ör. dead bug 3×5 yerine 3×8/yön); alt/üst gövde günleri sırayla.
 - Genel: "başlangıç seviyesi" notu yalnızca gerçekten hareket değiştiğinde görünüyor.
+
+
+## 18 Aralık — 2. tur
+- ✅ **#10 Pro düzeltici program:** son 6 haftadaki 3D test bulguları (diz içe kaçışı, sert iniş, squat mekaniği, pelvis düşüşü, tek bacak dengesi, baş pozisyonu, omuz/kalça seviye farkı) hedefli bloklara çevrilir; haftada 3 gün ısınmada 10–12 dk. Ağrı varsa hareketler güvenli alternatife döner. 3 hafta sonra yeniden test hatırlatması ve önceki teste göre ilerleme tablosu. Ücretsiz kullanıcı bulguları görür, blok eklenmesi Pro.
+- ✅ **#17 Otomatik kilo ayarı:** "Tamamladım" sonrası Kolay (+%2,5) / Tam (aynı) / Zor (−%5); ana kaldırış bazında birikir (%60–150 sınırlı).
+- ✅ **Dosyadan antrenman yükleme:** Strava (Export GPX/Original) ve Garmin Connect (Export to TCX) dosyaları cihazda okunur; süre, mesafe, nabız, bölgeler, TRIMP, RPE ile yük hesabına girer. Aynı antrenman iki kez kaydedilmez. FIT desteği 🔜.
+- ⏸ **#18 AI koç:** kullanıcı isteğiyle sona bırakıldı. Kararlar: sadece branş/antrenman verisi/beslenme konuşur, sohbete girmez; günlük mesaj sınırı (ör. ücretsiz 3, Pro 20); kullanıcı başı mesaj ve maliyet veritabanında tutulur ve admin panelinden izlenir.

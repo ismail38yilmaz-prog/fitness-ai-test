@@ -374,3 +374,21 @@ const RED_FLAGS = [
   'Açıklanamayan kilo kaybı, ateş',
   'Göğüs ağrısı, egzersizde nefes darlığı veya bayılma'
 ];
+
+/* Düzeltici bloklar: 3D test bulgusu → hedefli hareketler (ısınmada 10–12 dk) */
+const CORRECTIVE = [
+  {keys:/^(valgus|lv|slsv)/, id:'knee', name:'Diz kontrolü', why:'diz içe kaçışı',
+    ex:[['latwalk',3,'12/yön'],['split',2,'8/bacak (3 sn iniş)'],['snap',3,'5']]},
+  {keys:/^(stiff|ic)$/, id:'land', name:'Yumuşak iniş', why:'sert iniş',
+    ex:[['snap',3,'5'],['stick',3,'4'],['spanish',3,'30 sn']]},
+  {keys:/^(trunk|heel|depth)$/, id:'ankle', name:'Ayak bileği ve squat mekaniği', why:'squatta gövde eğimi / topuk kalkması / derinlik',
+    ex:[['ankle',2,'10/taraf'],['hip9090',2,'6/yön'],['squat',2,'8 (topuk altı yükseltili, hafif)']]},
+  {keys:/^(pelvic|lean)$/, id:'hip', name:'Kalça stabilitesi', why:'pelvis düşüşü / gövdenin yana eğilmesi',
+    ex:[['sideplank',3,'30 sn/yön'],['latwalk',2,'12/yön'],['slrdl',2,'8/bacak']]},
+  {keys:/^shift$/, id:'sym', name:'Tek bacak dengesi', why:'yana ağırlık kaydırma',
+    ex:[['split',2,'8/bacak'],['slrdl',2,'8/bacak']]},
+  {keys:/^cva$/, id:'neck', name:'Boyun ve üst sırt', why:'öne kaymış baş pozisyonu',
+    ex:[['chintuck',2,'8 × 5 sn'],['tspine',2,'8/yön'],['row',2,'12']]},
+  {keys:/^(sht|pvt)$/, id:'trunk', name:'Gövde simetrisi', why:'omuz / kalça seviye farkı',
+    ex:[['sideplank',2,'30 sn/yön'],['row',2,'10/kol (tek kol)']]}
+];

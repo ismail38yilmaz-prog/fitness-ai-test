@@ -209,6 +209,23 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     r.lines = (r.lines||[]).filter(Boolean);
     return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
   });
+  // Pro düzeltici program: 3D test bulgularına göre ısınma blokları (en fazla 3 gün, gün başına 3 hareket)
+  const corr = flags.corrective || [];
+  if(corr.length){
+    const days = out.filter(s=>!s.rest && !s.missed && s.cat!=='match' && s.d>=Math.max(0,today)).sort((a,z)=>(a.kind==='hard')-(z.kind==='hard') || a.d-z.d);
+    const pick = []; days.forEach(s=>{ if(pick.length<3 && !pick.some(x=>Math.abs(x.d-s.d)<2)) pick.push(s); }); days.forEach(s=>{ if(pick.length<3 && !pick.includes(s)) pick.push(s); });
+    pick.sort((x,y)=>x.d-y.d).forEach((s,k)=>{
+      const blk = corr[k % corr.length];
+      const rows = [];
+      blk.ex.forEach(([id,sets,reps])=>{ const x=checkExercise(R(id,sets,reps,'30 sn','Düzeltici'), p, inj, {}); if(!x || rows.some(r=>r.id===x.id) || rows.length>=3) return;
+        if(x.id!==id && /spanish|wallsit|iso/i.test(x.id+' '+(EX[x.id].gym||''))) x.reps='30–45 sn';   // ağrı nedeniyle izometriğe çevrildi
+        rows.push(x); });
+      rows.forEach(x=>{ x.corr=true; x.load=null; });
+      s.corrective = {name:blk.name, why:blk.why, date:blk.date};
+      s.ex = [...rows, ...(s.ex||[]).filter(x=>!rows.some(r=>r.id===x.id))];
+    });
+    c.notes.push(`Düzeltici program: 3D testindeki ${[...new Set(corr.map(b=>b.why))].join(', ')} için haftada ${pick.length} gün 10–12 dakikalık ısınma bloğu eklendi. 3 hafta sonra testi tekrarla.`);
+  }
   if(flags.landingRisk) c.notes.push('3D iniş testinde dizin içe kaçtığı görüldü: yüksek etkili sıçramalar iniş drilleriyle değiştirildi. Tekrar test ettiğinde kilit açılır.');
   if(out.some(s=>(s.ex||[]).some(x=>x.swapped && x.swapped.startsWith('seviye')))) c.notes.push('Başlangıç seviyesi: yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
   if(inj.size) c.notes.push('Ağrı bildirdiğin bölgeler için yüksek yüklü hareketler değiştirildi. Ağrı 2 haftadan uzun sürüyorsa ya da artıyorsa fizyoterapiste görün.');
@@ -273,6 +290,7 @@ function oneRMs(p){
     const l=(p.lifts||{})[k], w=+(l&&l.w), r=+(l&&l.r);
     if(w>0 && r>0 && r<=15) out[k]={rm:w*(1+r/30), est:false};
     else out[k]={rm:bw*BW_RATIO[sx][k][L], est:true};
+    const adj = +((p.liftAdj||{})[k]) || 1; out[k].rm *= Math.min(1.5, Math.max(0.6, adj));
   }
   return out;
 }

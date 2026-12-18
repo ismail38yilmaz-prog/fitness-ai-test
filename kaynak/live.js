@@ -108,3 +108,40 @@ const Session = {
 };
 if(Session.s) Session.loop();
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && Session.s && !Session.s.pausedAt) Session.keepAwake(); });
+
+/* Dışa aktarılan antrenman dosyası (.tcx / .gpx): kullanıcının kendi dosyası, cihazda okunur */
+function parseWorkoutFile(text, fname){
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  if(xml.querySelector('parsererror')) throw new Error('Dosya okunamadı. TCX veya GPX olduğundan emin ol.');
+  const pts = []; let dist = null;
+  const byTag = (el, name) => [...el.getElementsByTagNameNS('*', name)];
+  const isTcx = /\.tcx$/i.test(fname) || byTag(xml,'TrainingCenterDatabase').length;
+  if(isTcx){
+    byTag(xml,'Trackpoint').forEach(tp=>{
+      const t = byTag(tp,'Time')[0], hr = byTag(tp,'HeartRateBpm')[0], d = byTag(tp,'DistanceMeters')[0];
+      pts.push({t: t ? Date.parse(t.textContent) : null, hr: hr ? +((byTag(hr,'Value')[0]||hr).textContent) : null});
+      if(d) dist = +d.textContent;
+    });
+    if(dist==null){ const laps = byTag(xml,'Lap').map(l=>+((l.getElementsByTagNameNS('*','DistanceMeters')[0]||{}).textContent||0)); if(laps.length) dist = laps.reduce((a,b)=>a+b,0); }
+  } else {
+    let prev=null; dist=0;
+    byTag(xml,'trkpt').forEach(tp=>{
+      const t = byTag(tp,'time')[0], hr = byTag(tp,'hr')[0];
+      const lat=+tp.getAttribute('lat'), lon=+tp.getAttribute('lon');
+      if(prev && isFinite(lat) && isFinite(lon)){ const R=6371000, toR=Math.PI/180, dLa=(lat-prev[0])*toR, dLo=(lon-prev[1])*toR;
+        const h=Math.sin(dLa/2)**2+Math.cos(prev[0]*toR)*Math.cos(lat*toR)*Math.sin(dLo/2)**2; dist += 2*R*Math.asin(Math.sqrt(h)); }
+      if(isFinite(lat) && isFinite(lon)) prev=[lat,lon];
+      pts.push({t: t ? Date.parse(t.textContent) : null, hr: hr ? +hr.textContent : null});
+    });
+  }
+  const timed = pts.filter(p=>p.t);
+  if(timed.length < 2) throw new Error('Dosyada zaman bilgisi bulunamadı.');
+  const start = timed[0].t, end = timed[timed.length-1].t;
+  const hrs = timed.filter(p=>p.hr>30 && p.hr<230);
+  const max = (typeof hrMaxOf==='function') ? hrMaxOf() : 190;
+  const zoneMs=[0,0,0,0,0,0]; let trimp=0;
+  for(let i=1;i<timed.length;i++){ const p=timed[i]; if(!(p.hr>30)) continue; const dt=Math.min(30000, p.t-timed[i-1].t); const pct=p.hr/max; const z=pct<0.5?0:pct<0.6?1:pct<0.7?2:pct<0.8?3:pct<0.9?4:5; zoneMs[z]+=dt; trimp+=(dt/60000)*z; }
+  return { start:new Date(start), minutes: Math.round((end-start)/60000), distKm: dist ? Math.round(dist/100)/10 : null,
+    avgHr: hrs.length ? Math.round(hrs.reduce((a,p)=>a+p.hr,0)/hrs.length) : null, maxHr: hrs.length ? Math.max(...hrs.map(p=>p.hr)) : null,
+    trimp: hrs.length ? Math.round(trimp) : null, zones: zoneMs.slice(1).map(ms=>Math.round(ms/60000)) };
+}
