@@ -30,6 +30,7 @@ const Voice = {
 
 const COACH_EX = {
   squat:   {name:'Squat', views:{front:'Önden', side:'Yandan'}, how:{front:'Telefonu 2–3 m önüne, kalça yüksekliğine koy. Baştan ayağa görün.', side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Baştan ayağa görün.'}},
+  bench:   {name:'Bench press', views:{side:'Yandan'}, how:{side:'Telefonu sehpanın yanına, 1,5–2 m uzağa, sehpa yüksekliğine koy. Baştan kalçaya kadar gövden, kolların ve bar görünsün.'}},
   deadlift:{name:'Deadlift', views:{side:'Yandan', front:'Önden'}, how:{side:'Telefonu 2–3 m uzağa, tam yan yerine öne doğru hafif çapraz (yaklaşık 30–45°) ve diz-kalça arası yüksekliğe koy: plakalar kol ve dizini kapatmasın. Tüm vücudun ve bar görünsün.', front:'Telefonu 2–3 m önüne koy. Tutuş genişliği ve dizler önden kontrol edilir.'}}
 };
 
@@ -39,7 +40,7 @@ function makeCoach(ex, view){
   const sm = (k, v, a=0.45) => { if(v==null || !isFinite(v)) return E.ema[k] ?? null; E.ema[k] = E.ema[k]==null ? v : E.ema[k]*(1-a)+v*a; return E.ema[k]; };
   const vis = (lm,i) => (lm[i] && (lm[i].visibility ?? 1)) > 0.5;
   const emit = (type, text, o={}) => { if(type==='cue' && E.cur && o.key){ E.cur.said=E.cur.said||{}; if(E.cur.said[o.key]) return; E.cur.said[o.key]=1; } E.events.push({type, text, ...o}); };
-  const side = lm => ((lm[23].visibility??1)+(lm[25].visibility??1)+(lm[27].visibility??1)) >= ((lm[24].visibility??1)+(lm[26].visibility??1)+(lm[28].visibility??1)) ? 'L' : 'R';
+  const side = lm => ex==='bench' ? (((lm[11].visibility??1)+(lm[13].visibility??1)+(lm[15].visibility??1)) >= ((lm[12].visibility??1)+(lm[14].visibility??1)+(lm[16].visibility??1)) ? 'L' : 'R') : ((lm[23].visibility??1)+(lm[25].visibility??1)+(lm[27].visibility??1)) >= ((lm[24].visibility??1)+(lm[26].visibility??1)+(lm[28].visibility??1)) ? 'L' : 'R';
   const I = {L:{sh:11,el:13,wr:15,hip:23,knee:25,ank:27,heel:29,toe:31,ear:7}, R:{sh:12,el:14,wr:16,hip:24,knee:26,ank:28,heel:30,toe:32,ear:8}};
   const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
   const angle = (a,b,c) => { const u={x:a.x-b.x,y:a.y-b.y,z:(a.z||0)-(b.z||0)}, v={x:c.x-b.x,y:c.y-b.y,z:(c.z||0)-(b.z||0)}; const d=u.x*v.x+u.y*v.y+u.z*v.z, n=Math.hypot(u.x,u.y,u.z)*Math.hypot(v.x,v.y,v.z); return n? Math.acos(Math.max(-1,Math.min(1,d/n)))*180/Math.PI : null; };
@@ -50,7 +51,8 @@ function makeCoach(ex, view){
   E.update = (lm, wl, W, H, t) => {
     E.events = [];
     if(!lm){ E.visT = E.visT||t; if(t-E.visT>1500) emit('cue','Tüm vücudun kadrajda olsun.',{key:'frame',prio:2,cool:9000}); return E; }
-    const need = [23,24,25,26,27,28].filter(i=>vis(lm,i)).length >= 4 && (vis(lm,11)||vis(lm,12));
+    const need = ex==='bench' ? (vis(lm,11)&&vis(lm,13)&&vis(lm,15) || vis(lm,12)&&vis(lm,14)&&vis(lm,16)) && (vis(lm,23)||vis(lm,24))
+                              : [23,24,25,26,27,28].filter(i=>vis(lm,i)).length >= 4 && (vis(lm,11)||vis(lm,12));
     if(!need){ if(!E.visT) E.visT=t; if(t-E.visT>1500) emit('cue','Tüm vücudun kadrajda olsun. Biraz geri çekil.',{key:'frame',prio:2,cool:9000}); return E; }
     E.visT = 0;
     if(!E.seen){ E.seen=true; emit('cue','Seni görüyorum. Hazır olduğunda başla.',{key:'seen',prio:3,cool:60000}); }
@@ -67,6 +69,7 @@ function makeCoach(ex, view){
     const heelUp = view==='side' && vis(lm,s.heel) ? sm('heel', (P(s.toe).y - P(s.heel).y)/leg) : null;  // topuk yükselince heel.y küçülür
     if(!E.base && (ex==='squat' ? flex!=null && flex<25 : hipAng!=null && hipAng>160)){ E.base = {heel:heelUp, t}; }
 
+    if(ex==='bench'){ bench(t, {P, Wp, s, lm}); return E; }
     if(ex==='squat') squat(t, {flex, trunk, depth, valg, heelUp});
     else deadlift(t, {hipAng, flex, trunk, P, s, leg, lm, wl});
     return E;
@@ -98,6 +101,45 @@ function makeCoach(ex, view){
       emit('rep', String(rep.n), {prio:1});
       if(!deepOk) emit('cue','Biraz daha derine in. Kalçan diz hizasına gelsin.',{key:'depth',prio:2,cool:4000});
       else if(!rep.valgus && !rep.trunk && !rep.heel && rep.n%3===0) emit('cue','Güzel, böyle devam.',{key:'good',prio:1,cool:9000});
+    }
+  }
+
+  /* Bench press (yandan): dirsek açısıyla tekrar; derinlik, dirsek açılması (3D gövde–üst kol açısı),
+     önkol dikliği (bilek dirseğin üstünde mi), kalça kalkması, göğüste sektirme, üstte kilit. */
+  function bench(t, m){
+    const {P, Wp, s} = m;
+    const elb = sm('elb', angle(Wp(s.sh),Wp(s.el),Wp(s.wr))); if(elb==null) return;
+    const sh=P(s.sh), hip=P(s.hip), el=P(s.el), wr=P(s.wr), tor=Math.max(1, dist(sh,hip));
+    if(E.state==='wait' || E.state==='up'){
+      if(E.state==='wait') E.state='up';
+      E.topMax = Math.max(E.topMax||0, elb);
+      E.hipB = E.hipB==null ? hip.y : E.hipB*0.9 + hip.y*0.1;     // sehpadaki kalça yüksekliği
+      if(elb > E.topMax-6) E.descT = t;                             // inişin başladığı an
+      if(elb<125){
+        if(E.reps>0 && E.topMax<155) emit('cue','Üstte kollarını tam kilitle.',{key:'lock',prio:2,cool:8000});
+        E.state='down'; E.cur={t0:E.descT||t, minElb:elb, tBottom:t, flare:0, fore:0, hips:false};
+      }
+      return;
+    }
+    const c=E.cur;
+    if(elb<c.minElb){ c.minElb=elb; c.tBottom=t; }
+    if(elb<c.minElb+8 && elb<105){   // dip noktası civarı
+      const fl = angle(Wp(s.hip), Wp(s.sh), Wp(s.el));
+      if(fl!=null) c.flare=Math.max(c.flare, fl);
+      const fo = Math.atan2(Math.abs(wr.x-el.x), Math.max(1,Math.abs(wr.y-el.y)))*180/Math.PI;
+      c.fore=Math.max(c.fore, fo);
+      if(fl>82) emit('cue','Dirseklerini biraz içeri al, gövdeyle kırk beş altmış derece olsun.',{key:'flare',prio:2,cool:7000});
+      if(fo>28) emit('cue','Bileklerini dirseklerinin tam üstünde tut.',{key:'fore',prio:2,cool:7000});
+    }
+    if(E.hipB!=null && (E.hipB-hip.y)/tor > 0.08 && !c.hips){ c.hips=true; emit('cue','Kalçanı sehpada tut.',{key:'hips',prio:2,cool:7000}); }
+    if(elb>150){
+      if(c.minElb>118){ E.state='up'; E.cur=null; return; }   // yarım hareket/titreme
+      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, deepOk:c.minElb<=100, flare:c.flare>82, fore:c.fore>28, hips:c.hips, bounce:(c.tBottom-c.t0)<400};
+      E.log.push(rep); E.state='up'; E.cur=null; E.topMax=elb; E.lastMoveT=t;
+      emit('rep', String(rep.n), {prio:1});
+      if(!rep.deepOk) emit('cue','Barı göğsüne kadar indir.',{key:'depth',prio:2,cool:6000});
+      else if(rep.bounce) emit('cue','Kontrollü indir, göğüste sektirme.',{key:'bounce',prio:2,cool:8000});
+      else if(!rep.flare && !rep.fore && !rep.hips && rep.n%3===0) emit('cue','Güzel, temiz tekrar.',{key:'good',prio:1,cool:9000});
     }
   }
 
@@ -153,6 +195,7 @@ function makeCoach(ex, view){
   E.summary = () => {
     const L=E.log, n=L.length; if(!n) return {n:0, text:'Tekrar algılanmadı. Tüm vücudunun göründüğünden emin ol.', advice:null, issues:[]};
     const keys = ex==='squat' ? [['deepOk',false,'derinlik yetersizdi'],['valgus',true,'dizler içe kaçtı'],['trunk',true,'gövde öne düştü'],['heel',true,'topuklar kalktı']]
+               : ex==='bench' ? [['deepOk',false,'bar göğse inmedi'],['flare',true,'dirsekler fazla açıldı'],['fore',true,'bilek dirseğin üstünden kaydı'],['hips',true,'kalça kalktı'],['bounce',true,'bar göğüste sekti']]
                               : [['bar',true,'bar vücuttan uzaklaştı'],['hips',true,'kalça önden kalktı'],['back',true,'sırt düzlüğü bozuldu']];
     const bad = r => keys.some(([k,v])=>r[k]===v);
     const issues = keys.map(([k,v,txt])=>({txt, c:L.filter(r=>r[k]===v).length})).filter(x=>x.c);
@@ -180,6 +223,16 @@ function makeAutoCoach(){
   A.update = (lm, wl, W, H, t) => {
     if(A.inner){ A.inner.update(lm, wl, W, H, t); A.events=A.inner.events; A.reps=A.inner.reps; A.state=A.inner.state; return A; }
     A.events=[];
+    // Sırt üstü yatıyorsa (gövde yatay) bench press
+    if(lm && [11,23].concat([12,24]).some(i=>(lm[i].visibility??1)>0.5)){
+      const P0=i=>({x:lm[i].x*W,y:lm[i].y*H}), sx=(P0(11).x+P0(12).x)/2-(P0(23).x+P0(24).x)/2, sy=(P0(11).y+P0(12).y)/2-(P0(23).y+P0(24).y)/2;
+      if(Math.abs(sy) < Math.abs(sx)*0.5){ A.lyN=(A.lyN||0)+1; } else A.lyN=0;
+      if(A.lyN>=15){
+        A.inner=makeCoach('bench','side'); A.inner.seen=true; A.ex='bench'; A.view='side'; A.state='wait'; A.cur=null;
+        A.events.push({type:'detect', text:'Bench press algıladım. Hazır olduğunda başla.', ex:'bench', view:'side', prio:3});
+        return A;
+      }
+    }
     const ok = lm && [11,12,23,24,25,26,27,28].every(i=>(lm[i].visibility??1)>0.5);
     if(!ok){ if(!A.visT) A.visT=t; if(t-A.visT>1500) say('Tüm vücudun kadrajda olsun. Biraz geri çekil.',{key:'frame',cool:9000}); return A; }
     A.visT=0;
@@ -197,10 +250,10 @@ function makeAutoCoach(){
       if(flex<25 && hip>160){
         const r=A.sw.length?A.sw.slice().sort((a,b)=>a-b)[A.sw.length>>1]:0.6, view = r>0.45?'front':'side';
         let ex=null;
-        if(c.maxDiff>40) { say('Lunge ya da tek bacak hareketi algıladım. Sesli koç şimdilik squat ve deadlift için çalışıyor.',{key:'lunge',cool:20000}); }
+        if(c.maxDiff>40) { say('Lunge ya da tek bacak hareketi algıladım. Sesli koç şimdilik squat, deadlift ve bench press için çalışıyor.',{key:'lunge',cool:20000}); }
         else if(c.maxFlex>=65) ex='squat';
         else if(c.minHip<125 && c.maxFlex<60) ex='deadlift';
-        else say('Hareketi tam tanıyamadım. Squat ya da deadlift yap; tüm vücudun görünsün.',{key:'unk',cool:12000});
+        else say('Hareketi tam tanıyamadım. Squat, deadlift ya da bench press yap; tüm vücudun görünsün.',{key:'unk',cool:12000});
         A.state='wait'; A.cur=null;
         if(ex){
           A.inner=makeCoach(ex, view); A.inner.seen=true; A.ex=ex; A.view=view;
@@ -212,6 +265,6 @@ function makeAutoCoach(){
     }
     return A;
   };
-  A.summary = () => A.inner ? A.inner.summary() : {n:0, text:'Hareket tanınamadı. Tüm vücudun göründüğünden emin ol ve squat ya da deadlift yap.', advice:null, issues:[]};
+  A.summary = () => A.inner ? A.inner.summary() : {n:0, text:'Hareket tanınamadı. Tüm vücudun göründüğünden emin ol; squat, deadlift ya da bench press yap.', advice:null, issues:[]};
   return A;
 }

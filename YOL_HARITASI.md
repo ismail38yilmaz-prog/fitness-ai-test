@@ -129,3 +129,6 @@
 - ✅ Canlı sesli koçta her set cihaz belleğine kaydedilir (MediaRecorder; hiçbir yere gönderilmez). Set sonunda "Tekrar izle": video + kayıtlı iskelet, uyarı anı çipleri ("3. tekrar: Barı vücuduna yakın tut") ile o ana 1 sn önceden yavaş çekimde atlama, hatalı bölüm kırmızı, ileri-geri kaydırma.
 - ✅ Deadlift kamera talimatı: hafif çapraz (30–45°), plaka kapatmasın.
 - 🔜 İsteyen kullanıcı için videoyu telefona kaydetme.
+
+## Bench press canlı koç
+- ✅ Yandan çekim. Dirsek açısıyla tekrar sayımı; göğse inmeme, dirseklerin fazla açılması (3D gövde–üst kol açısı >82°), bilek dirseğin üstünden kayması, kalça kalkması, göğüste sektirme, üstte kilitlememe. Otomatik modda yatar pozisyon görülünce kendiliğinden bench press'e geçer. Tekrar izle'de hatalı bölge kırmızı.

@@ -1125,7 +1125,7 @@ const A = {
         <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div><span class="pill">Yeni</span></div>
       <div class="row" style="margin-top:14px;gap:8px">${[['auto','Otomatik'],...Object.entries(COACH_EX).map(([k,x])=>[k,x.name])].map(([k,n])=>`<button class="btn sm" data-lcex="${k}" style="${k===LC.ex?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${n}</button>`).join('')}
         ${LC.ex==='auto'?'':`<span style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>${Object.entries(COACH_EX[LC.ex].views).map(([k,l])=>`<button class="btn sm" data-lcview="${k}" style="${k===LC.view?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}`}</div>
-      <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat mı deadlift mi yaptığını ve önden mi yandan mı çekildiğini ilk tekrarda anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
+      <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat, deadlift ya da bench press yaptığını ve çekim açısını kendim anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
       <button class="btn gold lg" data-act="lcStart" style="width:100%">Sesli koçu başlat</button>
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
@@ -1481,7 +1481,7 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
   },
   handle(ev, t){
     if(this.rec && !this.sum && (ev.type==='cue'||ev.type==='rep') && !['seen','frame','unk'].includes(ev.key)) this.rec.events.push({t:(t-this.rec.t0)/1000, type:ev.type, text:ev.text, key:ev.key||'', rep:(this.coach&&this.coach.reps)||0});
-    if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent='1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
+    if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent=ev.ex==='bench'?'0':'1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
     if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
     else { $('lcCue').textContent=ev.text; Voice.say(ev.text,{key:ev.key,prio:ev.prio||2,cool:ev.cool||6000}); }
   },
@@ -1496,7 +1496,7 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     if(s.n){ const list=Store.get('coachSets',[]); list.unshift({date:TODAY, ex:this.ex, view:this.view, n:s.n, issues:s.issues, advice:s.advice&&s.advice.k}); Store.set('coachSets',list.slice(0,300)); }
   },
   /* Seti tekrar izle: video + kaydedilmiş iskelet, uyarı anlarına atlama, yavaş çekim */
-  SEG:{bar:[[11,13],[13,15],[12,14],[14,16],[15,27],[16,28]], back:[[11,23],[12,24]], hips:[[23,25],[24,26],[11,23],[12,24]], lock:[[23,25],[24,26],[11,23],[12,24]],
+  SEG:{flare:[[11,13],[12,14],[11,23],[12,24]], fore:[[13,15],[14,16]], bounce:[[11,13],[13,15],[12,14],[14,16]], bar:[[11,13],[13,15],[12,14],[14,16],[15,27],[16,28]], back:[[11,23],[12,24]], hips:[[23,25],[24,26],[11,23],[12,24]], lock:[[23,25],[24,26],[11,23],[12,24]],
        grip:[[13,15],[14,16]], valgus:[[23,25],[25,27],[24,26],[26,28]], depth:[[23,25],[24,26]], trunk:[[11,23],[12,24]], heel:[[27,29],[28,30],[29,31],[30,32]], lunge:[[23,25],[24,26]]},
   replay(){
     const R=this.rec; if(!R) return;
