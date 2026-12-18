@@ -503,6 +503,8 @@ const EX = {
 };
 
 const LV = {beg:0,int:1,adv:2};
+const DIST_NAME = {'5':'5K','10':'10K','21.1':'Yarı maraton','42.2':'Maraton'};
+const lab = (v, ans) => typeof v==='function' ? v(ans||{}) : (v||'');
 const by = (c,arr) => arr[LV[c.p.level]] ?? arr[1];
 const R = (id,sets,reps,rest,note) => ({id,sets,reps,rest,note});
 
@@ -534,8 +536,8 @@ const BRANCHES = [
   intake:[
     {k:'dist',l:'Ana hedef mesafe',o:[['5','5K'],['10','10K'],['21.1','Yarı maraton'],['42.2','Maraton']]},
     {k:'km',l:'Şu anki haftalık koşu (km)',t:'num',min:5,max:150,d:25},
-    {k:'t5',l:'Son 5K derecen (dk:sn)',t:'text',ph:'örn. 27:30',d:''},
-    {k:'tt',l:'Hedef derece (dk:sn veya sa:dk:sn)',t:'text',ph:'örn. 48:00',d:''}
+    {k:'tc',l:a=>`${DIST_NAME[a.dist||'5']} için şu anki süren (bilmiyorsan boş bırak)`,t:'text',ph:a=>({'5':'örn. 27:30','10':'örn. 55:00','21.1':'örn. 2:05:00','42.2':'örn. 4:30:00'})[a.dist||'5'],d:''},
+    {k:'tt',l:a=>`${DIST_NAME[a.dist||'5']} hedef süren`,t:'text',ph:a=>({'5':'örn. 25:00','10':'örn. 48:00','21.1':'örn. 1:55:00','42.2':'örn. 3:59:00'})[a.dist||'5'],d:''}
   ],
   endurance:true,
   priority:{
@@ -853,14 +855,20 @@ function paceOf(v){ const s = 60000/v; const m=Math.floor(s/60), ss=Math.round(s
 function racePredict(vd, distM){ // VDOT'tan derece tahmini (ikili arama)
   let lo=5, hi=600; for(let i=0;i<60;i++){ const mid=(lo+hi)/2; if(vdot(distM,mid)>vd) lo=mid; else hi=mid; } return (lo+hi)/2;
 }
-function fmtMin(t){ const h=Math.floor(t/60), m=Math.floor(t%60), s=Math.round((t*60)%60); const p=n=>String(n).padStart(2,'0'); return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`; }
+function fmtMin(t){ const S=Math.round(t*60), h=Math.floor(S/3600), m=Math.floor(S%3600/60), s=S%60; const p=n=>String(n).padStart(2,'0'); return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`; }
 function runPaces(p){
-  const t5 = parseTime(p.ans && p.ans.t5); if(!t5 || t5<12 || t5>60) return null;
-  const vd = vdot(5000,t5);
+  const a = p.ans||{}, dist = (+a.dist||5)*1000;
+  // Seçilen mesafedeki mevcut derece (yoksa eski 5K alanı); makul tempo aralığı: 2:30–10:00 /km
+  let vd = null;
+  const tc = parseTime(a.tc), t5 = parseTime(a.t5);
+  if(tc && tc/(dist/1000) >= 2.5 && tc/(dist/1000) <= 10) vd = vdot(dist, tc);
+  else if(t5 && t5>=12 && t5<=60) vd = vdot(5000, t5);
+  if(!vd) return null;
   const v = f => velFromVO2(vd*f);
   const out = {vdot:vd, E:`${paceOf(v(0.74))}–${paceOf(v(0.65))}`, eMid:(60000/v(0.70))/60, T:paceOf(v(0.88)), I:paceOf(v(0.975))};
-  const tt = parseTime(p.ans.tt), dist = +p.ans.dist*1000;
-  if(tt && dist){ out.target = vdot(dist,tt); out.pred = fmtMin(racePredict(vd,dist)); }
+  const tt = parseTime(a.tt);
+  out.pred = fmtMin(racePredict(vd,dist)); out.distName = DIST_NAME[a.dist||'5'];
+  if(tt && tt/(dist/1000) >= 2.5 && tt/(dist/1000) <= 12) out.target = vdot(dist,tt);
   return out;
 }
 
@@ -1601,8 +1609,9 @@ function obRender(){
   if(step==='intake'){
     h=`<h2 class="disp">${esc(b.name)} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.map(q=>{
       const v=d.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
-      if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(q.l)}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
-      return `<label><span style="font-weight:800;display:block;margin-bottom:8px">${esc(q.l)}</span><input data-obin="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(q.ph||'')}" value="${esc(v)}"></label>`;
+      if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(lab(q.l,d.ans))}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
+      return `<label><span style="font-weight:800;display:block;margin-bottom:8px">${esc(lab(q.l,d.ans))}</span><input data-obin="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(lab(q.ph,d.ans))}" value="${esc(v)}"></label>
+        ${q.k==='tc'?`<p class="tiny mute" style="margin:-8px 0 0">Kişisel temponu (kolay, eşik, interval) bu süreden hesaplarız. Hedef değil, bugünkü formun.</p>`:''}`;
     }).join('')}</div>`;
   }
   if(step==='level') h=`<h2 class="disp">Seviyen?</h2><p class="q">Yük ve hareket seçimi buna göre ayarlanır.</p><div class="opts">${[['beg','Başlangıç','Düzenli antrenman 1 yıldan az'],['int','Orta','1–3 yıl, düzenli'],['adv','İleri','3+ yıl, yapılandırılmış program']].map(o=>opt('oblevel',o[0],d.level,o[1],o[2])).join('')}</div>`;
@@ -2003,11 +2012,12 @@ function renderPlan(){
   if(c.paces){
     const pc=c.paces;
     goal = `<div class="kv"><span>Mevcut VDOT</span><b>${r1(pc.vdot)}</b></div>`+
-      (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div><div class="kv"><span>Şu anki formunla tahmini derece</span><b>${esc(pc.pred)}</b></div>`:'')+
+      `<div class="kv"><span>Şu anki formunla tahmini ${esc(pc.distName)}</span><b>${esc(pc.pred)}</b></div>`+
+      (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div>`:'')+
       `<div class="kv"><span>Kolay tempo</span><b>${pc.E} /km</b></div><div class="kv"><span>Eşik tempo</span><b>${pc.T} /km</b></div><div class="kv"><span>Interval tempo</span><b>${pc.I} /km</b></div>`+
       (pc.target? `<p class="tiny mute" style="margin:8px 0 0">${pc.target-pc.vdot>3?'Hedefin mevcut formunun belirgin üstünde. VDOT genellikle aylar içinde birkaç puan artar; hedef tarihini gerçekçi tut.':pc.target<=pc.vdot?'Mevcut formun hedefe yetiyor: tempo ve dayanıklılığı yarış mesafesine taşımaya odaklan.':'Hedef ulaşılabilir aralıkta.'}</p>`:'');
   } else if(b.id==='running'){
-    goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e son 5K dereceni gir.</p>`;
+    goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e hedef mesafendeki şu anki süreni gir.</p>`;
   }
   if(['basketball','volleyball'].includes(b.id)){
     goal += `<div class="kv"><span>Son ölçülen sıçrama</span><b>${flags.jumpCm?r1(flags.jumpCm)+' cm':'—'}</b></div>`+(profile.ans.jt?`<div class="kv"><span>Hedef</span><b>${esc(profile.ans.jt)} cm</b></div>`:'')+
@@ -2090,8 +2100,8 @@ function renderProfile(){
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
       const v = p.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
-      if(q.o) return `<label><span class="l">${esc(q.l)}</span><select data-ans="${q.k}">${q.o.map(o=>opt(o[0],v,o[1])).join('')}</select></label>`;
-      return `<label><span class="l">${esc(q.l)}</span><input data-ans="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(q.ph||'')}" value="${esc(v)}"></label>`;
+      if(q.o) return `<label><span class="l">${esc(lab(q.l,p.ans))}</span><select data-ans="${q.k}">${q.o.map(o=>opt(o[0],v,o[1])).join('')}</select></label>`;
+      return `<label><span class="l">${esc(lab(q.l,p.ans))}</span><input data-ans="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(lab(q.ph,p.ans))}" value="${esc(v)}"></label>`;
     }).join('')}
   </div></div>
 
@@ -2452,7 +2462,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const el=e.target;
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
-  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(false);
+  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });
 document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());

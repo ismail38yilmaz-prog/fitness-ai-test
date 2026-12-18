@@ -45,14 +45,20 @@ function paceOf(v){ const s = 60000/v; const m=Math.floor(s/60), ss=Math.round(s
 function racePredict(vd, distM){ // VDOT'tan derece tahmini (ikili arama)
   let lo=5, hi=600; for(let i=0;i<60;i++){ const mid=(lo+hi)/2; if(vdot(distM,mid)>vd) lo=mid; else hi=mid; } return (lo+hi)/2;
 }
-function fmtMin(t){ const h=Math.floor(t/60), m=Math.floor(t%60), s=Math.round((t*60)%60); const p=n=>String(n).padStart(2,'0'); return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`; }
+function fmtMin(t){ const S=Math.round(t*60), h=Math.floor(S/3600), m=Math.floor(S%3600/60), s=S%60; const p=n=>String(n).padStart(2,'0'); return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`; }
 function runPaces(p){
-  const t5 = parseTime(p.ans && p.ans.t5); if(!t5 || t5<12 || t5>60) return null;
-  const vd = vdot(5000,t5);
+  const a = p.ans||{}, dist = (+a.dist||5)*1000;
+  // Seçilen mesafedeki mevcut derece (yoksa eski 5K alanı); makul tempo aralığı: 2:30–10:00 /km
+  let vd = null;
+  const tc = parseTime(a.tc), t5 = parseTime(a.t5);
+  if(tc && tc/(dist/1000) >= 2.5 && tc/(dist/1000) <= 10) vd = vdot(dist, tc);
+  else if(t5 && t5>=12 && t5<=60) vd = vdot(5000, t5);
+  if(!vd) return null;
   const v = f => velFromVO2(vd*f);
   const out = {vdot:vd, E:`${paceOf(v(0.74))}–${paceOf(v(0.65))}`, eMid:(60000/v(0.70))/60, T:paceOf(v(0.88)), I:paceOf(v(0.975))};
-  const tt = parseTime(p.ans.tt), dist = +p.ans.dist*1000;
-  if(tt && dist){ out.target = vdot(dist,tt); out.pred = fmtMin(racePredict(vd,dist)); }
+  const tt = parseTime(a.tt);
+  out.pred = fmtMin(racePredict(vd,dist)); out.distName = DIST_NAME[a.dist||'5'];
+  if(tt && tt/(dist/1000) >= 2.5 && tt/(dist/1000) <= 12) out.target = vdot(dist,tt);
   return out;
 }
 

@@ -58,6 +58,8 @@ const EX = {
 };
 
 const LV = {beg:0,int:1,adv:2};
+const DIST_NAME = {'5':'5K','10':'10K','21.1':'Yarı maraton','42.2':'Maraton'};
+const lab = (v, ans) => typeof v==='function' ? v(ans||{}) : (v||'');
 const by = (c,arr) => arr[LV[c.p.level]] ?? arr[1];
 const R = (id,sets,reps,rest,note) => ({id,sets,reps,rest,note});
 
@@ -89,8 +91,8 @@ const BRANCHES = [
   intake:[
     {k:'dist',l:'Ana hedef mesafe',o:[['5','5K'],['10','10K'],['21.1','Yarı maraton'],['42.2','Maraton']]},
     {k:'km',l:'Şu anki haftalık koşu (km)',t:'num',min:5,max:150,d:25},
-    {k:'t5',l:'Son 5K derecen (dk:sn)',t:'text',ph:'örn. 27:30',d:''},
-    {k:'tt',l:'Hedef derece (dk:sn veya sa:dk:sn)',t:'text',ph:'örn. 48:00',d:''}
+    {k:'tc',l:a=>`${DIST_NAME[a.dist||'5']} için şu anki süren (bilmiyorsan boş bırak)`,t:'text',ph:a=>({'5':'örn. 27:30','10':'örn. 55:00','21.1':'örn. 2:05:00','42.2':'örn. 4:30:00'})[a.dist||'5'],d:''},
+    {k:'tt',l:a=>`${DIST_NAME[a.dist||'5']} hedef süren`,t:'text',ph:a=>({'5':'örn. 25:00','10':'örn. 48:00','21.1':'örn. 1:55:00','42.2':'örn. 3:59:00'})[a.dist||'5'],d:''}
   ],
   endurance:true,
   priority:{

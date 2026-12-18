@@ -103,8 +103,9 @@ function obRender(){
   if(step==='intake'){
     h=`<h2 class="disp">${esc(b.name)} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.map(q=>{
       const v=d.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
-      if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(q.l)}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
-      return `<label><span style="font-weight:800;display:block;margin-bottom:8px">${esc(q.l)}</span><input data-obin="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(q.ph||'')}" value="${esc(v)}"></label>`;
+      if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(lab(q.l,d.ans))}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
+      return `<label><span style="font-weight:800;display:block;margin-bottom:8px">${esc(lab(q.l,d.ans))}</span><input data-obin="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(lab(q.ph,d.ans))}" value="${esc(v)}"></label>
+        ${q.k==='tc'?`<p class="tiny mute" style="margin:-8px 0 0">Kişisel temponu (kolay, eşik, interval) bu süreden hesaplarız. Hedef değil, bugünkü formun.</p>`:''}`;
     }).join('')}</div>`;
   }
   if(step==='level') h=`<h2 class="disp">Seviyen?</h2><p class="q">Yük ve hareket seçimi buna göre ayarlanır.</p><div class="opts">${[['beg','Başlangıç','Düzenli antrenman 1 yıldan az'],['int','Orta','1–3 yıl, düzenli'],['adv','İleri','3+ yıl, yapılandırılmış program']].map(o=>opt('oblevel',o[0],d.level,o[1],o[2])).join('')}</div>`;
@@ -505,11 +506,12 @@ function renderPlan(){
   if(c.paces){
     const pc=c.paces;
     goal = `<div class="kv"><span>Mevcut VDOT</span><b>${r1(pc.vdot)}</b></div>`+
-      (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div><div class="kv"><span>Şu anki formunla tahmini derece</span><b>${esc(pc.pred)}</b></div>`:'')+
+      `<div class="kv"><span>Şu anki formunla tahmini ${esc(pc.distName)}</span><b>${esc(pc.pred)}</b></div>`+
+      (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div>`:'')+
       `<div class="kv"><span>Kolay tempo</span><b>${pc.E} /km</b></div><div class="kv"><span>Eşik tempo</span><b>${pc.T} /km</b></div><div class="kv"><span>Interval tempo</span><b>${pc.I} /km</b></div>`+
       (pc.target? `<p class="tiny mute" style="margin:8px 0 0">${pc.target-pc.vdot>3?'Hedefin mevcut formunun belirgin üstünde. VDOT genellikle aylar içinde birkaç puan artar; hedef tarihini gerçekçi tut.':pc.target<=pc.vdot?'Mevcut formun hedefe yetiyor: tempo ve dayanıklılığı yarış mesafesine taşımaya odaklan.':'Hedef ulaşılabilir aralıkta.'}</p>`:'');
   } else if(b.id==='running'){
-    goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e son 5K dereceni gir.</p>`;
+    goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e hedef mesafendeki şu anki süreni gir.</p>`;
   }
   if(['basketball','volleyball'].includes(b.id)){
     goal += `<div class="kv"><span>Son ölçülen sıçrama</span><b>${flags.jumpCm?r1(flags.jumpCm)+' cm':'—'}</b></div>`+(profile.ans.jt?`<div class="kv"><span>Hedef</span><b>${esc(profile.ans.jt)} cm</b></div>`:'')+
@@ -592,8 +594,8 @@ function renderProfile(){
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
       const v = p.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
-      if(q.o) return `<label><span class="l">${esc(q.l)}</span><select data-ans="${q.k}">${q.o.map(o=>opt(o[0],v,o[1])).join('')}</select></label>`;
-      return `<label><span class="l">${esc(q.l)}</span><input data-ans="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(q.ph||'')}" value="${esc(v)}"></label>`;
+      if(q.o) return `<label><span class="l">${esc(lab(q.l,p.ans))}</span><select data-ans="${q.k}">${q.o.map(o=>opt(o[0],v,o[1])).join('')}</select></label>`;
+      return `<label><span class="l">${esc(lab(q.l,p.ans))}</span><input data-ans="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(lab(q.ph,p.ans))}" value="${esc(v)}"></label>`;
     }).join('')}
   </div></div>
 
@@ -954,7 +956,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const el=e.target;
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
-  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(false);
+  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });
 document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());
