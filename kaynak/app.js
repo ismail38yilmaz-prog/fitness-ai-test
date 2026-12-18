@@ -878,6 +878,52 @@ async function acAuth(kind){
 }
 
 /* ---------- FORM TESTİ ---------- */
+function renderBody(){
+  $('tab-body').innerHTML = hero({id:'strength', kick:'Kamera + mezura · cihazında', title:'Vücut ve beslenme', text:'Yağ oranını tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori ve makro hedefini hesaplar.'}) + BD.html();
+}
+
+/* Soldan açılan menü: ek araçlar */
+const DRAWER = [
+  ['Analiz', [
+    ['body','Vücut analizi ve beslenme','Yağ oranı, kalori ve makrolar','<circle cx="12" cy="5" r="2.2"/><path d="M8 21l1-7-3-3 2-3h8l2 3-3 3 1 7"/>',1],
+    ['lc','Canlı sesli koç','Kamera karşısında tekrar sayar, formu düzeltir','<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>'],
+    ['t:run','Koşu adımı analizi','Arkadan: ayak içe basıyor mu, kadans','<path d="M13 4a2 2 0 1 0 0 .1M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>',1],
+    ['t:jump','Sıçrama ve iniş','Sıçrama yüksekliği (cm), inişte diz ve ayak','<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>'],
+    ['t:sls','Tek bacak squat','Kalça ve diz kontrolü','<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>'],
+    ['t:posture','Duruş analizi','Fotoğraftan omuz, kalça, baş pozisyonu','<path d="M12 3v18M8 7h8M9 21h6"/>'],
+    ['hist','Geçmiş testler','Ölçümlerinin gelişimi','<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>']]],
+  ['Antrenman', [
+    ['a:gpStart','Rehberli antrenman','Bugünün seansı adım adım, dinlenme sayacıyla','<path d="M6 4l14 8-14 8z"/>'],
+    ['a:qcStart','Hızlı check-in','Uyku, ağrı, enerji: 20 saniye','<path d="M5 12l4 4 10-10"/>'],
+    ['week','Bu haftayı düzenle','Maç, meşgul ve boş günler','<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
+    ['a:fileImport','Antrenman dosyası yükle','Strava/Garmin GPX veya TCX','<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>']]],
+  ['Bağlantılar', [
+    ['a:wearSheet','Saat bağla','Garmin, Apple Watch, nabız bandı','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'],
+    ['priv','Gizlilik politikası','Verilerin nerede, nasıl tutulur','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
+];
+function drawerHTML(){
+  return `<div class="dhead"><b>Tüm araçlar</b><button class="dx" data-act="drawerClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
+    DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('');
+}
+function drawer(open){
+  const d=$('drawer'), bg=$('drawerBg'); if(!d) return;
+  if(open && !d.innerHTML) d.innerHTML=drawerHTML();
+  d.classList.toggle('open',!!open); bg.classList.toggle('hidden',!open); d.setAttribute('aria-hidden', open?'false':'true');
+  document.querySelectorAll('[data-act=drawerOpen]').forEach(b=>b.setAttribute('aria-expanded', open?'true':'false'));
+  if(open) setTimeout(()=>{ const f=d.querySelector('.di'); f&&f.focus({preventScroll:true}); },60);
+}
+function drawerGo(k){
+  drawer(false);
+  const scrollTo = sel => setTimeout(()=>{ const el=document.querySelector(sel); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); },80);
+  if(k.startsWith('a:')){ const b=document.createElement('button'); b.dataset.act=k.slice(2); b.style.display='none'; document.body.appendChild(b); b.click(); b.remove(); return; }
+  if(k.startsWith('t:')){ go('analyze'); A.stopLive(); A.test=k.slice(2); A.view=Object.keys(TESTS[A.test].views)[0]; A.render(); return scrollTo('#tab-analyze .tests'); }
+  if(k==='body'){ renderBody(); return go('body'); }
+  if(k==='lc'){ go('analyze'); return scrollTo('.lccard'); }
+  if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
+  if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
+  if(k==='priv'){ location.href='gizlilik.html'; }
+}
+
 /* Vücut analizi ve beslenme kartı */
 const BD = {
   shots:{front:null, side:null}, busy:false,
@@ -886,9 +932,8 @@ const BD = {
     const b=this.b(), k=profile.sex==='k', r=b.result, sh=this.shots;
     const inp=(id,l,v,ph,ex='')=>`<label><span class="tiny mute" style="display:block;margin-bottom:4px">${l}</span><input id="${id}" type="number" inputmode="decimal" value="${esc(v??'')}" placeholder="${ph}" ${ex}></label>`;
     const st=v=> sh[v]&&!sh[v].err ? `<span class="ok">✓ alındı</span>` : sh[v]&&sh[v].err ? `<span class="risk">${esc(sh[v].err)}</span>` : '<span class="mute">yok</span>';
-    return `<div class="card" id="bdCard" style="margin-top:16px">
-      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:20px;font-weight:800">Vücut analizi ve beslenme</h3>
-        <p class="small mute" style="margin:4px 0 0;max-width:600px">Yağ oranını mezura ölçüsü ve/veya önden + yandan fotoğraftan tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori, protein, yağ ve karbonhidrat hedefini hesaplar.</p></div><span class="pill">Yeni</span></div>
+    return `<div class="card" id="bdCard">
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:18px;font-weight:700">Ölçüler ve hedef</h3><p class="small mute" style="margin:4px 0 0">Mezura ölçüsü varsa en doğru sonuç onunla çıkar; yoksa aşağıdan kamerayla tara.</p></div></div>
       <div class="bdg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px">
         ${inp('bd_h','Boy (cm)',b.height,'178')}${inp('bd_w','Kilo (kg)',profile.weight,'75')}
         ${inp('bd_waist',k?'Bel, en dar yer (cm)':'Bel, göbek hizası (cm)',b.waist,'isteğe bağlı')}${inp('bd_neck','Boyun, gırtlak altı (cm)',b.neck,'isteğe bağlı')}
@@ -946,7 +991,7 @@ const BD = {
       this.shots[view] = !mask ? {err:'Siluet çıkarılamadı; daha aydınlık ve sade arka planla tekrar çek.'} : silhouette(lm,mask,w,h,b.height,view);
       anaUse(); st('');
     }catch(e){ this.shots[view]={err:'Fotoğraf analiz edilemedi: '+(e.message||e)}; st(''); }
-    this.busy=false; this.save(b); A.render(); const c=$('bdCard'); c&&c.scrollIntoView({block:'start'});
+    this.busy=false; this.save(b); renderBody(); const c=$('bdCard'); c&&c.scrollIntoView({block:'start'});
   },
   /* Canlı kamera ile otomatik tarama: önden dur → kendiliğinden çeker, yan dön → kendiliğinden çeker, sonuç */
   async scan(){
@@ -1017,7 +1062,7 @@ const BD = {
     b.result = {date:TODAY, comp, nut, cam:b.cam||null, camWarn:cam?cam.warn:[]};
     this.save(b);
     if(comp.bf!=null){ const log=Store.get('bodyLog',[]).filter(x=>x.date!==TODAY); log.unshift({date:TODAY, bf:+comp.bf.toFixed(1), kg:+profile.weight, src:comp.src}); Store.set('bodyLog', log.slice(0,40)); }
-    A.render(); const c=$('bdOut'); c&&c.scrollIntoView({block:'center'});
+    renderBody(); const c=$('bdOut'); c&&c.scrollIntoView({block:'center'});
   }
 };
 
@@ -1057,7 +1102,7 @@ const A = {
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
-    ${BD.html()}
+    <button class="card" data-dm="body" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:14px 16px"><div style="flex:1"><b style="font-size:16px">Vücut analizi ve beslenme</b><div class="small mute">Yağ oranı tahmini, günlük kalori ve makrolar</div></div><span style="color:var(--gold);font-weight:700">Aç</span></button>
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',run:'running',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
@@ -1670,7 +1715,10 @@ document.addEventListener('click', e=>{
     ()=>{ ['profile','checkins','analyses','flags','consent','draft'].forEach(k=>Store.del(k)); profile={...DEFAULT_PROFILE, ans:{}}; hist=[]; analyses=[]; flags={}; renderAllTabs(); go('profile'); }, 'Sil');
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
-  if(d.act==='bdGoal'){ const b=BD.read(); b.goal=d.v; BD.save(b); return A.render(); }
+  if(d.act==='drawerOpen') return drawer(true);
+  if(d.act==='drawerClose') return drawer(false);
+  if(d.dm) return drawerGo(d.dm);
+  if(d.act==='bdGoal'){ const b=BD.read(); b.goal=d.v; BD.save(b); return renderBody(); }
   if(d.act==='bdPhoto'){ BD.read(); BD.view=d.v; return anaGate(()=>withConsent(()=>$('bdFile').click())); }
   if(d.act==='bdCalc') return BD.calc();
   if(d.act==='bdScan') return anaGate(()=>withConsent(()=>BD.scan()));
@@ -1701,7 +1749,7 @@ document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());
 });
 
-function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render(); renderCoach(); loadPhotos(); }
+function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render(); renderBody(); renderCoach(); loadPhotos(); }
 new MutationObserver(()=>loadPhotos()).observe(document.body,{childList:true,subtree:true});
 renderLanding();
 renderAllTabs();
@@ -1721,3 +1769,5 @@ Cloud.init().then(async changed=>{
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
 if(last){ enter(last); }
 }
+
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });

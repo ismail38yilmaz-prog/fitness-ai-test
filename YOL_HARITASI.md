@@ -121,3 +121,6 @@
 - ✅ Beslenme: Mifflin-St Jeor / Katch-McArdle + adım + plandaki antrenman günleri. Antrenman ve dinlenme günü için ayrı kalori ve makrolar. Güvenli alt sınırlar; yağ oranı düşükse açık verilmez.
 - ✅ AI koç bağlamına vücut ve beslenme hedefleri eklendi. Boy kurulumda soruluyor.
 - 🔜 360° döndürerek tarama (şimdilik önden + yandan), 2 haftalık tartıya göre otomatik ayar.
+
+## Soldan açılan menü
+- ✅ Üst barda ☰ düğmesi (masaüstünde yan menüde "Tüm araçlar"). Gruplar: Analiz, Antrenman, Bağlantılar. Vücut analizi ayrı sayfaya taşındı; Form testi sekmesinde ona giden kısa bir kart var.
