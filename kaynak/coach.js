@@ -68,7 +68,7 @@ function makeCoach(ex, view){
     if(!E.base && (ex==='squat' ? flex!=null && flex<25 : hipAng!=null && hipAng>160)){ E.base = {heel:heelUp, t}; }
 
     if(ex==='squat') squat(t, {flex, trunk, depth, valg, heelUp});
-    else deadlift(t, {hipAng, flex, trunk, P, s, leg, lm});
+    else deadlift(t, {hipAng, flex, trunk, P, s, leg, lm, wl});
     return E;
   };
 
@@ -102,7 +102,7 @@ function makeCoach(ex, view){
   }
 
   function deadlift(t, m){
-    const {hipAng, P, s, leg, lm} = m; if(hipAng==null) return;
+    const {hipAng, P, s, leg, lm, wl} = m; if(hipAng==null) return;
     if(E.state==='wait' || E.state==='up'){
       if(E.state==='wait') E.state='up';
       E.topMax = Math.max(E.topMax||0, hipAng);
@@ -115,8 +115,21 @@ function makeCoach(ex, view){
     const c=E.cur, wr=P(s.wr), ank=P(s.ank), hip=P(s.hip), sh=P(s.sh), ear=P(s.ear);
     if(hipAng<c.minHip){ c.minHip=hipAng; c.tBottom=t; c.hipYb=hip.y; c.shYb=sh.y; }
     if(view==='side'){
-      const mf = lm[s.toe]&&lm[s.heel] ? (P(s.toe).x+P(s.heel).x)/2 : ank.x, bar = Math.abs(wr.x-mf)/leg;
-      if(hipAng<150 && bar>0.22){ c.bar=Math.max(c.bar,bar); emit('cue','Barı bacaklarına yakın tut.',{key:'bar',prio:2,cool:5000}); }
+      // Bar–orta ayak mesafesi. 3D dünya koordinatı varsa onu kullan: kamera açısından (çapraz çekim) etkilenmez.
+      let bar;
+      if(wl && wl[15] && wl[27]){
+        const av=(a,b)=>({x:(wl[a].x+wl[b].x)/2, y:(wl[a].y+wl[b].y)/2, z:(wl[a].z+wl[b].z)/2});
+        const w3=av(15,16), f3=av(31,32), a3=av(27,28), mf3={x:a3.x*0.6+f3.x*0.4, z:a3.z*0.6+f3.z*0.4};
+        const leg3=Math.hypot(wl[s.hip].x-wl[s.ank].x, wl[s.hip].y-wl[s.ank].y, wl[s.hip].z-wl[s.ank].z)||0.85;
+        bar = Math.hypot(w3.x-mf3.x, w3.z-mf3.z)/leg3;
+      } else {
+        const ok=i=>lm[i] && (lm[i].visibility??1)>0.6;
+        const mf = ok(s.toe)&&ok(s.heel) ? (P(s.toe).x+P(s.heel).x)/2 : ok(s.toe) ? ank.x*0.6+P(s.toe).x*0.4 : ank.x;
+        bar = Math.abs(wr.x-mf)/leg;
+      }
+      // tek karelik sapmalar uyarı vermesin: ~0,25 sn boyunca eşik aşılmalı, sadece çekişin alt yarısında
+      if(hipAng<145 && bar>0.27){ c.barT=c.barT||t; if(t-c.barT>250){ c.bar=Math.max(c.bar,bar); emit('cue','Barı bacaklarına yakın tut.',{key:'bar',prio:2,cool:8000}); } }
+      else c.barT=0;
       if(c.hipYb!=null && hipAng>c.minHip+8){ // kalkış
         const dyHip=(c.hipYb-hip.y)/leg, dySh=(c.shYb-sh.y)/leg;
         if(dyHip>0.15 && dySh<dyHip*0.35 && !c.hips){ c.hips=true; emit('cue','Kalçan önden kalkıyor. Göğsünü ve kalçanı birlikte kaldır.',{key:'hips',prio:2,cool:6000}); }
@@ -130,7 +143,7 @@ function makeCoach(ex, view){
     }
     if(hipAng>160){
       if(c.minHip>125){ E.state='up'; E.cur=null; return; }
-      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, bar:c.bar>0.22, hips:c.hips, back:c.back};
+      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, bar:c.bar>0.27, hips:c.hips, back:c.back};
       E.log.push(rep); E.state='up'; E.cur=null; E.topMax=hipAng; E.lastMoveT=t;
       emit('rep', String(rep.n), {prio:1});
       if(!rep.bar && !rep.hips && !rep.back && rep.n%3===0) emit('cue','Güzel, temiz tekrar.',{key:'good',prio:1,cool:9000});
