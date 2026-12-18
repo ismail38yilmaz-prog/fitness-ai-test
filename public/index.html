@@ -2414,11 +2414,11 @@ function go(t){
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
-function enter(t){ if(!profile.saved && !profile.onboarded && t!=='analyze') return obStart(); $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); setTimeout(maybeAskWear, 700); }
+function enter(t){ $('splash').classList.add('hidden'); $('shell').classList.remove('hidden'); go(t || (profile.saved?'today':'profile')); setTimeout(maybeAskWear, 700); }
 /* Girişte saat bağlantısı: kullanıcı menülerde aramak zorunda kalmasın */
 function wearConnected(){ return HR.status==='connected' || (Wear.info && Wear.info.connections.length>0); }
 function maybeAskWear(){
-  if(wearConnected() || Session.active() || !$('dlg').classList.contains('hidden')) return;
+  if(!profile.onboarded || wearConnected() || Session.active() || !$('dlg').classList.contains('hidden')) return;
   const pref = Store.get('wearPref', {});
   if(pref.mode==='manual') return;
   if(pref.asked===TODAY) return;
@@ -2465,8 +2465,8 @@ const OB_GOALS = [
   ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin',IC.health]
 ];
 const OB_STEPS = ['intro','goal','branch','intake','level','days','schedule','equip','lifts','body','target','watch','done'];
-function obStart(){
-  OB.i=0; OB.slide=0;
+function obStart(skipIntro){
+  OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
   $('splash').classList.add('hidden'); $('shell').classList.add('hidden'); $('onb').classList.remove('hidden');
   obRender();
@@ -2584,7 +2584,7 @@ function obClick(t){
     if(s==='goal' && !d.branch_set){ d.branch = d.obGoal==='fit'?'strength': d.obGoal==='post'||d.obGoal==='health'?'posture': (BRANCHES.some(x=>x.id===d.branch)&&d.branch!=='posture'?d.branch:'running'); }
     OB.i++; return obRender();
   }
-  if(ds.ob==='back'){ obCollect(); if(OB_STEPS[OB.i]==='intro'&&OB.slide>0){OB.slide--;return obRender();} if(OB.i>0){ OB.i--; if(OB_STEPS[OB.i]==='intro') OB.slide=2; } return obRender(); }
+  if(ds.ob==='back'){ obCollect(); if(OB.fromApp && OB.i<=1){ $('onb').classList.add('hidden'); $('shell').classList.remove('hidden'); return go(tab||'today'); } if(OB_STEPS[OB.i]==='intro'&&OB.slide>0){OB.slide--;return obRender();} if(OB.i>0){ OB.i--; if(OB_STEPS[OB.i]==='intro') OB.slide=2; } return obRender(); }
   if(ds.ob==='skip'){ obCollect(); if(OB_STEPS[OB.i]==='intro'){ OB.i=1; return obRender(); } OB.i++; return obRender(); }
   if(ds.ob==='dminus'){ d.days=Math.max(2,d.days-1); return obRender(); }
   if(ds.ob==='dplus'){ d.days=Math.min(6,d.days+1); return obRender(); }
@@ -2687,7 +2687,34 @@ const SCALES = [
 ];
 function draft(){ return Store.get('draft',null) || {sleep:7.5,sq:3,sore:2,stress:2,energy:3,hrv:'',rhr:'',rpe:'',min:'',ill:false}; }
 
+/* Henüz plan kurulmadıysa: zorla soru sormak yerine davet eden bir banner */
+function welcomeHTML(){
+  return `<style>
+    .wb{position:relative;border-radius:24px;overflow:hidden;min-height:340px;display:flex;align-items:flex-end;background:#0F1216;color:#fff;cursor:pointer;width:100%;text-align:left}
+    .wb .photo{position:absolute;inset:0;background-size:cover;background-position:center 35%;opacity:0;transition:opacity .4s}
+    .wb .photo.on{opacity:1}
+    .wb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 25%,rgba(15,18,22,.88) 78%)}
+    .wb .in{position:relative;z-index:1;padding:22px}
+    .wb .k{font-size:13px;font-weight:600;color:#9DB0FF}
+    .wb h2{font-size:28px;line-height:1.12;font-weight:750;margin:6px 0 8px;letter-spacing:-.01em}
+    .wb p{font-size:15px;color:rgba(255,255,255,.82);margin:0 0 16px;max-width:460px}
+    .wb .go{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#fff;border-radius:999px;padding:13px 22px;font-weight:700;font-size:16px}
+    .wsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+    .wsteps div{background:var(--card);border-radius:16px;padding:12px}
+    .wsteps b{display:block;font-size:14px}.wsteps span{font-size:12.5px;color:var(--mute);line-height:1.35;display:block;margin-top:2px}
+    .wtry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:10px}
+    .wtry b{font-size:16px}.wtry .small{margin-top:2px}
+  </style>
+  <button class="wb" data-act="obBegin" aria-label="Hedefine uygun antrenman planını oluştur"><div class="photo" data-photo="hero"></div>
+    <div class="in"><div class="k">2 dakika · ücretsiz</div><h2>Hedefine uygun antrenman planı</h2>
+      <p>Branşını, seviyeni ve hedefini söyle. Form analizi ve bilimsel yöntemlerle haftalık planını kuralım; her gün durumuna göre uyarlansın.</p>
+      <span class="go">Planımı oluştur</span></div></button>
+  <div class="wsteps"><div><b>Hedefini seç</b><span>Branş, seviye, haftada kaç gün</span></div><div><b>Formunu ölç</b><span>Kamerayla hareket ve vücut analizi</span></div><div><b>Planın hazır</b><span>Her sabah hazırlığına göre güncellenir</span></div></div>
+  <button class="wtry" data-dm="lc"><div style="flex:1"><b>Önce kamerayı dene</b><div class="small mute">Canlı sesli koç: squat ya da deadlift yap, formunu anında söylesin</div></div><span style="color:var(--gold);font-weight:700">Dene</span></button>
+  <button class="wtry" data-dm="body"><div style="flex:1"><b>Vücut analizi ve beslenme</b><div class="small mute">Yağ oranı tahmini, günlük kalori ve makrolar</div></div><span style="color:var(--gold);font-weight:700">Aç</span></button>`;
+}
 function renderToday(){
+  if(!profile.onboarded){ $('hdrScore').innerHTML='Hazırlık: —'; $('tab-today').innerHTML = welcomeHTML(); return; }
   autofillFromSessions();
   const e = todayEntry(), r = e ? readiness(e, hist) : null;
   const P = plan(), dow = dowIdx();
@@ -2954,6 +2981,7 @@ function autofillFromSessions(){
 
 /* ---------- PLAN ---------- */
 function renderPlan(){
+  if(!profile.onboarded){ $('tab-plan').innerHTML = welcomeHTML(); return; }
   const P = plan(), b=P.branch, c=P.c, dow=dowIdx();
   const e = todayEntry(), r = e?readiness(e,hist):null;
   let goal = '';
@@ -3950,7 +3978,7 @@ document.addEventListener('click', e=>{
   if(d.act==='daySkip'){ const w=weekState(), t=dowIdx(); w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; saveWeek(w); renderToday(); renderPlan(); const P=plan(); toast(P.c.coach || 'Plan yeniden düzenlendi.'); return; }
   if(d.act==='dayUndo'){ const w=weekState(), t=dowIdx(); w.done=(w.done||[]).filter(x=>x!==t); if((w.missed||[]).includes(t)){ w.missed=w.missed.filter(x=>x!==t); w.busy=w.busy.filter(x=>x!==t); } saveWeek(w); renderToday(); renderPlan(); return; }
   if(d.act==='dayMissed'){ const w=weekState(), dd=+d.d; w.missed = (w.missed||[]).includes(dd) ? w.missed.filter(x=>x!==dd) : [...(w.missed||[]), dd]; saveWeek(w); renderPlan(); renderToday(); return; }
-  if(d.act==='obAgain') return obStart();
+  if(d.act==='obAgain') return obStart(true);
   if(d.act==='wimpNo'){ $('dlg').classList.add('hidden'); return; }
   if(d.act==='wimpOk'){ const r=window.__wimp, sel=document.querySelector('#dlgBox [data-rpe][aria-pressed=true]'), rpe=sel?+sel.dataset.rpe:null;
     const rec={date:localISO(r.start), start:r.start.toISOString(), name:'İçe aktarılan antrenman'+(r.distKm?` (${r.distKm} km)`:''), minutes:r.minutes, rpe, load:rpe!=null?rpe*r.minutes:null, avgHr:r.avgHr, maxHr:r.maxHr, trimp:r.trimp, zones:r.zones, source:'dosya'};
@@ -4004,6 +4032,7 @@ document.addEventListener('click', e=>{
     ()=>{ ['profile','checkins','analyses','flags','consent','draft'].forEach(k=>Store.del(k)); profile={...DEFAULT_PROFILE, ans:{}}; hist=[]; analyses=[]; flags={}; renderAllTabs(); go('profile'); }, 'Sil');
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
+  if(d.act==='obBegin') return obStart(true);
   if(d.act==='drawerOpen') return drawer(true);
   if(d.act==='drawerClose') return drawer(false);
   if(d.dm) return drawerGo(d.dm);
