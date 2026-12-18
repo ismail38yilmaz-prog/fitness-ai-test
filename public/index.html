@@ -4056,7 +4056,7 @@ Cloud.init().then(async changed=>{
   if(Cloud.user){ await Wear.load(); autofillFromWear(); renderToday(); }
 });
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
-if(last){ enter(last); }
+if(last){ enter(last); } else if(profile.onboarded){ enter('today'); }   // kurulumu bitmiş kullanıcı tanıtım sayfasını görmeden uygulamaya girer
 }
 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
