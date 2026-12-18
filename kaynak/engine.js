@@ -135,6 +135,9 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const today = wk.today ?? -1;                 // bu günden önceki günler sabit (geçmiş)
   const locked = wk.locked || {};               // {gün: sid|null} geçmiş günlerin planı
   const missed = new Set((wk.missed||[]).map(Number));
+  const start = wk.start ?? null;               // kurulum bu hafta yapıldıysa: ilk antrenman günü
+  const pull = wk.pull ?? null;                 // "bugün çalışmak istiyorum"
+  if(start!=null) for(let d=0; d<start; d++) week[d]={pre:true};
   const S = sid => b.sessions[sid] || GENERIC[sid];
   const hardLike = sid => { const s=S(sid); return s.kind==='hard' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };
   const isHardDay = d => { d=(d+7)%7; return match.has(d) || (week[d] && week[d].sid && !week[d].missed && hardLike(week[d].sid)); };
@@ -149,7 +152,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   // Geçmiş günler: yapılanlar sabit, kaçırılanlar havuza geri döner
   let doneCount = 0; const missedNames=[];
   Object.entries(locked).forEach(([d,sid])=>{
-    d=+d; if(d>=today || match.has(d)) return;
+    d=+d; if(d>=today || match.has(d) || (start!=null && d<start)) return;
     if(!sid || !S(sid) || sid==='MATCH' || sid==='EXT_MATCH') return;
     const i = pool.indexOf(sid); if(i>=0) pool.splice(i,1);
     if(missed.has(d)){ pool.splice(Math.min(i<0?0:i, pool.length),0,sid); missedNames.push(S(sid).name); week[d]={sid, missed:true}; }
@@ -157,12 +160,16 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   });
   if(today>=0 && missed.has(today) && locked[today] && S(locked[today]) && !['MATCH','EXT_MATCH'].includes(locked[today])) missedNames.push(S(locked[today]).name);
   const daysAvail = [0,1,2,3,4,5,6].filter(d=>d>=Math.max(0,today) && !busy.has(d) && !match.has(d) && !week[d]);
-  const target = Math.max(0, Math.min(n - doneCount - match.size, daysAvail.length));  // maç günü de antrenman günü sayılır
+  const nWeek = start ? Math.max(1, Math.round(n*(7-start)/7)) : n;   // ilk (yarım) hafta: kalan güne oranla
+  const target = Math.max(0, Math.min(nWeek - doneCount - match.size, daysAvail.length));
+  if(start) c.notes.push(`İlk haftan: kalan ${7-start} günde ${Math.min(nWeek,daysAvail.length)} seans planladık. Tam program (${n} gün) önümüzdeki pazartesi başlıyor.`);  // maç günü de antrenman günü sayılır
   if(n - doneCount - match.size > daysAvail.length && today<0) c.notes.push(`Bu hafta ${daysAvail.length} uygun günün var; ${n} gün yerine ${daysAvail.length} gün planlandı. Sıkıştırmadık: eksik günler gerileme değildir.`);
 
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
+    if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
       if(match.has((d+1)%7)) return Infinity;            // maçtan önceki gün zorlu seans yok
       if(match.has((d+6)%7)) return Infinity;            // maçtan sonraki gün toparlanma
@@ -176,7 +183,10 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(/LONG|END/.test(sid) && d>=5) sc -= 3;
     return sc;
   };
-  const order = [...pool.keys()].sort((a,z)=> (hardLike(pool[z])?1:0)-(hardLike(pool[a])?1:0) || a-z);
+  let order = [...pool.keys()].sort((a,z)=> (hardLike(pool[z])?1:0)-(hardLike(pool[a])?1:0) || a-z);
+  if(start && b.id!=='strength'){ // ilk (yarım) hafta: yumuşak giriş — kolay seanslar önce, en fazla 1 zorlu seans
+    let hc=0; order = [...pool.keys()].sort((a,z)=> (S(pool[a]).kind==='hard')-(S(pool[z]).kind==='hard') || a-z).filter(k=> S(pool[k]).kind!=='hard' || hc++<1);
+  }
   let placed = 0; const dropped=[];
   for(const k of order){
     if(placed>=target) break;
@@ -189,6 +199,11 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     week[best[0]] = {sid}; placed++;
     if(hardLike(sid) && (isHardDay(best[0]-1)||isHardDay(best[0]+1)) && b.id!=='strength') c.notes.push(`${DAYS[best[0]]}: zorlu bir gün başka bir zorlu günün yanına geldi; bu seansta efor RPE 7’yi geçmesin.`);
   }
+  if(pull!=null && !week[pull] && !busy.has(pull) && !match.has(pull)){   // istenen gün boş kaldıysa ek seans
+    const cand = list.map(resolve).filter(sid=>S(sid));
+    const soft = cand.find(sid=>!hardLike(sid)), sid = (isHardDay(pull-1)||isHardDay(pull+1)) && soft ? soft : cand[0];
+    if(sid){ week[pull]={sid, extra:true}; c.notes.push('Bugün için ek seans eklendi; kendini iyi hissetmiyorsan hafif tut.'); }
+  }
   busy.forEach(d=>{ if(!week[d]) week[d]={busy:true}; });
   if(match.size) c.notes.push('Maç gününe göre düzenlendi: maçtan önceki gün ve sonraki gün zorlu seans yok; ağır kuvvet maçtan en az 2–3 gün önce.');
   if(b.fixedOrder && n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
@@ -198,6 +213,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   // Seansları oluştur + hareket düzeyinde kontroller
   const out = week.map((inst,d)=>{
     if(!inst) return {d, rest:true};
+    if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
     const r = s.build(c, inst);

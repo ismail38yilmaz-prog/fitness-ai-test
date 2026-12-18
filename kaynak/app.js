@@ -7,12 +7,19 @@ const r1 = x => x==null||isNaN(x) ? '—' : (Math.round(x*10)/10).toLocaleString
 let profile = {...DEFAULT_PROFILE, ...Store.get('profile',{})};
 profile.ans = profile.ans||{};
 let hist = Store.get('checkins',[]);
+
 let analyses = Store.get('analyses',[]);
 let flags = Store.get('flags',{});
 let editingCheckin = false;
 let tab = 'today';
 
 const TODAY = localISO();
+// Tek seferlik geçiş: başlangıç günü olmayan profil — geçmiş yoksa program bugün başlar
+if(profile.onboarded && !profile.startDate){
+  const used = Store.get('sessions',[]).length || ((Store.get('week',{})||{}).done||[]).length;  // check-in antrenman sayılmaz
+  profile.startDate = used ? '2000-01-01' : TODAY; Store.set('profile', profile);
+  if(!used) Store.set('week', null);
+}
 const todayEntry = () => hist.find(h=>h.date===TODAY);
 const rhrBase = () => { const b = baselines(hist, TODAY); return b.rhrN>=5 ? Math.round(b.rhrMean) : null; };
 const branch = () => BRANCHES.find(b=>b.id===profile.branch)||BRANCHES[0];
@@ -34,12 +41,13 @@ function correctiveBlocks(){
 const plan = () => {
   flags.corrective = isPro() ? correctiveBlocks() : [];
   const w = weekState(), t = dowIdx(), locked = {};
+  const sd = profile.startDate, start = sd && sd>=weekKey() ? dowIdx(new Date(sd+'T12:00')) : null, pull = w.pull===t ? t : null;
   if(!w.snap){ // hafta ortasında ilk açılış: geçmiş günler normal planla yapılmış sayılır
-    const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free});
+    const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, start});
     w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
   }
   for(let d=0; d<=t; d++) locked[d] = w.snap[d];
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked, start, pull});
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && (w.missed||[]).includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -225,11 +233,14 @@ function obRender(){
       <button class="opt" data-ob="nowatch"><span class="ic">✎</span><div><b>Saatim yok, elle gireceğim</b><span>Uyku, kas ağrısı ve enerjini her sabah 1 dakikada gir</span></div></button></div>`;
   }
   if(step==='done'){
-    const P=buildPlan(d, flags, rhrBase()), hard=P.week.filter(s=>s.kind==='hard').length;
-    const first=P.week.find(s=>!s.rest&&s.d>=dowIdx())||P.week.find(s=>!s.rest);
+    d.startDate = d.startDate===addDays(TODAY,1) ? d.startDate : TODAY;
+    const sdw=dowIdx(new Date(d.startDate+'T12:00')), P=buildPlan(d, flags, rhrBase(), {today:dowIdx(), start: d.startDate>=weekKey()?sdw:null}), hard=P.week.filter(s=>s.kind==='hard').length;
+    const first=P.week.find(s=>!s.rest&&s.d>=dowIdx());
     h=`<div class="slide" style="min-height:auto;padding:28px"><div class="photo" data-photo="${b.id}"></div><div><div class="small" style="color:var(--gold);font-weight:800">Hazır</div><h2 class="disp">İlk haftan hazır.</h2>
       <p style="color:#d6d8de;margin:0 0 14px;font-size:17px">${esc(b.name)} · ${d.days} gün · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[d.level]} · ${hard} zorlu seans</p>
-      ${first?`<div class="banner gold">${first.d===dowIdx()?'Bugün':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
+      ${first?`<div class="banner gold">İlk antrenmanın ${first.d===dowIdx()?'bugün':first.d===dowIdx()+1?'yarın':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
+      <p class="q" style="margin:18px 0 8px;font-weight:650;color:var(--ink)">İlk antrenmanın ne zaman olsun?</p>
+      <div class="opts two">${[[TODAY,'Bugün başlayayım'],[addDays(TODAY,1),'Yarın başlayayım']].map(([v,l])=>`<button class="opt" data-obstart="${v}" aria-pressed="${d.startDate===v}"><div><b>${l}</b></div></button>`).join('')}</div>
       ${d.redflags.length?`<div class="banner risk" style="margin-top:12px">İşaretlediğin sağlık belirtileri nedeniyle başlamadan önce bir doktora görünmeni öneririz.</div>`:''}
       <p class="small mute" style="margin-top:14px">İstersen şimdi bir form testi yap: hareketini analiz edip programını buna göre güncelleriz.</p>`;
     next='Planımı gör';
@@ -253,13 +264,15 @@ function obValid(){
 }
 function obFinish(goto){
   const d=OB.d; delete d.obGoal; delete d.branch_set;
-  profile = {...d, saved:true, onboarded:true}; Store.set('profile', profile);
+  profile = {...d, saved:true, onboarded:true, startDate:d.startDate||TODAY}; Store.set('profile', profile);
+  Store.set('week', null);   // yeni kurulum: hafta planı baştan
   Store.set('wearPref', {...Store.get('wearPref',{}), asked:TODAY}, true);
   $('onb').classList.add('hidden'); $('shell').classList.remove('hidden');
   renderAllTabs(); go(goto||'today');
 }
 function obClick(t){
   const d=OB.d, ds=t.dataset;
+  if(ds.obstart){ d.startDate=ds.obstart; return obRender(); }
   if(ds.ob) OB._dir = ds.ob==='back' ? -1 : 1;
   if(ds.ob==='next'){
     obCollect(); const err=obValid(); if(err) return toast(err);
@@ -460,7 +473,10 @@ function estMin(s){
 }
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
-  if(!s || s.rest) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:''}</div>`;
+  if(!s || s.rest){
+    if(s && s.pre) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Programın yarın başlıyor</h3><p class="small mute" style="margin:8px 0 0">Bugün dinlen ya da hafif bir yürüyüş yap. Hazır hissediyorsan hemen başlayabilirsin.</p><button class="btn gold lg tgo" data-act="startToday">Bugün başlamak istiyorum</button></div>`;
+    return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:`<div class="row tsec"><button class="btn sm" data-act="pullToday">Bugün antrenman yapmak istiyorum</button></div>`}</div>`;
+  }
   const k=kindTxt[s.kind]||kindTxt.mod, m=estMin(s), nEx=(s.ex||[]).length;
   const sub=[nEx?`${nEx} hareket`:'', m?`yaklaşık ${m} dk`:'', (s.lines||[])[0]&&!nEx?esc(s.lines[0]):''].filter(Boolean).join(' · ');
   return `<div class="card tcard">
@@ -1262,6 +1278,9 @@ document.addEventListener('click', e=>{
   if(d.act==='lcStart') return withConsent(()=>LC.start());
   if(d.act==='gpStart'){ const s=adaptSession(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
   if(d.act==='qcStart') return qcStart();
+  if(d.act==='startToday'){ profile.startDate=TODAY; Store.set('profile',profile); Store.set('week',null); renderToday(); renderPlan(); toast('Program bugün başladı.'); return; }
+  if(d.act==='pullToday'){ const w=weekState(); w.pull=dowIdx(); saveWeek(w); renderToday(); renderPlan();
+    const s=plan().week[dowIdx()]; toast(s&&!s.rest ? `Bugüne “${s.name}” koyduk; haftanın geri kalanı buna göre yeniden dağıtıldı.` : 'Bugün meşgul ya da maç günü olarak işaretli; önce Plan sekmesinden günü müsait yap.'); return; }
   if(d.act==='exToggle'){ const el=$('exDetail'); el.classList.toggle('hidden'); t.textContent=el.classList.contains('hidden')?'Hareketleri gör':'Hareketleri gizle'; return; }
   if(d.scale){ const dr=readDraft(); dr[d.scale]=+d.v; Store.set('draft',dr); t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return; }
   if(d.act==='saveCheckin') return saveCheckin();

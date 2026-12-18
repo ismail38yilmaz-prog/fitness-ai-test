@@ -989,6 +989,9 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const today = wk.today ?? -1;                 // bu günden önceki günler sabit (geçmiş)
   const locked = wk.locked || {};               // {gün: sid|null} geçmiş günlerin planı
   const missed = new Set((wk.missed||[]).map(Number));
+  const start = wk.start ?? null;               // kurulum bu hafta yapıldıysa: ilk antrenman günü
+  const pull = wk.pull ?? null;                 // "bugün çalışmak istiyorum"
+  if(start!=null) for(let d=0; d<start; d++) week[d]={pre:true};
   const S = sid => b.sessions[sid] || GENERIC[sid];
   const hardLike = sid => { const s=S(sid); return s.kind==='hard' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };
   const isHardDay = d => { d=(d+7)%7; return match.has(d) || (week[d] && week[d].sid && !week[d].missed && hardLike(week[d].sid)); };
@@ -1003,7 +1006,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   // Geçmiş günler: yapılanlar sabit, kaçırılanlar havuza geri döner
   let doneCount = 0; const missedNames=[];
   Object.entries(locked).forEach(([d,sid])=>{
-    d=+d; if(d>=today || match.has(d)) return;
+    d=+d; if(d>=today || match.has(d) || (start!=null && d<start)) return;
     if(!sid || !S(sid) || sid==='MATCH' || sid==='EXT_MATCH') return;
     const i = pool.indexOf(sid); if(i>=0) pool.splice(i,1);
     if(missed.has(d)){ pool.splice(Math.min(i<0?0:i, pool.length),0,sid); missedNames.push(S(sid).name); week[d]={sid, missed:true}; }
@@ -1011,12 +1014,16 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   });
   if(today>=0 && missed.has(today) && locked[today] && S(locked[today]) && !['MATCH','EXT_MATCH'].includes(locked[today])) missedNames.push(S(locked[today]).name);
   const daysAvail = [0,1,2,3,4,5,6].filter(d=>d>=Math.max(0,today) && !busy.has(d) && !match.has(d) && !week[d]);
-  const target = Math.max(0, Math.min(n - doneCount - match.size, daysAvail.length));  // maç günü de antrenman günü sayılır
+  const nWeek = start ? Math.max(1, Math.round(n*(7-start)/7)) : n;   // ilk (yarım) hafta: kalan güne oranla
+  const target = Math.max(0, Math.min(nWeek - doneCount - match.size, daysAvail.length));
+  if(start) c.notes.push(`İlk haftan: kalan ${7-start} günde ${Math.min(nWeek,daysAvail.length)} seans planladık. Tam program (${n} gün) önümüzdeki pazartesi başlıyor.`);  // maç günü de antrenman günü sayılır
   if(n - doneCount - match.size > daysAvail.length && today<0) c.notes.push(`Bu hafta ${daysAvail.length} uygun günün var; ${n} gün yerine ${daysAvail.length} gün planlandı. Sıkıştırmadık: eksik günler gerileme değildir.`);
 
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
+    if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
       if(match.has((d+1)%7)) return Infinity;            // maçtan önceki gün zorlu seans yok
       if(match.has((d+6)%7)) return Infinity;            // maçtan sonraki gün toparlanma
@@ -1030,7 +1037,10 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(/LONG|END/.test(sid) && d>=5) sc -= 3;
     return sc;
   };
-  const order = [...pool.keys()].sort((a,z)=> (hardLike(pool[z])?1:0)-(hardLike(pool[a])?1:0) || a-z);
+  let order = [...pool.keys()].sort((a,z)=> (hardLike(pool[z])?1:0)-(hardLike(pool[a])?1:0) || a-z);
+  if(start && b.id!=='strength'){ // ilk (yarım) hafta: yumuşak giriş — kolay seanslar önce, en fazla 1 zorlu seans
+    let hc=0; order = [...pool.keys()].sort((a,z)=> (S(pool[a]).kind==='hard')-(S(pool[z]).kind==='hard') || a-z).filter(k=> S(pool[k]).kind!=='hard' || hc++<1);
+  }
   let placed = 0; const dropped=[];
   for(const k of order){
     if(placed>=target) break;
@@ -1043,6 +1053,11 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     week[best[0]] = {sid}; placed++;
     if(hardLike(sid) && (isHardDay(best[0]-1)||isHardDay(best[0]+1)) && b.id!=='strength') c.notes.push(`${DAYS[best[0]]}: zorlu bir gün başka bir zorlu günün yanına geldi; bu seansta efor RPE 7’yi geçmesin.`);
   }
+  if(pull!=null && !week[pull] && !busy.has(pull) && !match.has(pull)){   // istenen gün boş kaldıysa ek seans
+    const cand = list.map(resolve).filter(sid=>S(sid));
+    const soft = cand.find(sid=>!hardLike(sid)), sid = (isHardDay(pull-1)||isHardDay(pull+1)) && soft ? soft : cand[0];
+    if(sid){ week[pull]={sid, extra:true}; c.notes.push('Bugün için ek seans eklendi; kendini iyi hissetmiyorsan hafif tut.'); }
+  }
   busy.forEach(d=>{ if(!week[d]) week[d]={busy:true}; });
   if(match.size) c.notes.push('Maç gününe göre düzenlendi: maçtan önceki gün ve sonraki gün zorlu seans yok; ağır kuvvet maçtan en az 2–3 gün önce.');
   if(b.fixedOrder && n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
@@ -1052,6 +1067,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   // Seansları oluştur + hareket düzeyinde kontroller
   const out = week.map((inst,d)=>{
     if(!inst) return {d, rest:true};
+    if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
     const r = s.build(c, inst);
@@ -1890,12 +1906,19 @@ const r1 = x => x==null||isNaN(x) ? '—' : (Math.round(x*10)/10).toLocaleString
 let profile = {...DEFAULT_PROFILE, ...Store.get('profile',{})};
 profile.ans = profile.ans||{};
 let hist = Store.get('checkins',[]);
+
 let analyses = Store.get('analyses',[]);
 let flags = Store.get('flags',{});
 let editingCheckin = false;
 let tab = 'today';
 
 const TODAY = localISO();
+// Tek seferlik geçiş: başlangıç günü olmayan profil — geçmiş yoksa program bugün başlar
+if(profile.onboarded && !profile.startDate){
+  const used = Store.get('sessions',[]).length || ((Store.get('week',{})||{}).done||[]).length;  // check-in antrenman sayılmaz
+  profile.startDate = used ? '2000-01-01' : TODAY; Store.set('profile', profile);
+  if(!used) Store.set('week', null);
+}
 const todayEntry = () => hist.find(h=>h.date===TODAY);
 const rhrBase = () => { const b = baselines(hist, TODAY); return b.rhrN>=5 ? Math.round(b.rhrMean) : null; };
 const branch = () => BRANCHES.find(b=>b.id===profile.branch)||BRANCHES[0];
@@ -1917,12 +1940,13 @@ function correctiveBlocks(){
 const plan = () => {
   flags.corrective = isPro() ? correctiveBlocks() : [];
   const w = weekState(), t = dowIdx(), locked = {};
+  const sd = profile.startDate, start = sd && sd>=weekKey() ? dowIdx(new Date(sd+'T12:00')) : null, pull = w.pull===t ? t : null;
   if(!w.snap){ // hafta ortasında ilk açılış: geçmiş günler normal planla yapılmış sayılır
-    const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free});
+    const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, start});
     w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
   }
   for(let d=0; d<=t; d++) locked[d] = w.snap[d];
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked, start, pull});
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && (w.missed||[]).includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -2108,11 +2132,14 @@ function obRender(){
       <button class="opt" data-ob="nowatch"><span class="ic">✎</span><div><b>Saatim yok, elle gireceğim</b><span>Uyku, kas ağrısı ve enerjini her sabah 1 dakikada gir</span></div></button></div>`;
   }
   if(step==='done'){
-    const P=buildPlan(d, flags, rhrBase()), hard=P.week.filter(s=>s.kind==='hard').length;
-    const first=P.week.find(s=>!s.rest&&s.d>=dowIdx())||P.week.find(s=>!s.rest);
+    d.startDate = d.startDate===addDays(TODAY,1) ? d.startDate : TODAY;
+    const sdw=dowIdx(new Date(d.startDate+'T12:00')), P=buildPlan(d, flags, rhrBase(), {today:dowIdx(), start: d.startDate>=weekKey()?sdw:null}), hard=P.week.filter(s=>s.kind==='hard').length;
+    const first=P.week.find(s=>!s.rest&&s.d>=dowIdx());
     h=`<div class="slide" style="min-height:auto;padding:28px"><div class="photo" data-photo="${b.id}"></div><div><div class="small" style="color:var(--gold);font-weight:800">Hazır</div><h2 class="disp">İlk haftan hazır.</h2>
       <p style="color:#d6d8de;margin:0 0 14px;font-size:17px">${esc(b.name)} · ${d.days} gün · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[d.level]} · ${hard} zorlu seans</p>
-      ${first?`<div class="banner gold">${first.d===dowIdx()?'Bugün':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
+      ${first?`<div class="banner gold">İlk antrenmanın ${first.d===dowIdx()?'bugün':first.d===dowIdx()+1?'yarın':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
+      <p class="q" style="margin:18px 0 8px;font-weight:650;color:var(--ink)">İlk antrenmanın ne zaman olsun?</p>
+      <div class="opts two">${[[TODAY,'Bugün başlayayım'],[addDays(TODAY,1),'Yarın başlayayım']].map(([v,l])=>`<button class="opt" data-obstart="${v}" aria-pressed="${d.startDate===v}"><div><b>${l}</b></div></button>`).join('')}</div>
       ${d.redflags.length?`<div class="banner risk" style="margin-top:12px">İşaretlediğin sağlık belirtileri nedeniyle başlamadan önce bir doktora görünmeni öneririz.</div>`:''}
       <p class="small mute" style="margin-top:14px">İstersen şimdi bir form testi yap: hareketini analiz edip programını buna göre güncelleriz.</p>`;
     next='Planımı gör';
@@ -2136,13 +2163,15 @@ function obValid(){
 }
 function obFinish(goto){
   const d=OB.d; delete d.obGoal; delete d.branch_set;
-  profile = {...d, saved:true, onboarded:true}; Store.set('profile', profile);
+  profile = {...d, saved:true, onboarded:true, startDate:d.startDate||TODAY}; Store.set('profile', profile);
+  Store.set('week', null);   // yeni kurulum: hafta planı baştan
   Store.set('wearPref', {...Store.get('wearPref',{}), asked:TODAY}, true);
   $('onb').classList.add('hidden'); $('shell').classList.remove('hidden');
   renderAllTabs(); go(goto||'today');
 }
 function obClick(t){
   const d=OB.d, ds=t.dataset;
+  if(ds.obstart){ d.startDate=ds.obstart; return obRender(); }
   if(ds.ob) OB._dir = ds.ob==='back' ? -1 : 1;
   if(ds.ob==='next'){
     obCollect(); const err=obValid(); if(err) return toast(err);
@@ -2343,7 +2372,10 @@ function estMin(s){
 }
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
-  if(!s || s.rest) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:''}</div>`;
+  if(!s || s.rest){
+    if(s && s.pre) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Programın yarın başlıyor</h3><p class="small mute" style="margin:8px 0 0">Bugün dinlen ya da hafif bir yürüyüş yap. Hazır hissediyorsan hemen başlayabilirsin.</p><button class="btn gold lg tgo" data-act="startToday">Bugün başlamak istiyorum</button></div>`;
+    return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:`<div class="row tsec"><button class="btn sm" data-act="pullToday">Bugün antrenman yapmak istiyorum</button></div>`}</div>`;
+  }
   const k=kindTxt[s.kind]||kindTxt.mod, m=estMin(s), nEx=(s.ex||[]).length;
   const sub=[nEx?`${nEx} hareket`:'', m?`yaklaşık ${m} dk`:'', (s.lines||[])[0]&&!nEx?esc(s.lines[0]):''].filter(Boolean).join(' · ');
   return `<div class="card tcard">
@@ -3145,6 +3177,9 @@ document.addEventListener('click', e=>{
   if(d.act==='lcStart') return withConsent(()=>LC.start());
   if(d.act==='gpStart'){ const s=adaptSession(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
   if(d.act==='qcStart') return qcStart();
+  if(d.act==='startToday'){ profile.startDate=TODAY; Store.set('profile',profile); Store.set('week',null); renderToday(); renderPlan(); toast('Program bugün başladı.'); return; }
+  if(d.act==='pullToday'){ const w=weekState(); w.pull=dowIdx(); saveWeek(w); renderToday(); renderPlan();
+    const s=plan().week[dowIdx()]; toast(s&&!s.rest ? `Bugüne “${s.name}” koyduk; haftanın geri kalanı buna göre yeniden dağıtıldı.` : 'Bugün meşgul ya da maç günü olarak işaretli; önce Plan sekmesinden günü müsait yap.'); return; }
   if(d.act==='exToggle'){ const el=$('exDetail'); el.classList.toggle('hidden'); t.textContent=el.classList.contains('hidden')?'Hareketleri gör':'Hareketleri gizle'; return; }
   if(d.scale){ const dr=readDraft(); dr[d.scale]=+d.v; Store.set('draft',dr); t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return; }
   if(d.act==='saveCheckin') return saveCheckin();

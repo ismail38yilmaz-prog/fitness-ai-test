@@ -72,3 +72,11 @@
 - ✅ Ağırlık sorusu: kg + set + tekrar (ör. 100 kg, 3 set, 5 tekrar). 3+ set yapılabildiyse 1RM hesabına 1 tekrar yedek eklenir.
 - ✅ Ekipman seçeneklerine görseller: salon (deadlift fotoğrafı), ev (dambıl/kettlebell çizimi), ekipmansız (yoga fotoğrafı).
 - ✅ Bisiklet ve tenis için uygulama tarzında çizilmiş görseller (img/cycling.jpg, img/tennis.jpg).
+
+## 18 Aralık — İlk gün düzeltmesi
+- ✅ Kurulum sonunda "İlk antrenmanın ne zaman olsun? Bugün / Yarın" sorusu. İlk seans seçilen güne konuyor.
+- ✅ Kurulumdan önceki günler "yapıldı" ya da "kaçırıldı" sayılmıyor. İlk (yarım) hafta kalan güne oranla planlanıyor (ör. cuma başlangıç, 4 günlük program → bu hafta 2 seans), tam program pazartesi başlıyor.
+- ✅ İlk hafta yumuşak giriş (kuvvet branşı hariç): kolay seanslar önce, en fazla 1 zorlu seans.
+- ✅ Dinlenme gününde "Bugün antrenman yapmak istiyorum": haftadaki sıradaki seans bugüne alınır, yoksa ek seans eklenir. Yarın başlayacak kullanıcıya "Bugün başlamak istiyorum".
+- ✅ Eski profiller için tek seferlik geçiş: antrenman geçmişi yoksa program bugün başlar.
+- 🔜 Doğal dille yönetim ("bu hafta salı maçım var", "bugün yorgunum") AI koç ile gelecek.
