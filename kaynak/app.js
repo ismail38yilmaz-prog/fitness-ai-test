@@ -26,6 +26,15 @@ const branch = () => BRANCHES.find(b=>b.id===profile.branch)||BRANCHES[0];
 const weekKey = () => addDays(TODAY, -dowIdx());
 function weekState(){ let w=Store.get('week',null); if(!w || w.key!==weekKey()) w={key:weekKey(), busy:[], match:[], free:[], missed:[], done:[], snap:null}; return w; }
 function saveWeek(w){ Store.set('week', w); }
+
+/* Günlük ücretsiz analiz hakkı (video raporu + canlı koç). Pro: sınırsız */
+const FREE_PER_DAY = 3;
+function anaLeft(){ const u=Store.get('anaUse',{}); return isPro() && Cloud.enabled ? Infinity : FREE_PER_DAY - (u.date===TODAY ? u.n : 0); }
+function anaUse(){ const u=Store.get('anaUse',{}); Store.set('anaUse',{date:TODAY, n:(u.date===TODAY?u.n:0)+1}); }
+function anaGate(fn){
+  if(anaLeft()>0) return fn();
+  dialog(`<h3 style="font-size:19px;font-weight:700;margin-bottom:6px">Bugünkü ücretsiz analiz hakların doldu</h3><p class="small">Ücretsiz planda günde ${FREE_PER_DAY} analiz yapabilirsin; yarın yenilenir. Pro ile sınırsız analiz ve bulduğumuz hatalara göre düzeltici program.</p>`, null, 'Tamam', '');
+}
 const isPro = () => !Cloud.enabled || (Cloud.user && Cloud.user.plan!=='free');   // önizlemede açık (demo)
 function correctiveBlocks(){
   const cutoff = addDays(TODAY,-42), latest = {};
@@ -81,7 +90,8 @@ function correctiveCardHTML(){
   return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program aktif</h4>
       <div class="small mute">3D testi (${esc(blocks[0].date)}): ${blocks.map(b=>esc(b.why)).join(', ')}. Haftada 3 gün, ısınmada 10–12 dakika.</div></div>
       ${due?`<button class="btn sm gold" data-go="analyze">Yeniden test zamanı</button>`:`<span class="pill">Yeniden test: ${esc(retest)}</span>`}</div>
-    <div class="row" style="gap:6px;margin-top:10px">${blocks.map(b=>`<span class="pill" style="border-color:rgba(16,150,130,.4);color:#0d7a6c">${esc(b.name)}</span>`).join('')}</div>
+    <div style="margin-top:10px">${blocks.map(b=>`<details class="cblk"><summary><b>${esc(b.name)}</b> <span class="tiny mute">· ${esc(b.why)}</span></summary><p class="small" style="margin:6px 0">${esc(b.ev||'')}</p><ul class="small" style="margin:0;padding-left:18px">${b.ex.map(([id,s,r])=>`<li>${esc((EX[id].n[profile.equip]||EX[id].n.all||EX[id].n.gym))}: ${s} × ${esc(r)}</li>`).join('')}</ul></details>`).join('')}
+      <p class="tiny mute" style="margin:8px 0 0">Haftada 3 gün, ısınmada 10–12 dk. Araştırmalarda etki en az 6–8 hafta düzenli uygulamada görülüyor; 3 haftada bir testi tekrarla.</p></div>
     ${progressHTML()}</div>`;
 }
 function progressHTML(){ // aynı testin önceki sonucuyla karşılaştırma
@@ -372,8 +382,8 @@ function sessionHTML(s, big){
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
-      <div class="ex ${x.corr?'corr':''}">
-        <div><b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
+      <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''}">
+        <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}`;
 }
@@ -729,6 +739,7 @@ function gains(b){
     basketball:['Dikey sıçrama yüksekliği','İlk adım hızı','Güvenli iniş: diz ve ayak bileği koruması','Maç sonuna kadar patlayıcılık'],
     volleyball:['Smaç yaklaşma sıçraması','Blokta çabukluk','Smaç omzu koruması','Patellar tendon dayanıklılığı'],
     tennis:['Kortta yanal çabukluk','Servis ve forehand’de rotasyonel güç','Uzun maçlarda kesintili dayanıklılık','Omuz, dirsek ve bilek koruması'],
+    triathlon:['Üç branşta dengeli aerobik gelişim','Brick ile bisikletten koşuya rahat geçiş','Ağır kuvvetle bisiklet ve koşu ekonomisi','Akıllı hacim dağılımıyla sakatlık riskinde azalma'],
     cycling:['Eşik gücünde (FTP) artış','Uzun sürüşlerde aerobik verim','Kemik sağlığı ve alt gövde kuvveti','VO₂max ile tırmanış ve atak gücü'],
     strength:['İlerleyici yüklenmeyle ölçülebilir kuvvet artışı','Hedefe uygun set/tekrar aralıkları','Dengeli kas gelişimi','Kondisyon ve hareket kalitesi'],
     posture:['Gün içinde daha az tutukluk','Bel ve boyun için kuvvet temeli','Kalp-damar sağlığı: düzenli yürüyüş','Oturma alışkanlıklarına pratik çözümler']
@@ -895,11 +906,11 @@ const A = {
     <div class="card lccard">
       <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:22px;font-weight:850">Canlı sesli koç</h3>
         <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div><span class="pill">Yeni</span></div>
-      <div class="row" style="margin-top:14px;gap:8px">${Object.entries(COACH_EX).map(([k,x])=>`<button class="btn sm" data-lcex="${k}" style="${k===LC.ex?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${x.name}</button>`).join('')}
-        <span style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>
-        ${Object.entries(COACH_EX[LC.ex].views).map(([k,l])=>`<button class="btn sm" data-lcview="${k}" style="${k===LC.view?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}</div>
-      <p class="small" style="margin:12px 0">${esc(COACH_EX[LC.ex].how[LC.view])}</p>
+      <div class="row" style="margin-top:14px;gap:8px">${[['auto','Otomatik'],...Object.entries(COACH_EX).map(([k,x])=>[k,x.name])].map(([k,n])=>`<button class="btn sm" data-lcex="${k}" style="${k===LC.ex?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${n}</button>`).join('')}
+        ${LC.ex==='auto'?'':`<span style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>${Object.entries(COACH_EX[LC.ex].views).map(([k,l])=>`<button class="btn sm" data-lcview="${k}" style="${k===LC.view?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}`}</div>
+      <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat mı deadlift mi yaptığını ve önden mi yandan mı çekildiğini ilk tekrarda anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
       <button class="btn gold lg" data-act="lcStart" style="width:100%">Sesli koçu başlat</button>
+      ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
@@ -980,6 +991,7 @@ const A = {
     const res = analyzeFrames(this.test, this.view, this.frames, this.W, this.H, this.dt, {jt:profile.ans.jt});
     this.res=res;
     const items = res.findings.filter(f=>f.value!=null).map(f=>({k:f.key,t:f.title,v:f.value,u:f.unit||'',s:f.status}));
+    anaUse();
     if(items.length){ analyses.unshift({date:TODAY, test:this.test, view:this.view, validPct:res.validPct, items}); analyses=analyses.slice(0,30); Store.set('analyses',analyses); }
     if(this.test==='jump'){
       if(res.flags.jumpCm){ flags.jumpCm=res.flags.jumpCm; flags.jumpDate=TODAY; }
@@ -1195,11 +1207,11 @@ function renderCoach(){
 }
 
 /* ---------- CANLI SESLİ KOÇ ---------- */
-const LC = { ex:'squat', view:'front', on:false, stream:null, coach:null, lastRepT:0, cue:'', sum:null,
+const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRepT:0, cue:'', sum:null,
   async start(){
     Voice.unlock(); Voice.say('Kamera açılıyor. Telefonu karşına yerleştir.',{key:'intro',prio:3,cool:0});
     const ov=$('lc'); ov.classList.remove('hidden'); document.body.style.overflow='hidden';
-    ov.innerHTML = `<div class="gptop"><button class="gpx" data-act="lcClose" aria-label="Kapat">✕</button><b style="flex:1">${esc(COACH_EX[this.ex].name)} · ${esc(COACH_EX[this.ex].views[this.view])}</b><button class="btn sm" data-act="lcMute" id="lcMute">${Voice.on?'🔊 Ses açık':'🔇 Ses kapalı'}</button></div>
+    ov.innerHTML = `<div class="gptop"><button class="gpx" data-act="lcClose" aria-label="Kapat">✕</button><b style="flex:1" id="lcTitle">${this.ex==='auto'?'Otomatik tanıma':esc(COACH_EX[this.ex].name)+' · '+esc(COACH_EX[this.ex].views[this.view])}</b><button class="btn sm" data-act="lcMute" id="lcMute">${Voice.on?'🔊 Ses açık':'🔇 Ses kapalı'}</button></div>
       <div class="lcstage"><div class="stage mirror"><video id="lcVid" muted playsinline autoplay></video><canvas id="lcCan"></canvas></div>
         <div class="lchud"><div class="lcrep"><b id="lcRep">0</b><span>tekrar</span></div><div class="lccue" id="lcCue">Model yükleniyor…</div></div></div>
       <div class="lcbar" id="lcBar"><button class="btn gold lg" data-act="lcEnd">Seti bitir</button></div>`;
@@ -1223,10 +1235,11 @@ const LC = { ex:'squat', view:'front', on:false, stream:null, coach:null, lastRe
     };
     tick();
   },
-  newSet(){ this.coach=makeCoach(this.ex,this.view); this.sum=null; this.lastRepT=performance.now(); if($('lcRep')) $('lcRep').textContent='0';
+  newSet(){ this.coach=this.ex==='auto'?makeAutoCoach():makeCoach(this.ex,this.view); this.sum=null; this.lastRepT=performance.now(); if($('lcRep')) $('lcRep').textContent='0';
     if($('lcCue')) $('lcCue').textContent='Tüm vücudun görünsün, sonra başla.';
     if($('lcBar')) $('lcBar').innerHTML='<button class="btn gold lg" data-act="lcEnd">Seti bitir</button>'; },
   handle(ev, t){
+    if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent='1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
     if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
     else { $('lcCue').textContent=ev.text; Voice.say(ev.text,{key:ev.key,prio:ev.prio||2,cool:ev.cool||6000}); }
   },
@@ -1254,7 +1267,13 @@ function scaleLoad(str, f){ return String(str).replace(/\d+(?:[.,]\d+)?/, m=>{ c
 function gpStart(sess){
   const ex=(sess.ex||[]).map(x=>({...x, n:Math.max(1,Math.round(numOf(x.sets)||1))}));
   if(!ex.length) return;
-  GP={name:sess.name, ex, i:0, set:1, phase:'work', restEnd:0, restTotal:0, t0:Date.now(), doneSets:0, totalSets:ex.reduce((a,x)=>a+x.n,0), skipped:0, log:[], last:null};
+  const steps=[]; // kontrast eşleri sırayla: ağır set → sıçrama seti → ağır set … ; devre: istasyonlar tur tur
+  if(sess.circuit){ const rounds=Math.max(...ex.map(x=>x.n)); for(let r=1;r<=rounds;r++) ex.forEach((x,i)=>{ if(r<=x.n) steps.push({i,set:r}); }); }
+  else for(let i=0;i<ex.length;i++){
+    if(ex[i+1] && ex[i+1].pair){ const m=Math.max(ex[i].n, ex[i+1].n); for(let k=0;k<m;k++){ if(k<ex[i].n) steps.push({i,set:k+1}); if(k<ex[i+1].n) steps.push({i:i+1,set:k+1}); } i++; }
+    else for(let k=0;k<ex[i].n;k++) steps.push({i,set:k+1});
+  }
+  GP={name:sess.name, circuit:!!sess.circuit, ex, steps, k:0, i:0, set:1, phase:'work', restEnd:0, restTotal:0, t0:Date.now(), doneSets:0, totalSets:steps.length, skipped:0, log:[], last:null};
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>gpLock=l).catch(()=>{}); }catch(e){}
   $('gp').classList.remove('hidden'); document.body.style.overflow='hidden'; gpRender();
   clearInterval(gpTick); gpTick=setInterval(gpTimer,250);
@@ -1273,16 +1292,18 @@ function gpNextAfterRest(){ GP.phase='work'; gpRender(); }
 function gpAdvance(){ // setten sonra
   const x=GP.ex[GP.i];
   GP.doneSets++; GP.last={i:GP.i, set:GP.set, ex:x.name, id:x.id, load:x.load?String(x.load).replace(/\s*\*$/,''):null, reps:x.reps, rir:null}; GP.log.push(GP.last);
-  if(GP.set<x.n){ GP.set++; return gpRest(restSec(x.rest,x)); }
-  if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; return gpRest(Math.max(30,restSec(x.rest,x))); }
+  if(GP.k<GP.steps.length-1){ GP.k++; const nx=GP.steps[GP.k]; GP.i=nx.i; GP.set=nx.set;
+    if(GP.circuit) return gpRest(nx.set!==GP.last.set ? 105 : 25);   // istasyon geçişi 25 sn, tur sonu ~1:45
+    return gpRest(Math.max(30,restSec(x.rest,x))); }
   GP.phase='end'; gpRender();
 }
 function gpRest(sec){ GP.adjMsg=''; GP.phase='rest'; GP.restTotal=sec; GP.restEnd=Date.now()+sec*1000; gpRender(); gpTimer(); }
-function gpSkipEx(){ const x=GP.ex[GP.i]; GP.skipped+= x.n-GP.set+1; if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; GP.phase='work'; gpRender(); } else { GP.phase='end'; gpRender(); } }
+function gpSkipEx(){ const cur=GP.i, before=GP.steps.length; GP.steps=GP.steps.filter((s,idx)=>idx<GP.k || s.i!==cur); GP.skipped+=before-GP.steps.length; GP.totalSets=GP.steps.length;
+  if(GP.k<GP.steps.length){ GP.i=GP.steps[GP.k].i; GP.set=GP.steps[GP.k].set; GP.phase='work'; gpRender(); } else { GP.phase='end'; gpRender(); } }
 const plainRIR = x => { const m=String(x.note||'').match(/RIR\s*(\d)/i); return m?`Son tekrarda ${m[1]} tekrar daha yapabilecek kadar zor olsun.`:''; };
 function gpRender(){
   if(!GP) return;
-  const x=GP.ex[GP.i], pct=Math.round(100*GP.doneSets/GP.totalSets);
+  const x=GP.ex[GP.i], pct=Math.round(100*GP.doneSets/Math.max(1,GP.totalSets));
   const top=`<div class="gptop"><button class="gpx" data-act="gpExit" aria-label="Antrenmandan çık">✕</button><div class="gpprog"><div style="width:${pct}%"></div></div><span class="gpel" id="gpEl">${fmtT(Date.now()-GP.t0)}</span></div>`;
   let body='';
   if(GP.phase==='work'){
@@ -1295,7 +1316,7 @@ function gpRender(){
       ${plainRIR(x)?`<p class="gpcue">${esc(plainRIR(x))}</p>`:x.note?`<p class="gpcue">${esc(x.note)}</p>`:''}
       <div class="gpact"><button class="btn gold lg" data-act="gpSet">Seti tamamladım</button><button class="gplink" data-act="gpSkip">Bu hareketi atla</button></div>`;
   } else if(GP.phase==='rest'){
-    const nx=GP.ex[GP.i], nextTxt = GP.set>1 ? `Sıradaki: Set ${GP.set} / ${nx.n} · ${esc(nx.reps)}` : `Sıradaki hareket: ${esc(nx.name)}`;
+    const nx=GP.ex[GP.i], same=GP.last&&GP.last.i===GP.i, nextTxt = same ? `Sıradaki: Set ${GP.set} / ${nx.n} · ${esc(nx.reps)}` : `Sıradaki${nx.pair?' (eşli sıçrama)':GP.set>1?` (Set ${GP.set}/${nx.n})`:' hareket'}: ${esc(nx.name)}`;
     body=`<div class="gpk">Dinlen</div>
       <div class="gpring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle id="gpRing" cx="100" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"/></svg><b id="gpCount"></b></div>
       <p class="gpnext">${nextTxt}${nx.load?` · ${esc(String(nx.load).replace(/\s*\*$/,''))}`:''}</p>
@@ -1405,9 +1426,9 @@ document.addEventListener('click', e=>{
     if(d.act==='lcNew'){ LC.newSet(); Voice.say('Yeni set. Hazır olduğunda başla.',{key:'new'+Date.now(),prio:3,cool:0}); return; }
     if(d.act==='lcMute'){ Voice.on=!Voice.on; if(!Voice.on) Voice.stop(); t.textContent=Voice.on?'🔊 Ses açık':'🔇 Ses kapalı'; return; }
     return; }
-  if(d.lcex){ LC.ex=d.lcex; LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
+  if(d.lcex){ LC.ex=d.lcex; if(LC.ex!=='auto') LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
-  if(d.act==='lcStart') return withConsent(()=>LC.start());
+  if(d.act==='lcStart') return anaGate(()=>withConsent(()=>{ anaUse(); LC.start(); }));
   if(d.act==='gpStart'){ const s=todayAdapt(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
   if(d.act==='aiConsent'){ Store.set('aiConsent', true); return renderCoach(); }
   if(d.act==='aiRevoke'){ Store.set('aiConsent', false); COACH.chat=[]; coachSave(); renderProfile(); renderCoach(); toast('AI koç izni geri alındı; sohbet geçmişi bu cihazdan silindi.'); return; }
@@ -1502,8 +1523,8 @@ document.addEventListener('click', e=>{
     ()=>{ ['profile','checkins','analyses','flags','consent','draft'].forEach(k=>Store.del(k)); profile={...DEFAULT_PROFILE, ans:{}}; hist=[]; analyses=[]; flags={}; renderAllTabs(); go('profile'); }, 'Sil');
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
-  if(d.act==='pick'){ const inp = d.cap?$('fileCap'):$('fileGal'); return withConsent(()=>inp.click()); }
-  if(d.act==='live') return withConsent(()=>A.live());
+  if(d.act==='pick'){ const inp = d.cap?$('fileCap'):$('fileGal'); return anaGate(()=>withConsent(()=>inp.click())); }
+  if(d.act==='live') return anaGate(()=>withConsent(()=>{ anaUse(); A.live(); }));
   if(d.act==='stopLive'){ A.stopLive(); $('anOut').innerHTML=''; return; }
   if(d.frame!=null){ A.sel=+d.frame; const f=A.res.findings[A.sel]; document.querySelectorAll('.fd').forEach((el,i)=>el.classList.toggle('sel',i===A.sel)); A.goFrame && A.goFrame(Math.max(0,f.frame)); $('pCan').scrollIntoView({behavior:'smooth',block:'center'}); return; }
 });

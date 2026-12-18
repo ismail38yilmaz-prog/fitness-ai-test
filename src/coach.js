@@ -29,7 +29,7 @@ export const TOOLS = [
   {name:'record_workout', description:'Kullanıcının yaptığını söylediği antrenmanı kaydeder (yük hesabına girer).',
     input_schema:{type:'object', properties:{day:{type:'string', enum:['bugun','dun']}, title:{type:'string'}, minutes:{type:'integer'}, rpe:{type:'integer', minimum:1, maximum:10}}, required:['title','minutes','rpe']}},
   {name:'update_profile', description:'Program ayarlarını değiştirir: haftalık gün sayısı, seviye, ekipman, branş.',
-    input_schema:{type:'object', properties:{days_per_week:{type:'integer', minimum:2, maximum:6}, level:{type:'string', enum:['beg','int','adv']}, equipment:{type:'string', enum:['gym','home','none']}, branch:{type:'string', enum:['running','swimming','football','basketball','volleyball','tennis','cycling','strength','posture']}}}}
+    input_schema:{type:'object', properties:{days_per_week:{type:'integer', minimum:2, maximum:6}, level:{type:'string', enum:['beg','int','adv']}, equipment:{type:'string', enum:['gym','home','none']}, branch:{type:'string', enum:['running','swimming','football','basketball','volleyball','tennis','cycling','triathlon','strength','posture']}}}}
 ];
 
 const SYSTEM = (today) => `Sen FormCoach'un yapay zekâ koçusun: koşu, triatlon, bisiklet, yüzme, futbol, basketbol, voleybol, tenis, kuvvet ve postür konusunda deneyimli, profesyonel bir antrenörsün. Kullanıcıyla Türkçe, bir koçun sporcusuna mesaj atması gibi konuşursun.

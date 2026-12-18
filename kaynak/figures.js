@@ -1,5 +1,5 @@
 /* FormCoach — branş grafikleri: saha çizgileri + veri görselleştirmesi (SVG) */
-const BCOL = {running:'#ff8a3d',swimming:'#3db7ff',football:'#3ecf8e',basketball:'#ff6b3d',volleyball:'#ffd23d',tennis:'#c6f23d',cycling:'#b07cff',strength:'#ff4d6d',posture:'#5eead4'};
+const BCOL = {running:'#ff8a3d',swimming:'#3db7ff',football:'#3ecf8e',basketball:'#ff6b3d',volleyball:'#ffd23d',tennis:'#c6f23d',cycling:'#b07cff',triathlon:'#22c3c3',strength:'#ff4d6d',posture:'#5eead4'};
 
 const ART = {
   running:`
@@ -59,7 +59,7 @@ function figureSVG(id, opts={}){
   const c = BCOL[id] || '#e5c158';
   const name = (typeof BRANCHES!=='undefined' && (BRANCHES.find(b=>b.id===id)||{}).name) || '';
   return `<svg viewBox="0 0 200 200" class="fig ${opts.small?'sm':''}" role="img" aria-label="${esc0(opts.label||name+' grafiği')}" style="--c:${c}">
-    ${ART[id]||ART.running}
+    ${ART[id]||(id==='triathlon'?ART.swimming:ART.running)}
   </svg>`;
 }
 function esc0(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }

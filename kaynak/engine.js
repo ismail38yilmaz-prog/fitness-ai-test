@@ -101,7 +101,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const phase = goalPhase(p);
   const c = { p, b, notes:[], flags, volMul:phase.volMul, phase,
     paces: b.id==='running' ? runPaces(p) : null,
-    zones: hrZones(p, rhrBase), pz: b.id==='cycling' ? powerZones(+p.ans.ftp) : null };
+    zones: hrZones(p, rhrBase), pz: ['cycling','triathlon'].includes(b.id) ? powerZones(+p.ans.ftp) : null };
   const team = +(p.ans.team||0);
   const baseC = [40,70,100][LV[p.level]];
   c.contacts = Math.round(baseC * (team>=4?0.5:team>=2?0.75:1) * c.volMul);
@@ -233,7 +233,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     pick.sort((x,y)=>x.d-y.d).forEach((s,k)=>{
       const blk = corr[k % corr.length];
       const rows = [];
-      blk.ex.forEach(([id,sets,reps])=>{ const x=checkExercise(R(id,sets,reps,'30 sn','Düzeltici'), p, inj, {}); if(!x || rows.some(r=>r.id===x.id) || rows.length>=3) return;
+      blk.ex.forEach(([id,sets,reps])=>{ const x=checkExercise(R(id,sets,reps,'30 sn','Düzeltici'), p, inj, {}); if(!x || rows.some(r=>r.id===x.id) || rows.length>=4) return;
         if(x.id!==id && /spanish|wallsit|iso/i.test(x.id+' '+(EX[x.id].gym||''))) x.reps='30–45 sn';   // ağrı nedeniyle izometriğe çevrildi
         rows.push(x); });
       rows.forEach(x=>{ x.corr=true; x.load=null; });
@@ -313,9 +313,9 @@ function oneRMs(p){
 }
 /* hareket → [baz kaldırış, oran, birim]; birim: 'bar' (toplam), 'db' (el başı dambıl), 'db1' (tek dambıl) */
 const LOADMAP = {
-  gym:{squat:['squat',1,'bar'],trapdl:['dl',1,'bar'],rdl:['dl',0.7,'bar'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['dl',0.9,'bar'],
+  gym:{squat:['squat',1,'bar'],halfsq:['squat',1.15,'bar'],trapdl:['dl',1,'bar'],rdl:['dl',0.7,'bar'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['dl',0.9,'bar'],
        push:['bench',1,'bar'],ohp:['bench',0.62,'bar'],row:['row',1,'bar'],pullup:['row',0.9,'mach'],calf:['squat',0.2,'db1']},
-  home:{squat:['squat',0.45,'db1'],trapdl:['dl',0.4,'db1'],rdl:['dl',0.3,'db'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['squat',0.4,'db1'],
+  home:{squat:['squat',0.45,'db1'],halfsq:['squat',0.5,'db1'],trapdl:['dl',0.4,'db1'],rdl:['dl',0.3,'db'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['squat',0.4,'db1'],
        push:['bench',0.37,'db'],ohp:['bench',0.25,'db'],row:['row',0.45,'db1'],pullup:['row',0.45,'db1'],calf:['squat',0.2,'db1']}
 };
 const rangeMax = s => { const m=String(s).match(/(\d+)(?:\s*[–-]\s*(\d+))?/); return m ? +(m[2]||m[1]) : null; };

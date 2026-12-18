@@ -205,17 +205,19 @@ async function publicUser(env, user) {
 /* ---------- Plan / kota ---------- */
 const monthKey = ts => { const d = new Date(ts); return d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0'); };
 async function quota(env, user) {
-  if (user.plan !== 'free' || !(+env.FREE_ANALYSES_PER_MONTH)) return {limit: null, used: null};
+  const limit = env.FREE_ANALYSES_PER_DAY == null ? 3 : +env.FREE_ANALYSES_PER_DAY;
+  if (user.plan !== 'free' || !limit) return {limit: null, used: null};
   const row = await env.DB.prepare("SELECT value FROM user_data WHERE user_id = ? AND key = 'analyses'").bind(user.id).first();
   const list = row ? JSON.parse(row.value) : [];
-  const m = monthKey(Date.now());
-  return {limit: +env.FREE_ANALYSES_PER_MONTH || 3, used: list.filter(a => String(a.date||'').slice(0,7) === m).length};
+  const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  return {limit, used: list.filter(a => String(a.date||'') === d).length, period: 'day'};
 }
 async function checkQuota(env, user, list) {
-  if (user.plan !== 'free' || !(+env.FREE_ANALYSES_PER_MONTH)) return;  // 0 = sınırsız
-  const limit = +env.FREE_ANALYSES_PER_MONTH || 3, m = monthKey(Date.now());
-  if (list.filter(a => String(a.date||'').slice(0,7) === m).length > limit)
-    fail(402, `Ücretsiz planda ayda ${limit} analiz kaydedilebilir. Pro ile sınırsız.`);
+  const limit = env.FREE_ANALYSES_PER_DAY == null ? 3 : +env.FREE_ANALYSES_PER_DAY;
+  if (user.plan !== 'free' || !limit) return;  // 0 = sınırsız
+  const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  if (list.filter(a => String(a.date||'') === d).length > limit)
+    fail(402, `Ücretsiz planda günde ${limit} analiz yapılabilir. Pro ile sınırsız.`);
 }
 
 /* ---------- Doğrulama: yalnızca beklenen yapıdaki veriler saklanır ---------- */

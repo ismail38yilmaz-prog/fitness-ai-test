@@ -34,7 +34,19 @@ const EX = {
   sideplank:{n:{all:'Side plank (kalça kaldırmalı)'},s:[],c:'Omuz-kalça-ayak tek çizgi.'},
   birddog: {n:{all:'Bird dog'},s:[],c:'Pelvis sabit, yavaş.'},
   wristecc:{n:{gym:'Dambıl bilek ekstansiyonu (eksantrik)',home:'Dambıl bilek ekstansiyonu (eksantrik)',none:'Lastik/su şişesi ile bilek ekstansiyonu (eksantrik)'},s:[],c:'Tenisçi dirseğine karşı; 3–4 sn iniş.'},
+  halfsq:  {n:{gym:'Half squat (barbell, diz ~90°)',home:'Ağır goblet squat (dambıl)',none:'Tek bacak box squat'},s:['knee'],alt:'spanish',c:'Diz ~90°’ye kadar in, yukarı patlayıcı it.'},
+  mbchest: {n:{gym:'Sağlık topu göğüs pası (duvara)',home:'Sağlık topu göğüs pası (duvara)',none:'Patlayıcı şınav (dizler yerde)'},s:['shoulder'],alt:'pushIso',c:'Kolları hızla it, dönen topu yakala.'},
+  shortfoot:{n:{all:'Kısa ayak egzersizi (short foot)'},s:[],c:'Parmakları kıvırmadan başparmak kökünü topuğa doğru çek, ayak kemerini yükselt; 5 sn tut.'},
+  clam:    {n:{gym:'Clamshell (lastikli)',home:'Clamshell (lastikli)',none:'Clamshell'},s:[],c:'Yan yat, topuklar bitişik, üst dizi aç; pelvis geriye dönmesin.'},
+  kbsnatch:{n:{all:'Kettlebell snatch (tek kol)'},s:['shoulder','lowback'],alt:'kbswing',c:'Güç kalçadan: menteşe → kalça itişi → kettlebell başın üstünde kilit; bilek düz, bel yuvarlanmaz.'},
+  kbpress: {n:{all:'Kettlebell push press (tek kol)'},s:['shoulder'],alt:'landmine',c:'Dizleri hafif bük, bacakla it, kolla kilitle; kaburgalar aşağıda.'},
+  kbfront: {n:{all:'Kettlebell front squat (rack pozisyonu)'},s:['knee'],alt:'spanish',c:'Kettlebell göğüste, dirsekler içeride; dik gövdeyle derin in.'},
+  kbrow:   {n:{all:'Tek kol kettlebell row'},s:[],c:'Sırt düz, kettlebell kalçaya doğru; gövde dönmesin.'},
+  farmer:  {n:{all:'Farmer walk (kettlebell taşıma)'},s:[],c:'Dik dur, omuzlar geride, kısa ve hızlı adımlar; kavrama kuvveti ve gövde.'},
+  kbswing: {n:{all:'Kettlebell swing (iki el)'},s:['lowback'],alt:'hipthrust',c:'Squat değil menteşe: kalçayı geri it, sonra patlayıcı şekilde öne it; kollar sadece taşır.'},
+  slbal:   {n:{all:'Tek bacak denge (yastık/BOSU üstünde ya da gözler kapalı)'},s:['ankle'],alt:'ankle',c:'Diz hafif bükülü, pelvis düz; ayak bileği küçük düzeltmelerle dengeyi tutar.'},
   // Pliometri
+  broad:   {n:{all:'Durarak uzun atlama (broad jump)'},s:['knee'],alt:'snap',c:'Kolları savur, iki ayakla yumuşak iniş; her tekrar arası dur.'},
   snap:    {n:{all:'Snap-down (yumuşak iniş drili)'},s:[],c:'Sessiz iniş, dizler dışa, kalça geride.'},
   stick:   {n:{all:'Uzun atlama + iniş tutma (stick)'},s:['knee'],alt:'snap',c:'İnişte 2 sn donup kal.'},
   pogo:    {n:{all:'Pogo sıçrama (ayak bileği)'},s:['achilles'],alt:'calfIso',c:'Kısa yer teması, dizler az bükülü.'},
@@ -81,6 +93,25 @@ const COMMON = {
   landing(c) {
     return [R('snap',3,'5','60 sn'),R('stick',3,'4','60 sn')];
   }
+};
+
+/* Kontrast (kompleks) eşleşme: ağır set → 3–4 dk → patlayıcı set.
+   Meta-analiz: ağır squat sonrası 0–1 dk dinlenme sıçramayı düşürür, ~3–7 dk en iyi sonucu verir (PAPE). */
+const PAIR = (a, b, gap='3–4 dk') => [
+  {...a, pairHead:true, note:[a.note, `Kontrast: her ağır setten ${gap} sonra eşli sıçrama setini yap`].filter(Boolean).join(' · ')},
+  {...b, pair:true, sets:a.sets, note:[b.note, `Ağır setten ${gap} sonra (hemen sıçramak performansı düşürür)`].filter(Boolean).join(' · ')}
+];
+const weeksIn = c => { const s=c.p.startDate; if(!s || s<'2001') return 99; return Math.max(0, Math.floor((Date.now()-new Date(s+'T12:00'))/(7*864e5))); };
+const raceNear = c => !!(c.phase && c.phase.weeks!=null && c.phase.weeks>=0 && c.phase.weeks<=2);
+COMMON.contrast = (c, jump='cmj', lift='squat') => c.p.level==='beg'
+  ? [R(lift,3,'6','2 dk','RIR 3 · Temel kuvvet fazı: kontrast antrenmana 6–8 hafta sonra geçilir'), R('snap',3,'5','60 sn','Önce iniş tekniği')]
+  : PAIR(R(lift, by(c,[3,3,4]), by(c,['5','4–5','3–5']), '3–4 dk', 'RIR 2 (yaklaşık %80–85 1RM)'), R(jump,3,'3','2 dk','Maksimum niyet; iniş yumuşak'));
+// Dayanıklılık sporcusu: ilk 6 hafta orta yük (8–10), sonra ağır (4–6, ≥%80–85 1RM); yarışa ≤2 hafta kala bakım dozu
+COMMON.heavyMain = (c, id) => {
+  const maint = raceNear(c), heavy = c.p.level!=='beg' && weeksIn(c)>=6;
+  if(maint) return R(id, 2, '4–5', '3 dk', 'Bakım dozu: yarışa az kaldı, yük aynı, set az');
+  return heavy ? R(id, 4, '4–6', '3 dk', 'RIR 2 (≥%80–85 1RM) · kontrollü in, patlayıcı kalk')
+               : R(id, 3, '8–10', '2 dk', 'RIR 3 · Uyum fazı: ilk 6 hafta orta yük ve teknik');
 };
 
 /* Seans yapısı: {name, kind:'hard'|'mod'|'easy', cat, build(c,inst) -> {rpe,dur,lines[],ex[]}} */
@@ -152,10 +183,12 @@ const BRANCHES = [
     R_FART:{name:'Fartlek (hız oyunu)',kind:'hard',cat:'run',build:(c,i)=>({rpe:'6–7',lines:[
       'Isınma 10 dk kolay.','8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
-    STR_RUN:{name:'Koşucu kuvvet seansı',kind:'mod',cat:'strength',build:(c)=>({rpe:'6–7',lines:[
-      'Kolay koşu gününden sonra ya da kaliteli seansla aynı gün (sonrasında) yap.',
-      'Kuvvet koşu ekonomisini ve tendon dayanıklılığını artırır.'],
-      ex:[...COMMON.strLower(c,[R('pogo',by(c,[2,3,3]),'15 temas','60 sn','Toplam temas başlangıç 30, ileri 60')]), R('latwalk',2,'12/yön','30 sn')]})}
+    STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
+      'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
+      'Kaliteli koşuyla aynı güne düşerse koşudan sonra yap; ertesi gün kolay koşu.', raceNear(c)?'Yarışa az kaldı: bakım dozu.':''],
+      ex:[COMMON.heavyMain(c,'split'), R('slrdl',3,'6–8/bacak','90 sn','RIR 2 · kalça arka zinciri, tek bacak'), R('stepup',2,'8/bacak','90 sn','Koşu adımına benzer itiş'),
+        R('calf',3,'8/bacak (ağır)','90 sn','Baldır ve aşil koşunun yaylanma kasıdır'), R('slbal',2,'30 sn/bacak','30 sn','Ayak bileği stabilitesi'),
+        R('pogo',by(c,[2,3,3]),'15 temas','60 sn','Kısa yer teması'), R('latwalk',2,'12/yön','30 sn','Kalça orta kası: dizin içe kaçmasını önler')]})}
   }
 },
 {
@@ -196,7 +229,7 @@ const BRANCHES = [
       ex:[R('pullup',3,by(c,['6–8','8','6–8']),'90 sn','RIR 2'),R('rdl',3,'8','90 sn'),R('split',3,'8/bacak','90 sn'),...COMMON.prehabShoulder(c),R('pallof',3,'10/yön','45 sn'),
         ...(c.p.ans.stroke==='breast'?[R('copen',2,'20 sn/yön','45 sn','Kurbağalama dizine karşı adduktor kuvveti')]:[])]})},
     DRY_POW:{name:'Kara antrenmanı: patlayıcı güç',kind:'mod',cat:'power',build:(c)=>({rpe:'7',lines:['Çıkış ve dönüş gücü için. Sıçrama squat yükü vücut ağırlığı ya da çok hafif olmalı; ağır yükle sıçranmaz.'],
-      ex:[R('cmj',4,'4','90 sn','Vücut ağırlığı'),R('box',3,'4','2 dk'),R('mbslam',3,'6','90 sn'),...(c.p.level==='adv'?[R('plyopush',3,'5','2 dk')]:[]),R('er',2,'15','30 sn')]})}
+      ex:[R('cmj',4,'4','90 sn','Vücut ağırlığı: çıkış ve dönüş itişi'),R('broad',3,'3','2 dk','Bloktan çıkışa en yakın hareket'),R('mbchest',3,'6','90 sn'),R('mbslam',3,'6','90 sn'),...(c.p.level==='adv'?[R('plyopush',3,'5','2 dk')]:[]),R('er',2,'15','30 sn')]})}
   }
 },
 {
@@ -211,8 +244,8 @@ const BRANCHES = [
   adjust(c,list){ if(c.p.ans.pos==='gk') return list.map(s=>s==='F_HIIT'?'GK_POW':s); return list; },
   sessions:{
     MATCH:{name:'Maç',kind:'hard',cat:'match',build:()=>({rpe:'8–9',lines:['20 dk dinamik ısınma (FIFA 11+ tarzı).','Maç sonrası: sıvı + karbonhidrat ve protein içeren öğün.']})},
-    F_STR:{name:'Kuvvet + hamstring/adduktor koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:[c.p.ans.md==='0'?'Haftanın en ağır seansı; ertesi gün yüksek şiddetli çalışma yapma.':'Maçtan en az 3 gün önce yapılır.'],
-      ex:[R('squat',by(c,[2,3,4]),by(c,['8','5','4–5']),'2 dk','RIR 2'),R('nordic',by(c,[2,3,3]),by(c,['4','5','6–8']),'2 dk','Yeni başlıyorsan ilk 2 hafta 2 × 4; ertesi gün kas ağrısı normaldir'),
+    F_STR:{name:'Kuvvet + sıçrama (kontrast) + hamstring koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:[c.p.ans.md==='0'?'Haftanın en ağır seansı; ertesi gün yüksek şiddetli çalışma yapma.':'Maçtan en az 3 gün önce yapılır.','Ağır squat → 3–4 dk → sıçrama: hızlanma ve ilk adım için.'],
+      ex:[...COMMON.contrast(c,'cmj'),R('nordic',2,by(c,['3–4','4–5','5–6']),'2 dk','Az hacim yeterli: haftada 1–2 kez 1–2 set × 3–5 tekrar, yüksek hacimle benzer kuvvet kazanımı sağlar'),
         R('copen',by(c,[2,3,3]),'20–30 sn/yön','60 sn'),R('split',3,'6/bacak','90 sn'),R('pallof',3,'10/yön','45 sn')]})},
     F_STR2:{name:'Kuvvet (üst gövde + tek bacak)',kind:'mod',cat:'strength',build:(c)=>({rpe:'6',lines:['Maça 2 günden fazla varsa.'],
       ex:[R('push',3,'8','90 sn'),R('row',3,'10','90 sn'),R('slrdl',3,'8/bacak','60 sn'),R('sideplank',3,'30 sn/yön','30 sn')]})},
@@ -238,8 +271,8 @@ const BRANCHES = [
   ],
   priority:{all:['B_CONTRAST','B_PLYO','B_COD','B_PREHAB','B_COND','B_UPPER']},
   sessions:{
-    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.level==='beg'?'Başlangıç: önce kuvvet temeli ve iniş mekaniği. Kontrast (ağır hareket → sıçrama) orta seviyeden sonra.':'Ağır hareketin ardından 30–60 sn içinde patlayıcı hareket (A1 → A2); çiftler arası 2–3 dk dinlenme.'],
-      ex:[R('trapdl',by(c,[2,3,4]),by(c,['6','4–5','3–4']),'—','RIR 2'),R('box',by(c,[3,3,4]),'3','2–3 dk'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
+    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.level==='beg'?'Başlangıç: önce kuvvet temeli ve iniş mekaniği. Kontrast (ağır hareket → sıçrama) orta seviyeden sonra.':'Ağır setten 3–4 dk sonra patlayıcı hareket (A1 → A2); çiftler arası 2–3 dk dinlenme.'],
+      ex:[...COMMON.contrast(c,'box','trapdl'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
     B_PLYO:{name:'Reaktif pliometri + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['İnişlerde dizler ayak ucu yönünde; içe kaçıyorsa seti bitir.'],
       ex:[...COMMON.landing(c),R('pogo',3,'15 temas','60 sn'),R('depth',by(c,[0,3,4]),'4','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     B_COD:{name:'İlk adım ve savunma kayması',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['6 × 5 m patlayıcı ilk adım (iki yöne).','6 × 15 sn savunma kayma drili, 45 sn ara.','4 × kapanış (closeout) + geri pedal.']})},
@@ -261,7 +294,7 @@ const BRANCHES = [
   adjust(c,list){ if(c.p.ans.pos==='l') return ['V_STR','V_SHOULDER','V_DEF','V_COND','V_UPPER','V_DEF2']; return list; },
   sessions:{
     V_STR:{name:'Kuvvet + yaklaşma sıçraması',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.ans.pos==='l'?'Libero: alt gövde kuvveti ve alçak savunma pozisyonu için.':'Ağır hareket → sıçrama eşleşmesi.'],
-      ex:[R('squat',by(c,[2,3,4]),by(c,['6','5','4']),'—','RIR 2'),c.p.ans.pos==='l'?R('skater',3,'5/yön','90 sn'):R('box',3,'3','2–3 dk','Yaklaşma adımıyla'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
+      ex:[...COMMON.contrast(c, c.p.ans.pos==='l'?'skater':'box'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
     V_PLYO:{name:'Reaktif sıçrama + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['Takım antrenmanında zaten çok sıçradığın için ek pliometri hacmi buna göre ayarlandı.'],
       ex:[...COMMON.landing(c),R('hurdle',by(c,[0,3,4]),'5','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     V_DEF:{name:'Libero: yanal çeviklik ve reaksiyon',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['Libero smaç sıçraması yapmaz; savunma pozisyonu ve reaksiyon öncelikli.','6 × 10 sn yanal kayma + manşet pozisyonu.','Reaksiyon drili: 6 × 3 tekrar, uyarana dönüş.'],ex:[R('skater',3,'5/yön','90 sn'),R('latwalk',2,'12/yön','30 sn')]})},
@@ -308,21 +341,71 @@ const BRANCHES = [
     C_SST:{name:'Sweet spot',kind:'hard',cat:'ride',build:(c)=>({rpe:'7',lines:['Isınma 15 dk.',by(c,['3 × 8 dk','3 × 12 dk','2 × 20 dk']),c.pz?`Güç: ${c.pz.sst}`:'Tempo: zor ama 20 dk sürdürülebilir.','Aralar 5 dk rahat.']})},
     C_THR:{name:'Eşik intervali',kind:'hard',cat:'ride',build:(c)=>({rpe:'8',lines:['Isınma 15 dk.','2 × 20 dk ya da 3 × 15 dk eşik.',c.pz?`Güç: ${c.pz.thr}`:'','Aralar 5 dk.']})},
     C_VO2:{name:'VO₂max intervali',kind:'hard',cat:'ride',build:(c)=>({rpe:'9',lines:['Isınma 15 dk.',by(c,['4 × 3 dk','5 × 4 dk','6 × 4 dk']),c.pz?`Güç: ${c.pz.vo2}`:'Tempo: neredeyse maksimal, 4 dk zor sürdürülebilir.','Aralar interval süresi kadar rahat pedal.']})},
-    C_STR:{name:'Kuvvet + kemik sağlığı',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:['Bisiklet kemiğe yük bindirmez; ağır kuvvet ve hafif sıçrama kemik yoğunluğunu destekler.'],ex:[...COMMON.strLower(c),R('cmj',3,'5','90 sn')]})}
+    C_STR:{name:'Bisikletçi kuvvet seansı (ağır)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
+      'Araştırmalar: yarım squatla ağır kuvvet (ör. 4 × 4–6, ≥%80 1RM) pedal ekonomisini, sprint gücünü ve uzun sürüş sonundaki gücü artırdı; maksimal oksijen tüketimini düşürmedi.',
+      'Hazırlık döneminde haftada 2, yarış döneminde haftada 1 seans kazanımı korur.','Zor interval ile aynı güne düşerse önce interval, kuvvet en az 6 saat sonra.',
+      'Bisiklet kemiğe yük bindirmez; ağır kuvvet ve az sayıda sıçrama kemik sağlığını da destekler.'],
+      ex:[COMMON.heavyMain(c,'halfsq'), R('stepup',3,'6/bacak','2 dk','RIR 2'), R('slrdl',3,'8/bacak','60 sn'), R('calf',3,'10/bacak','60 sn'), R('cmj',2,'4','90 sn','Kemik sağlığı için az ama patlayıcı'), R('pallof',3,'10/yön','45 sn')]})}
+  }
+},
+{
+  id:'triathlon', name:'Triatlon', sub:'Yüzme + bisiklet + koşu',
+  needs:'Üç branşta aerobik taban ve eşik, bisikletten koşuya geçiş (brick) dayanıklılığı, ağır kuvvetle hareket ekonomisi ve aşırı kullanım sakatlıklarından korunma.',
+  intake:[
+    {k:'dist',l:'Hedef mesafe',o:[['sprint','Sprint (750 m · 20 km · 5 km)'],['oly','Olimpik (1,5 · 40 · 10 km)'],['half','70.3 (1,9 · 90 · 21,1 km)'],['full','Ironman (3,8 · 180 · 42,2 km)']]},
+    {k:'hrs',l:'Haftalık antrenman (saat)',t:'num',min:3,max:25,d:7},
+    {k:'weak',l:'En zayıf branşın',o:[['swim','Yüzme'],['bike','Bisiklet'],['run','Koşu']]},
+    {k:'ftp',l:'FTP (watt, biliyorsan)',t:'num',min:50,max:500,d:''}
+  ],
+  endurance:true,
+  priority:{
+    beg:['TR_BIKE_END','TR_SWIM_TECH','TR_RUN_EASY','TR_STR','TR_BRICK','TR_SWIM_END'],
+    int:['TR_BIKE_END','TR_SWIM_THR','TR_RUN_THR','TR_BRICK','TR_STR','TR_RUN_LONG'],
+    adv:['TR_BIKE_END','TR_SWIM_THR','TR_RUN_LONG','TR_BRICK','TR_STR','TR_BIKE_SST']
+  },
+  adjust(c,list){ // zayıf branşa bir kaliteli seans daha
+    const w=c.p.ans.weak, add={swim:'TR_SWIM_THR',bike:'TR_BIKE_SST',run:'TR_RUN_THR'}[w];
+    if(add && !list.includes(add)){ const i=list.findIndex(s=>/EASY|TECH|SWIM_END/.test(s)); if(i>=0) list[i]=add; }
+    return list;
+  },
+  sessions:{
+    TR_SWIM_TECH:{name:'Yüzme: teknik + açık su becerisi',kind:'easy',cat:'swim',build:(c)=>({rpe:'4',lines:['Isınma 300 m.','8 × 50 m teknik drili (catch-up, tek kol), 20 sn ara.','6 × 50 m her 6 kulaçta ileri bakış (sighting), 20 sn ara.','4 × 100 m rahat, iki tarafa nefes.','Soğuma 200 m. Toplam ≈ 1,6 km.']})},
+    TR_SWIM_END:{name:'Yüzme: aerobik dayanıklılık',kind:'mod',cat:'swim',build:(c)=>({rpe:'5',lines:['Isınma 400 m.',by(c,['6 × 150 m rahat-orta, 20 sn ara','5 × 300 m aerobik, 30 sn ara','4 × 500 m aerobik, 30 sn ara']),'Soğuma 200 m.']})},
+    TR_SWIM_THR:{name:'Yüzme: eşik (CSS) seti',kind:'hard',cat:'swim',stress:['shoulder'],alt:'TR_SWIM_TECH',build:(c)=>({rpe:'7',lines:['Isınma 400 m + 4 × 50 m artan.',by(c,['8 × 100 m eşik, 20 sn ara','12 × 100 m eşik, 15 sn ara','4 × 400 m eşik, 30 sn ara']),'Eşik tempo: 400 m dereceni 4’e bölüp 100 m başına +3–5 sn.','Soğuma 200 m.']})},
+    TR_BIKE_END:{name:'Bisiklet: uzun dayanıklılık',kind:'hard',cat:'ride',build:(c)=>{ const h=Math.max(1,Math.round((+c.p.ans.hrs||7)*({sprint:.22,oly:.26,half:.32,full:.36})[c.p.ans.dist||'oly']*c.volMul*2)/2);
+      return {rpe:'4–5',lines:[`${String(h).replace('.',',')} saat Zone 2.`, c.zones?`Nabız: ${c.zones.z2}`:'Konuşabileceğin tempo.','Saatte 60–90 g karbonhidrat dene: yarış beslenmesinin provası.', ['half','full'].includes(c.p.ans.dist)?'Son 30 dk yarış temposunda (Zone 3).':'']}; }},
+    TR_BIKE_SST:{name:'Bisiklet: sweet spot',kind:'hard',cat:'ride',build:(c)=>({rpe:'7',lines:['Isınma 15 dk.',by(c,['3 × 8 dk','3 × 12 dk','2 × 20 dk']),'Zor ama 20 dk sürdürülebilir tempo (FTP’nin ~%88–94’ü).','Aralar 5 dk rahat.']})},
+    TR_RUN_EASY:{name:'Koşu: kolay',kind:'easy',cat:'run',build:(c)=>({rpe:'3–4',lines:[by(c,['30 dk','40 dk','50 dk'])+' Zone 2.', c.zones?`Nabız: ${c.zones.z2}`:'Burnundan nefes alabileceğin tempo.','Son 4 × 20 sn rahat hızlanma (strides).']})},
+    TR_RUN_THR:{name:'Koşu: eşik intervali',kind:'hard',cat:'run',stress:['achilles','knee'],build:(c)=>({rpe:'7',lines:['Isınma 15 dk kolay.',by(c,['3 × 6 dk eşik, 2 dk jog','3 × 10 dk eşik, 2 dk jog','4 × 10 dk eşik, 2 dk jog']),'Eşik: zor ama 40–60 dk sürdürülebilir tempo.','Soğuma 10 dk.']})},
+    TR_RUN_LONG:{name:'Koşu: uzun koşu',kind:'hard',cat:'run',stress:['achilles','knee'],build:(c)=>({rpe:'4–5',lines:[({sprint:'50–60 dk',oly:'60–75 dk',half:'75–100 dk',full:'1,5–2,5 saat'})[c.p.ans.dist||'oly']+' Zone 2, düz ya da hafif engebeli.','Uzun bisiklet gününün ertesine koyma; bacaklar dinç olsun.']})},
+    TR_BRICK:{name:'Brick: bisiklet → koşu',kind:'hard',cat:'ride',build:(c)=>({rpe:'6–7',lines:[
+      by(c,['45 dk bisiklet (son 10 dk yarış temposu)','60–75 dk bisiklet (son 20 dk yarış temposu)','90 dk bisiklet (son 30 dk yarış temposu)']),
+      'Hemen ardından '+by(c,['10 dk','15–20 dk','20–30 dk'])+' koşu: ilk 5 dk kontrollü, sonra yarış temposu.','Amaç geçişte bacağın "beton" hissine alışmak; geçiş süresini de çalış.']})},
+    TR_STR:{name:'Triatlet kuvvet seansı',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
+      'Araştırma: 26 hafta boyunca önce orta yük (8–12 tekrar), sonra ağır yük (1–6 tekrar, ≥%85 1RM) ile yapılan kuvvet antrenmanı triatletlerde bisiklet ve koşu ekonomisini iyileştirdi.',
+      'Kuvvet, ağır antrenman hacmine karşı aşırı kullanım sakatlıklarından korunmaya da yardımcı olur.','Zor seansla aynı güne düşerse o seanstan sonra yap.', raceNear(c)?'Yarışa az kaldı: bakım dozu.':''],
+      ex:[COMMON.heavyMain(c,'split'), R('slrdl',3,'6–8/bacak','90 sn','RIR 2'), R('stepup',2,'8/bacak','90 sn','Pedal ve koşu itişine benzer'), R('pullup',3,by(c,['6–8','6','5']),'2 dk','Yüzme çekişi için'),
+        R('calf',3,'8/bacak (ağır)','90 sn'), R('slbal',2,'30 sn/bacak','30 sn','Ayak bileği stabilitesi'), R('latwalk',2,'12/yön','30 sn','Kalça stabilitesi')]})}
   }
 },
 {
   id:'strength', name:'Fitness & kuvvet', sub:'Salon, ev, ekipmansız',
   needs:'Hedefe göre maksimal kuvvet, kas kütlesi ya da genel kondisyon; ilerleyici yüklenme.',
   intake:[
-    {k:'goal',l:'Ana hedef',o:[['str','Kuvvet'],['hyp','Kas kütlesi'],['gen','Genel fitness / yağ kaybı']]}
+    {k:'goal',l:'Ana hedef',o:[['str','Kuvvet'],['hyp','Kas kütlesi'],['gen','Genel fitness / yağ kaybı']]},
+    {k:'kb',l:'Kettlebell kullanıyor musun?',o:[['no','Hayır'],['yes','Evet']]}
   ],
   priority:{all:['G_FULL_A','G_FULL_B','G_COND','G_FULL_C','G_COND2','G_MOB']},
   fixedOrder:true,
   adjust(c,list){
-    const d=c.p.days;
-    if(d>=4) return ['G_LOWER','G_UPPER','G_LOWER2','G_UPPER2','G_COND','G_MOB'];
-    return list;
+    const d=c.p.days, kb=c.p.ans.kb==='yes';
+    let out = d>=4 ? ['G_LOWER','G_UPPER','G_LOWER2','G_UPPER2','G_COND','G_MOB'] : list.slice();
+    if(!kb) return out;
+    // Kettlebell kullanan: genel fitness hedefinde devre öne alınır, kuvvet/kas hedefinde kondisyon günü devreye döner
+    if(c.p.ans.goal==='gen') return d<=2 ? ['G_FULL_A','KB_CIRCUIT'] : d===3 ? ['G_FULL_A','KB_CIRCUIT','G_FULL_B'] : ['G_FULL_A','KB_CIRCUIT','G_FULL_B','KB_CIRCUIT2','G_FULL_C','G_MOB'];
+    out = out.map(s=>s==='G_COND'?'KB_CIRCUIT':s);
+    if(d===3) out = ['G_FULL_A','G_FULL_B','KB_CIRCUIT'];
+    return out;
   },
   sessions:(()=>{
     const pres = c => ({str:['4–5','3–5','RIR 2, 2–3 dk dinlenme'],hyp:['3–4','6–12','RIR 1–3, 90 sn–2 dk'],gen:['3','8–12','RIR 2–3, 60–90 sn']})[c.p.ans.goal||'gen'];
@@ -341,6 +424,18 @@ const BRANCHES = [
       G_UPPER2:mk(['ohp','pullup','push','row','ytw'],'Üst gövde B'),
       G_COND:{name:'Kondisyon',kind:'mod',cat:'interval',build:(c)=>({rpe:'6–8',lines:[by(c,['20 dk tempolu yürüyüş/bisiklet + 6 × 30 sn canlı','8 × 1 dk zor / 1 dk rahat (bisiklet, kürek, koşu)','10 × 1 dk zor / 1 dk rahat + 10 dk Zone 2'])]})},
       G_COND2:{name:'Zone 2 kardiyo',kind:'easy',cat:'interval',build:(c)=>({rpe:'3–4',lines:['30–45 dk rahat tempo kardiyo.',c.zones?`Nabız: ${c.zones.z2}`:'']})},
+      KB_CIRCUIT:{name:'Kettlebell kuvvet-kondisyon devresi',kind:'hard',cat:'interval',build:(c)=>{
+        const kg = c.p.sex==='k' ? by(c,['8','12','16']) : by(c,['12–16','16–20','24']);
+        return {rpe:'7–8',circuit:true,lines:[
+          `İstasyon devresi: hareketleri sırayla, aralarında 20–30 sn geçişle yap; bir tur bitince 90 sn–2 dk dinlen. ${by(c,['3','4','5'])} tur.`,
+          `Önerilen kettlebell: ${kg} kg. Snatch'te teknik bozuluyorsa hafif kettlebell ya da swing ile başla.`,
+          'Araştırmalar: 4 haftalık kettlebell snatch programı aerobik kapasiteyi (VO₂max) klasik devre antrenmanından fazla artırdı; sürekli swing nabzı maksimumun yaklaşık %87’sine çıkarıyor. Yani hem kuvvet hem kondisyon çalışır.',
+          c.zones?`Hedef nabız devre boyunca yaklaşık Zone 3–4 (${c.zones.z2.split('–')[1]||''}+ atım/dk); son turlarda yükselmesi normal.`:'Nabız devre boyunca orta-yüksek seviyede kalır; konuşmak zorlaşır ama nefesin kontrolde olmalı.'],
+          ex:[R('kbsnatch',by(c,[3,4,5]),'5/kol','geçiş','Ardından aynı kolla push press'),R('kbpress',by(c,[3,4,5]),'5/kol','geçiş'),R('kbfront',by(c,[3,4,5]),'8','geçiş'),
+              R('kbrow',by(c,[3,4,5]),'8/kol','geçiş'),R('farmer',by(c,[3,4,5]),'30–40 m','geçiş','İki elde kettlebell'),R('kbswing',by(c,[3,4,5]),'15','tur sonu 90 sn–2 dk','Patlayıcı kalça itişi')]};}},
+      KB_CIRCUIT2:{name:'Kettlebell intervali (snatch 15:15)',kind:'mod',cat:'interval',build:(c)=>({rpe:'7',lines:[
+          'Isınma 5 dk: halo, goblet squat, hafif swing.', by(c,['10 dk: 15 sn swing / 15 sn dinlen','15 dk: 15 sn snatch (kol değiştirerek) / 15 sn dinlen','20 dk: 15 sn snatch / 15 sn dinlen']),
+          'Bu protokol (15:15) araştırmada aerobik kapasiteyi artırmak için kullanıldı. Her 15 sn’de 5–7 tekrar hedefle; form bozulursa dur.']})},
       G_MOB:{name:'Mobilite + hafif kardiyo',kind:'easy',cat:'mobility',build:()=>({rpe:'2–3',lines:['20 dk yürüyüş.'],ex:[R('tspine',2,'8/yön'),R('couch',2,'45 sn/taraf'),R('hip9090',2,'6/yön'),R('ankle',2,'10/taraf')]})}
     };
   })()
@@ -375,20 +470,27 @@ const RED_FLAGS = [
   'Göğüs ağrısı, egzersizde nefes darlığı veya bayılma'
 ];
 
-/* Düzeltici bloklar: 3D test bulgusu → hedefli hareketler (ısınmada 10–12 dk) */
+/* Düzeltici bloklar: 3D test bulgusu → kanıta dayalı hedefli program (haftada 3 gün, ısınmada 10–12 dk, en az 6–8 hafta) */
 const CORRECTIVE = [
   {keys:/^(valgus|lv|slsv)/, id:'knee', name:'Diz kontrolü', why:'diz içe kaçışı',
-    ex:[['latwalk',3,'12/yön'],['split',2,'8/bacak (3 sn iniş)'],['snap',3,'5']]},
+    ev:'Kalça ve ayak bileği odaklı 2–10 haftalık egzersiz programları diz içe kaçışını azalttı. Kalça kuvvetinin etkisi en çok tek bacak sıçrama inişinde görülüyor; yumuşak iniş tekniği tek başına bile risk etkenlerini azaltıyor, sıçrama + kuvvetle birleşince etkisi artıyor.',
+    ex:[['latwalk',3,'12/yön'],['clam',2,'15/taraf'],['split',2,'8/bacak (3 sn iniş, diz ayak hizasında)'],['snap',3,'5 (sessiz iniş)'],['shortfoot',3,'8 × 5 sn']]},
   {keys:/^(stiff|ic)$/, id:'land', name:'Yumuşak iniş', why:'sert iniş',
-    ex:[['snap',3,'5'],['stick',3,'4'],['spanish',3,'30 sn']]},
+    ev:'İniş tekniği eğitimi (yumuşak iniş, dizleri bükerek karşılama) diz bükülme açısını artırıp eklem yükünü azaltıyor; sıçrama-kuvvet çalışmasıyla birleşince etkisi büyüyor.',
+    ex:[['snap',3,'5'],['stick',3,'4 (2 sn tut)'],['spanish',2,'30 sn']]},
   {keys:/^(trunk|heel|depth)$/, id:'ankle', name:'Ayak bileği ve squat mekaniği', why:'squatta gövde eğimi / topuk kalkması / derinlik',
-    ex:[['ankle',2,'10/taraf'],['hip9090',2,'6/yön'],['squat',2,'8 (topuk altı yükseltili, hafif)']]},
+    ev:'Topuk kalkması ve gövdenin öne düşmesi çoğunlukla ayak bileği hareket kısıtlılığı ve teknikle ilgili. Ayak bileği mobilitesi ve yavaş inişli (tempolu) squat ile derinlik ve dik gövde çalışılır.',
+    ex:[['ankle',2,'10/taraf'],['hip9090',2,'6/yön'],['squat',3,'6 (3 sn iniş, topuk altı 1–2 cm yükseltili, hafif)']]},
   {keys:/^(pelvic|lean)$/, id:'hip', name:'Kalça stabilitesi', why:'pelvis düşüşü / gövdenin yana eğilmesi',
+    ev:'Tek bacakta pelvisin düşmesi kalça orta kasının (gluteus medius) kontrolüyle ilişkili; yan plank, lastikli yan yürüyüş ve tek bacak çalışmalarıyla hedeflenir.',
     ex:[['sideplank',3,'30 sn/yön'],['latwalk',2,'12/yön'],['slrdl',2,'8/bacak']]},
   {keys:/^shift$/, id:'sym', name:'Tek bacak dengesi', why:'yana ağırlık kaydırma',
-    ex:[['split',2,'8/bacak'],['slrdl',2,'8/bacak']]},
+    ev:'Squatta bir tarafa kayma çoğunlukla iki bacak arasındaki kuvvet farkını gösterir; tek bacak hareketleri zayıf tarafı ayrıca çalıştırır.',
+    ex:[['split',2,'8/bacak (zayıf taraftan başla)'],['slrdl',2,'8/bacak']]},
   {keys:/^cva$/, id:'neck', name:'Boyun ve üst sırt', why:'öne kaymış baş pozisyonu',
-    ex:[['chintuck',2,'8 × 5 sn'],['tspine',2,'8/yön'],['row',2,'12']]},
+    ev:'Meta-analizlere göre derin boyun fleksörü (çene geri) ve kürek kemiği stabilizasyon egzersizleri baş-boyun açısını iyileştirdi; en az 8 haftalık programlarda etki daha büyük.',
+    ex:[['chintuck',3,'10 × 10 sn'],['row',3,'12 (kürek kemiklerini sık)'],['ytw',2,'8 her harf'],['tspine',2,'8/yön']]},
   {keys:/^(sht|pvt)$/, id:'trunk', name:'Gövde simetrisi', why:'omuz / kalça seviye farkı',
-    ex:[['sideplank',2,'30 sn/yön'],['row',2,'10/kol (tek kol)']]}
+    ev:'Fotoğraftaki seviye farkı duruş alışkanlığından da kaynaklanabilir; tek taraflı gövde ve sırt çalışması dengeyi destekler. Belirgin farkta fizyoterapist değerlendirmesi önerilir.',
+    ex:[['sideplank',2,'30 sn/yön'],['row',2,'10/kol (tek kol)'],['birddog',2,'8/taraf']]}
 ];

@@ -20,8 +20,8 @@ database_name = "formcoach"
 database_id = "31cfcd9a-9a42-4fdc-8c84-4c325e17924c"
 
 [vars]
-# Ücretsiz plandaki aylık analiz kaydı sınırı. 0 = sınırsız (3D analiz herkese sınırsız)
-FREE_ANALYSES_PER_MONTH = "0"
+# Ücretsiz plandaki günlük analiz sınırı (video raporu + canlı koç). 0 = sınırsız
+FREE_ANALYSES_PER_DAY = "3"
 # AI koç: model ve günlük mesaj sınırları (araç devamları sayılmaz)
 AI_MODEL = "claude-haiku-5-5"
 AI_FREE_PER_DAY = "10"

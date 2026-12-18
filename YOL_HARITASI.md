@@ -97,3 +97,14 @@
 - ✅ Sekme altlarındaki "Bu program sana ne kazandırır?" paneli ve site footer'ı uygulama içinden kaldırıldı (footer sadece karşılama sayfasında).
 - ✅ Plan: önce hafta şeridi ve günler; hafta düzenleme ve "Programın ayrıntıları" (tempolar, nabız bölgeleri) katlanır bölümlerde; dinlenme günleri ince satır.
 - ✅ Form testi kartları sade liste; butonlar ve kartlar daha kompakt.
+
+## 18 Aralık — Bilimsel program revizyonu + analiz
+- ✅ Kontrast antrenman (ağır set → 3–4 dk → sıçrama) futbol, basketbol, voleybolda gerçek eşleşme; rehberli antrenmanda setler sırayla. Basketboldaki "30–60 sn" hatası düzeltildi (meta-analiz: 0–1 dk sıçramayı düşürür, ~3–7 dk en iyi).
+- ✅ Dayanıklılık sporcuları: ilk 6 hafta orta yük (8–10), sonra ağır (4–6, ≥%80–85 1RM), yarışa ≤2 hafta bakım dozu. Koşu/triatlon: tek bacak ağırlıklı (Bulgarian split squat ana kaldırış, tek bacak RDL, step-up, ayak bileği ve kalça stabilitesi, pogo). Bisiklet: yarım squat 4×4–6.
+- ✅ Futbol: Nordic düşük hacim (1–2 set × 3–5) — araştırmada yüksek hacimle benzer kazanım. Yüzme kara: durarak uzun atlama (çıkış), sağlık topu göğüs pası.
+- ✅ Yeni branş: Triatlon (mesafe, haftalık saat, zayıf branş; yüzme CSS, uzun bisiklet, brick, eşik koşu, uzun koşu, triatlet kuvvet).
+- ✅ Kettlebell kuvvet-kondisyon devresi (snatch+push press, front squat, tek kol row, farmer walk, swing; 3–5 tur) ve snatch 15:15 intervali; rehberli modda tur tur.
+- ✅ Düzeltici programlar kanıta dayalı açıklamalarla (diz içe kaçışı: kalça + ayak bileği + iniş tekniği; baş pozisyonu: derin boyun fleksörü + kürek kemiği, ≥8 hafta; kısa ayak egzersizi).
+- ✅ Ücretsiz analiz: günde 3 (video raporu + canlı koç), Pro sınırsız. Sunucu: FREE_ANALYSES_PER_DAY.
+- ✅ Canlı sesli koçta "Otomatik": hareket (squat/deadlift) ve çekim açısı (önden/yandan) ilk tekrarda kendiliğinden tanınıyor.
+- 🔜 Koşucu ayak basışı (pronasyon) analizi için arkadan çekim testi; lunge/şınav için sesli koç.

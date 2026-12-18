@@ -157,3 +157,48 @@ function makeCoach(ex, view){
   };
   return E;
 }
+
+/* Otomatik hareket tanıma: kullanıcı hiçbir şey seçmeden kamerayı açar, hareketi yapar.
+   İlk tekrardaki diz bükülmesi, kalça açısı ve iki bacak farkından hareket; omuz genişliğinden çekim açısı (önden/yandan) bulunur. */
+function makeAutoCoach(){
+  const A = {ex:'auto', view:null, state:'wait', reps:0, log:[], events:[], inner:null, cur:null, standN:0, sw:[], seen:false, visT:0};
+  const ang = (a,b,c) => { const u={x:a.x-b.x,y:a.y-b.y,z:(a.z||0)-(b.z||0)}, v={x:c.x-b.x,y:c.y-b.y,z:(c.z||0)-(b.z||0)}; const d=u.x*v.x+u.y*v.y+u.z*v.z, n=Math.hypot(u.x,u.y,u.z)*Math.hypot(v.x,v.y,v.z); return n?Math.acos(Math.max(-1,Math.min(1,d/n)))*180/Math.PI:null; };
+  const say = (text, o={}) => A.events.push({type:'cue', text, prio:3, cool:8000, ...o});
+  A.update = (lm, wl, W, H, t) => {
+    if(A.inner){ A.inner.update(lm, wl, W, H, t); A.events=A.inner.events; A.reps=A.inner.reps; A.state=A.inner.state; return A; }
+    A.events=[];
+    const ok = lm && [11,12,23,24,25,26,27,28].every(i=>(lm[i].visibility??1)>0.5);
+    if(!ok){ if(!A.visT) A.visT=t; if(t-A.visT>1500) say('Tüm vücudun kadrajda olsun. Biraz geri çekil.',{key:'frame',cool:9000}); return A; }
+    A.visT=0;
+    if(!A.seen){ A.seen=true; say('Seni görüyorum. Hareketine başla; ne yaptığını ben anlayacağım.',{key:'seen',cool:60000}); }
+    const P=i=>({x:lm[i].x*W,y:lm[i].y*H}), Q=i=>wl&&wl[i]?wl[i]:P(i);
+    const fL=180-ang(Q(23),Q(25),Q(27)), fR=180-ang(Q(24),Q(26),Q(28)), flex=(fL+fR)/2;
+    const hip=Math.min(ang(Q(11),Q(23),Q(25)), ang(Q(12),Q(24),Q(26)));
+    if(A.state==='wait' && flex<25 && hip>160){ // ayakta: çekim açısını öğren
+      const sh=Math.hypot(P(11).x-P(12).x,P(11).y-P(12).y), tor=Math.hypot((P(11).x+P(12).x)/2-(P(23).x+P(24).x)/2,(P(11).y+P(12).y)/2-(P(23).y+P(24).y)/2);
+      A.sw.push(sh/Math.max(1,tor)); if(A.sw.length>30) A.sw.shift();
+    }
+    if(A.state==='wait' && (flex>40 || hip<140)){ A.state='move'; A.cur={maxFlex:flex, minHip:hip, maxDiff:Math.abs(fL-fR)}; }
+    if(A.state==='move'){
+      const c=A.cur; c.maxFlex=Math.max(c.maxFlex,flex); c.minHip=Math.min(c.minHip,hip); c.maxDiff=Math.max(c.maxDiff,Math.abs(fL-fR));
+      if(flex<25 && hip>160){
+        const r=A.sw.length?A.sw.slice().sort((a,b)=>a-b)[A.sw.length>>1]:0.6, view = r>0.45?'front':'side';
+        let ex=null;
+        if(c.maxDiff>40) { say('Lunge ya da tek bacak hareketi algıladım. Sesli koç şimdilik squat ve deadlift için çalışıyor.',{key:'lunge',cool:20000}); }
+        else if(c.maxFlex>=65) ex='squat';
+        else if(c.minHip<125 && c.maxFlex<60) ex='deadlift';
+        else say('Hareketi tam tanıyamadım. Squat ya da deadlift yap; tüm vücudun görünsün.',{key:'unk',cool:12000});
+        A.state='wait'; A.cur=null;
+        if(ex){
+          A.inner=makeCoach(ex, view); A.inner.seen=true; A.ex=ex; A.view=view;
+          A.inner.reps=1; A.inner.log.push(ex==='squat'?{n:1,conc:1,deepOk:c.maxFlex>=100,valgus:false,trunk:false,heel:false}:{n:1,conc:1,bar:false,hips:false,back:false});
+          A.inner.state='up'; A.reps=1;
+          A.events.push({type:'detect', text:`${ex==='squat'?'Squat':'Deadlift'} algıladım, ${view==='front'?'önden':'yandan'} çekim. Bir.`, ex, view, prio:3});
+        }
+      }
+    }
+    return A;
+  };
+  A.summary = () => A.inner ? A.inner.summary() : {n:0, text:'Hareket tanınamadı. Tüm vücudun göründüğünden emin ol ve squat ya da deadlift yap.', advice:null, issues:[]};
+  return A;
+}
