@@ -401,10 +401,10 @@ function draft(){ return Store.get('draft',null) || {sleep:7.5,sq:3,sore:2,stres
 /* Henüz plan kurulmadıysa: zorla soru sormak yerine davet eden bir banner */
 function welcomeHTML(){
   return `<style>
-    .wb{position:relative;border-radius:24px;overflow:hidden;min-height:340px;display:flex;align-items:flex-end;background:#0F1216;color:#fff;cursor:pointer;width:100%;text-align:left}
-    .wb .photo{position:absolute;inset:0;background-size:cover;background-position:center 35%;opacity:0;transition:opacity .4s}
+    .wb{position:relative;border-radius:24px;overflow:hidden;min-height:420px;display:flex;align-items:flex-end;background:#0F1216;color:#fff;cursor:pointer;width:100%;text-align:left}
+    .wb .photo{position:absolute;inset:0;background-size:cover;background-position:center 30%;opacity:0;transition:opacity .4s}
     .wb .photo.on{opacity:1}
-    .wb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 25%,rgba(15,18,22,.88) 78%)}
+    .wb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 28%,rgba(15,18,22,.62) 52%,rgba(15,18,22,.9) 82%)}
     .wb .in{position:relative;z-index:1;padding:22px}
     .wb .k{font-size:13px;font-weight:600;color:#9DB0FF}
     .wb h2{font-size:28px;line-height:1.12;font-weight:750;margin:6px 0 8px;letter-spacing:-.01em}
@@ -416,7 +416,7 @@ function welcomeHTML(){
     .wtry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:10px}
     .wtry b{font-size:16px}.wtry .small{margin-top:2px}
   </style>
-  <button class="wb" data-act="obBegin" aria-label="Hedefine uygun antrenman planını oluştur"><div class="photo" data-photo="hero"></div>
+  <button class="wb" data-act="obBegin" aria-label="Hedefine uygun antrenman planını oluştur"><div class="photo" data-photo="running"></div>
     <div class="in"><div class="k">2 dakika · ücretsiz</div><h2>Hedefine uygun antrenman planı</h2>
       <p>Branşını, seviyeni ve hedefini söyle. Form analizi ve bilimsel yöntemlerle haftalık planını kuralım; her gün durumuna göre uyarlansın.</p>
       <span class="go">Planımı oluştur</span></div></button>
