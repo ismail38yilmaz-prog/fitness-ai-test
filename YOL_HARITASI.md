@@ -90,3 +90,10 @@
 - ✅ KVKK: koç ilk açılışta ayrı açık rıza; Profil'den geri alınabilir; gizlilik politikasına AI bölümü eklendi; hesap silinince kullanım kayıtları da silinir.
 - ✅ Rehberli antrenmanda her setten sonra "Son set nasıldı?" (çok kolay / tam / çok zor / tamamlayamadım): sonraki setin kilosu anında ayarlanır, set kayıtları antrenmana ve koça gider, kilolar otomatik güncellenir.
 - ⏳ Kullanıcının yapacağı: Anthropic Console'dan API anahtarı → Cloudflare'de ANTHROPIC_API_KEY (Secret) ve ADMIN_EMAIL (Text) değişkenleri.
+
+## 18 Aralık — Tasarım v3 (sadeleştirme)
+- ✅ Yazı ölçeği küçültüldü: sayfa başlığı 26 px, kart başlıkları 17 px, gövde 15 px; geniş/esnetilmiş başlık fontu uygulama içinden kaldırıldı (sadece logoda ve büyük sayaçlarda).
+- ✅ Sekmelerdeki dev fotoğraflı başlıklar yerine kompakt sayfa başlığı + küçük bilgi etiketleri.
+- ✅ Sekme altlarındaki "Bu program sana ne kazandırır?" paneli ve site footer'ı uygulama içinden kaldırıldı (footer sadece karşılama sayfasında).
+- ✅ Plan: önce hafta şeridi ve günler; hafta düzenleme ve "Programın ayrıntıları" (tempolar, nabız bölgeleri) katlanır bölümlerde; dinlenme günleri ince satır.
+- ✅ Form testi kartları sade liste; butonlar ve kartlar daha kompakt.

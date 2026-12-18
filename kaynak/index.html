@@ -591,6 +591,83 @@ details.more[open] summary::after{content:"–"}
 
 nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 nav.tabs button{font-size:11.5px!important;padding-inline:2px!important;white-space:nowrap}
+
+/* ===== v3: sade tipografi ve ferah yerleşim ===== */
+html{font-size:16px}
+body{font-size:15px;line-height:1.45;letter-spacing:-.005em}
+#shell .disp,#onb .disp,#qc .disp,#onb h2,.tname,.qch,.chead h2,.blk h3,.sec-h h3,.gpname,.lccard h3,.tcard h3,.qccard h3{font-family:Inter,system-ui,sans-serif!important;font-stretch:100%!important;letter-spacing:-.02em!important;font-weight:700!important;line-height:1.15!important}
+.card h3,.card h4,.blk h3{font-size:17px!important;font-weight:700!important;margin-bottom:6px}
+.small{font-size:14px}.tiny{font-size:12.5px}
+#shell main{max-width:760px;margin:0 auto;padding:16px 16px calc(var(--sb) + 96px)}
+@media(min-width:901px){#shell main{max-width:880px;padding:32px 32px 64px}}
+.card{padding:16px 18px;border-radius:18px}
+.grid{gap:12px}
+.two{gap:12px!important}
+/* sayfa başlığı */
+.phead{margin:4px 0 18px}
+.phead .pk{font-size:13px;font-weight:600;color:var(--mute)}
+.phead .pt{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin:4px 0 0}
+@media(min-width:901px){.phead .pt{font-size:32px}}
+.phead .pp{font-size:14.5px;color:var(--ink2);margin:6px 0 0;max-width:60ch}
+.phead .pst{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.phead .pst span{font-size:13px;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.phead .pst b{color:var(--ink);font-weight:700}
+.phead .btn{margin-top:4px}
+/* butonlar */
+.btn{min-height:42px;padding:9px 16px;font-size:15px;font-weight:600}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:13.5px}
+.btn.lg{min-height:50px;padding:12px 22px;font-size:16px}
+.tgo{font-size:16px!important;margin-top:16px!important}
+/* bugün */
+.tcard{padding:18px}
+.tname{font-size:22px!important;margin-top:4px!important}
+.tlab{font-size:13px}
+.qccard h3{font-size:17px!important}
+details.more summary{padding:12px 16px;font-size:14.5px}
+/* plan */
+.wstrip{margin:0 0 14px!important;gap:6px!important}
+.wd{padding:8px!important;border-radius:14px!important;border-top-width:3px!important}
+.wd span{font-size:12px!important}.wd b{font-size:12.5px!important}
+.day .dn{font-size:12.5px!important}
+.day h3,.day h4{font-size:17px!important}
+.kv{font-size:14px!important;padding:7px 0!important}
+/* profil */
+.blk{margin-top:22px!important}
+.blk h3{font-size:17px!important;margin-bottom:10px!important}
+.bgrid button{min-height:132px!important}
+.bgrid .bt b{font-size:16px!important}
+/* kurulum */
+#onb h2{font-size:28px!important}
+#onb .q{font-size:15px}
+.opt b{font-size:16px}.opt span{font-size:13.5px}
+/* koç */
+.chead h2{font-size:26px!important}
+.bub{font-size:15px}
+/* hızlı check-in ve rehber */
+.qch{font-size:26px!important;margin-bottom:18px!important}
+.gpname{font-size:30px!important}
+.lccard h3{font-size:17px!important}
+/* üst çubuk */
+.topbar .logo{width:30px!important;height:30px!important;font-size:11px!important;border-radius:9px}
+.topbar .brand span{font-size:13px!important;font-family:Inter!important;font-stretch:100%!important;letter-spacing:.02em}
+.side .brand{font-family:Inter!important;font-stretch:100%!important;font-size:15px}
+/* karşılama: daha ölçülü başlıklar */
+.lhero h1{font-family:Inter!important;font-stretch:100%!important;font-size:clamp(34px,4.6vw,56px)!important;font-weight:800!important;letter-spacing:-.035em!important;line-height:1.05!important}
+.lsec h2,.cta h2{font-family:Inter!important;font-stretch:100%!important;font-size:clamp(26px,3.4vw,40px)!important;font-weight:800!important;letter-spacing:-.03em!important;line-height:1.1!important}
+.statband b{font-size:clamp(26px,3vw,36px)!important}
+.bcard .t b,.steps h4{font-family:Inter!important;font-stretch:100%!important}
+#footApp{display:none!important}
+
+.bgrid .bt b{font-family:Inter!important;font-stretch:100%!important;font-weight:700!important;letter-spacing:-.01em}
+.tests .tf{display:none}
+.tests button{min-height:0!important;padding:12px 14px!important;border-radius:14px!important;background:#fff!important}
+.tests button[aria-pressed=true]{background:#F4F6FF!important;border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold)}
+.tests{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.tests b{font-size:15px}
+.day.restday{padding:12px 16px!important;background:transparent!important;border-style:dashed!important}
+.day.restday .dn{margin-bottom:2px!important}
+.day.restday h3,.day.restday h4{font-size:15px!important;color:var(--mute)!important}
+.lccard .pill{display:none}
 </style>
 </body>
 </html>

@@ -2217,12 +2217,9 @@ function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
 }
 
 /* ---------- Ortak: banner, footer ---------- */
-function hero({id, kick, title, text, stats=[], tag='h2', extra='', ghost, photo}){
-  ghost = ghost ?? (BRANCHES.find(b=>b.id===id)||{}).name;
-  return `<div class="hero" style="--bc:${BCOL[id]||'#e5c158'}"><div class="photo" data-photo="${photo||id}"></div>
-    <div style="position:relative;z-index:1"><div class="kick">${kick}</div><${tag} class="disp" style="margin-top:6px">${title}</${tag}>${text?`<p>${text}</p>`:''}
-      ${stats.length?`<div class="stats">${stats.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>`:''}${extra}</div>
-    <div class="art">${figureSVG(id)}</div><div class="ghost" aria-hidden="true">${esc(ghost||'')}</div></div>`;
+function hero({id, kick, title, text, stats=[], tag='h2', extra=''}){
+  return `<header class="phead" style="--bc:${BCOL[id]||'#2B50FF'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
+    ${stats.length?`<div class="pst">${stats.map(s=>`<span><b>${s[0]}</b> ${s[1]}</span>`).join('')}</div>`:''}${extra}</header>`;
 }
 function branchFooter(b){
   return `<div class="foot" style="--bc:${BCOL[b.id]}"><div class="photo" data-photo="${b.id}"></div>
@@ -2250,7 +2247,7 @@ function bigFooter(){
 function renderLanding(){
   $('heroArt').insertAdjacentHTML('afterbegin', `<div class="photo" data-photo="hero"></div><div class="hart" style="position:absolute;inset:40px 30px 30px">${figureSVG('basketball',{label:'Sıçrama yayı ve yükseklik ölçümü'})}</div>`);
   $('branchStrip').innerHTML = BRANCHES.map(b=>`<button class="bcard" data-pick="${b.id}" style="--bc:${BCOL[b.id]}"><div class="a"><div class="photo" data-photo="${b.id}"></div>${figureSVG(b.id)}</div><div class="t"><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('');
-  $('footSplash').innerHTML = bigFooter(); $('footApp').innerHTML = bigFooter();
+  $('footSplash').innerHTML = bigFooter(); $('footApp').innerHTML = '';
 }
 function renderSide(){
   const e=todayEntry(), r=e?readiness(e,hist):null, b=branch();
@@ -2358,7 +2355,7 @@ function renderToday(){
         ${wearableHTML()}</div></details>
     </div>
   </div>
-  ${branchFooter(branch())}`;
+  `;
   renderSide();
   const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : (Wear.info&&Wear.info.connections.length ? 'Saat bağlı' : 'Saat bağla');
   if($('hdrWear')){ $('hdrWear').textContent = wl; $('hdrWear').style.color = wl==='Saat bağla'?'':'var(--ok)'; }
@@ -2607,22 +2604,24 @@ function renderPlan(){
   ${hero({id:b.id, kick:`${esc(c.phase.label)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} · ${({gym:'Salon',home:'Ev',none:'Ekipmansız'})[profile.equip]}`, title:`${esc(b.name)}<br>haftalık plan`,
     text:esc(b.needs), stats:[[profile.days,'gün / hafta'],[P.week.filter(s=>s.kind==='hard').length,'zorlu seans'],[7-profile.days,'dinlenme günü']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  ${weekEditorHTML(P)}
-  ${correctiveCardHTML()}
   <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS_S[s.d]}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px">
+  <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
+  <div class="week">${P.week.map(s=>{
+    const show = s.d===dow ? todayAdapt(s, r).sess : s;
+    const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
+    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
+    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+  <details class="more" style="margin-top:18px"><summary>Programın ayrıntıları: tempolar, nabız bölgeleri, mantığı</summary><div style="margin-top:12px">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:0">
     ${goal?`<div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Hedef ve tempolar</h4>${goal}</div>`:''}
     <div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Nabız bölgeleri</h4>${zonesH}</div>
     <div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Programın mantığı</h4>
       <ul class="small" style="margin:0;padding-left:18px">${['Zorlu seanslar mümkün olduğunca yan yana konmaz; aralarına kolay gün ya da dinlenme gelir.','Haftada en az bir tam dinlenme günü.',...P.notes].map(n=>`<li style="margin-bottom:4px">${esc(n)}</li>`).join('')}</ul></div>
   </div>
-  <div class="week">${P.week.map(s=>{
-    const show = s.d===dow ? todayAdapt(s, r).sess : s;
-    const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
-    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
-  ${branchFooter(b)}`;
+  </div></details>
+  ${correctiveCardHTML()}
+  `;
 }
 function gains(b){
   return ({
@@ -2805,7 +2804,7 @@ const A = {
       <button class="btn gold lg" data-act="lcStart" style="width:100%">Sesli koçu başlat</button>
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
-    <h3 style="font-size:20px;font-weight:850;margin:26px 0 10px">Detaylı form testi (video ile rapor)</h3>
+    <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
@@ -3740,6 +3739,83 @@ details.more[open] summary::after{content:"–"}
 
 nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 nav.tabs button{font-size:11.5px!important;padding-inline:2px!important;white-space:nowrap}
+
+/* ===== v3: sade tipografi ve ferah yerleşim ===== */
+html{font-size:16px}
+body{font-size:15px;line-height:1.45;letter-spacing:-.005em}
+#shell .disp,#onb .disp,#qc .disp,#onb h2,.tname,.qch,.chead h2,.blk h3,.sec-h h3,.gpname,.lccard h3,.tcard h3,.qccard h3{font-family:Inter,system-ui,sans-serif!important;font-stretch:100%!important;letter-spacing:-.02em!important;font-weight:700!important;line-height:1.15!important}
+.card h3,.card h4,.blk h3{font-size:17px!important;font-weight:700!important;margin-bottom:6px}
+.small{font-size:14px}.tiny{font-size:12.5px}
+#shell main{max-width:760px;margin:0 auto;padding:16px 16px calc(var(--sb) + 96px)}
+@media(min-width:901px){#shell main{max-width:880px;padding:32px 32px 64px}}
+.card{padding:16px 18px;border-radius:18px}
+.grid{gap:12px}
+.two{gap:12px!important}
+/* sayfa başlığı */
+.phead{margin:4px 0 18px}
+.phead .pk{font-size:13px;font-weight:600;color:var(--mute)}
+.phead .pt{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin:4px 0 0}
+@media(min-width:901px){.phead .pt{font-size:32px}}
+.phead .pp{font-size:14.5px;color:var(--ink2);margin:6px 0 0;max-width:60ch}
+.phead .pst{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.phead .pst span{font-size:13px;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.phead .pst b{color:var(--ink);font-weight:700}
+.phead .btn{margin-top:4px}
+/* butonlar */
+.btn{min-height:42px;padding:9px 16px;font-size:15px;font-weight:600}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:13.5px}
+.btn.lg{min-height:50px;padding:12px 22px;font-size:16px}
+.tgo{font-size:16px!important;margin-top:16px!important}
+/* bugün */
+.tcard{padding:18px}
+.tname{font-size:22px!important;margin-top:4px!important}
+.tlab{font-size:13px}
+.qccard h3{font-size:17px!important}
+details.more summary{padding:12px 16px;font-size:14.5px}
+/* plan */
+.wstrip{margin:0 0 14px!important;gap:6px!important}
+.wd{padding:8px!important;border-radius:14px!important;border-top-width:3px!important}
+.wd span{font-size:12px!important}.wd b{font-size:12.5px!important}
+.day .dn{font-size:12.5px!important}
+.day h3,.day h4{font-size:17px!important}
+.kv{font-size:14px!important;padding:7px 0!important}
+/* profil */
+.blk{margin-top:22px!important}
+.blk h3{font-size:17px!important;margin-bottom:10px!important}
+.bgrid button{min-height:132px!important}
+.bgrid .bt b{font-size:16px!important}
+/* kurulum */
+#onb h2{font-size:28px!important}
+#onb .q{font-size:15px}
+.opt b{font-size:16px}.opt span{font-size:13.5px}
+/* koç */
+.chead h2{font-size:26px!important}
+.bub{font-size:15px}
+/* hızlı check-in ve rehber */
+.qch{font-size:26px!important;margin-bottom:18px!important}
+.gpname{font-size:30px!important}
+.lccard h3{font-size:17px!important}
+/* üst çubuk */
+.topbar .logo{width:30px!important;height:30px!important;font-size:11px!important;border-radius:9px}
+.topbar .brand span{font-size:13px!important;font-family:Inter!important;font-stretch:100%!important;letter-spacing:.02em}
+.side .brand{font-family:Inter!important;font-stretch:100%!important;font-size:15px}
+/* karşılama: daha ölçülü başlıklar */
+.lhero h1{font-family:Inter!important;font-stretch:100%!important;font-size:clamp(34px,4.6vw,56px)!important;font-weight:800!important;letter-spacing:-.035em!important;line-height:1.05!important}
+.lsec h2,.cta h2{font-family:Inter!important;font-stretch:100%!important;font-size:clamp(26px,3.4vw,40px)!important;font-weight:800!important;letter-spacing:-.03em!important;line-height:1.1!important}
+.statband b{font-size:clamp(26px,3vw,36px)!important}
+.bcard .t b,.steps h4{font-family:Inter!important;font-stretch:100%!important}
+#footApp{display:none!important}
+
+.bgrid .bt b{font-family:Inter!important;font-stretch:100%!important;font-weight:700!important;letter-spacing:-.01em}
+.tests .tf{display:none}
+.tests button{min-height:0!important;padding:12px 14px!important;border-radius:14px!important;background:#fff!important}
+.tests button[aria-pressed=true]{background:#F4F6FF!important;border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold)}
+.tests{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.tests b{font-size:15px}
+.day.restday{padding:12px 16px!important;background:transparent!important;border-style:dashed!important}
+.day.restday .dn{margin-bottom:2px!important}
+.day.restday h3,.day.restday h4{font-size:15px!important;color:var(--mute)!important}
+.lccard .pill{display:none}
 </style>
 </body>
 </html>

@@ -315,12 +315,9 @@ function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
 }
 
 /* ---------- Ortak: banner, footer ---------- */
-function hero({id, kick, title, text, stats=[], tag='h2', extra='', ghost, photo}){
-  ghost = ghost ?? (BRANCHES.find(b=>b.id===id)||{}).name;
-  return `<div class="hero" style="--bc:${BCOL[id]||'#e5c158'}"><div class="photo" data-photo="${photo||id}"></div>
-    <div style="position:relative;z-index:1"><div class="kick">${kick}</div><${tag} class="disp" style="margin-top:6px">${title}</${tag}>${text?`<p>${text}</p>`:''}
-      ${stats.length?`<div class="stats">${stats.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>`:''}${extra}</div>
-    <div class="art">${figureSVG(id)}</div><div class="ghost" aria-hidden="true">${esc(ghost||'')}</div></div>`;
+function hero({id, kick, title, text, stats=[], tag='h2', extra=''}){
+  return `<header class="phead" style="--bc:${BCOL[id]||'#2B50FF'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
+    ${stats.length?`<div class="pst">${stats.map(s=>`<span><b>${s[0]}</b> ${s[1]}</span>`).join('')}</div>`:''}${extra}</header>`;
 }
 function branchFooter(b){
   return `<div class="foot" style="--bc:${BCOL[b.id]}"><div class="photo" data-photo="${b.id}"></div>
@@ -348,7 +345,7 @@ function bigFooter(){
 function renderLanding(){
   $('heroArt').insertAdjacentHTML('afterbegin', `<div class="photo" data-photo="hero"></div><div class="hart" style="position:absolute;inset:40px 30px 30px">${figureSVG('basketball',{label:'Sıçrama yayı ve yükseklik ölçümü'})}</div>`);
   $('branchStrip').innerHTML = BRANCHES.map(b=>`<button class="bcard" data-pick="${b.id}" style="--bc:${BCOL[b.id]}"><div class="a"><div class="photo" data-photo="${b.id}"></div>${figureSVG(b.id)}</div><div class="t"><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('');
-  $('footSplash').innerHTML = bigFooter(); $('footApp').innerHTML = bigFooter();
+  $('footSplash').innerHTML = bigFooter(); $('footApp').innerHTML = '';
 }
 function renderSide(){
   const e=todayEntry(), r=e?readiness(e,hist):null, b=branch();
@@ -456,7 +453,7 @@ function renderToday(){
         ${wearableHTML()}</div></details>
     </div>
   </div>
-  ${branchFooter(branch())}`;
+  `;
   renderSide();
   const wl = HR.status==='connected' ? (HR.bpm?`${HR.bpm} atım/dk`:'Saat bağlı') : (Wear.info&&Wear.info.connections.length ? 'Saat bağlı' : 'Saat bağla');
   if($('hdrWear')){ $('hdrWear').textContent = wl; $('hdrWear').style.color = wl==='Saat bağla'?'':'var(--ok)'; }
@@ -705,22 +702,24 @@ function renderPlan(){
   ${hero({id:b.id, kick:`${esc(c.phase.label)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} · ${({gym:'Salon',home:'Ev',none:'Ekipmansız'})[profile.equip]}`, title:`${esc(b.name)}<br>haftalık plan`,
     text:esc(b.needs), stats:[[profile.days,'gün / hafta'],[P.week.filter(s=>s.kind==='hard').length,'zorlu seans'],[7-profile.days,'dinlenme günü']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  ${weekEditorHTML(P)}
-  ${correctiveCardHTML()}
   <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS_S[s.d]}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px">
+  <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
+  <div class="week">${P.week.map(s=>{
+    const show = s.d===dow ? todayAdapt(s, r).sess : s;
+    const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
+    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
+    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+  <details class="more" style="margin-top:18px"><summary>Programın ayrıntıları: tempolar, nabız bölgeleri, mantığı</summary><div style="margin-top:12px">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:0">
     ${goal?`<div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Hedef ve tempolar</h4>${goal}</div>`:''}
     <div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Nabız bölgeleri</h4>${zonesH}</div>
     <div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Programın mantığı</h4>
       <ul class="small" style="margin:0;padding-left:18px">${['Zorlu seanslar mümkün olduğunca yan yana konmaz; aralarına kolay gün ya da dinlenme gelir.','Haftada en az bir tam dinlenme günü.',...P.notes].map(n=>`<li style="margin-bottom:4px">${esc(n)}</li>`).join('')}</ul></div>
   </div>
-  <div class="week">${P.week.map(s=>{
-    const show = s.d===dow ? todayAdapt(s, r).sess : s;
-    const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
-    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
-  ${branchFooter(b)}`;
+  </div></details>
+  ${correctiveCardHTML()}
+  `;
 }
 function gains(b){
   return ({
@@ -903,7 +902,7 @@ const A = {
       <button class="btn gold lg" data-act="lcStart" style="width:100%">Sesli koçu başlat</button>
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
-    <h3 style="font-size:20px;font-weight:850;margin:26px 0 10px">Detaylı form testi (video ile rapor)</h3>
+    <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
