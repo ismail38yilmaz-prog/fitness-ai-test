@@ -2427,7 +2427,7 @@ function renderProfile(){
     stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
   <div class="blk" style="margin-top:0"><h3>Branş</h3>
-    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="bf">${figureSVG(x.id,{small:true})}</div><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`).join('')}</div></div>
+    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bf">${figureSVG(x.id,{small:true})}</div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
@@ -3011,6 +3011,22 @@ section[data-tab]:not(.hidden){animation:fcTab .32s cubic-bezier(.2,.7,.2,1)}
 .topbar .brand span{font-size:13px!important}
 .lhero h1{font-size:clamp(44px,5.4vw,78px);font-stretch:108%}
 .lsec h2,.cta h2{font-size:clamp(36px,4.8vw,64px)}
+
+/* profil: branş kartları fotoğraflı */
+.bgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important;gap:12px!important}
+.bgrid button{position:relative;overflow:hidden;isolation:isolate;min-height:168px!important;padding:14px!important;border:0!important;border-radius:22px!important;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;
+  background:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--bc) 35%,transparent),transparent 70%),var(--night)!important;transition:transform .15s}
+.bgrid button:active{transform:scale(.98)}
+.bgrid button .photo{z-index:-2}
+.bgrid button .photo.on{opacity:1}
+.bgrid button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,18,22,0) 25%,rgba(15,18,22,.92) 100%)}
+.bgrid button .bf{position:absolute;inset:12px 12px 56px;z-index:-1;opacity:.9}
+.bgrid button.hasphoto .bf{display:none}
+.bgrid .bt b{display:block;font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:20px;line-height:1.05;color:#fff}
+.bgrid .bt span{display:block;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.75)!important;margin-top:3px}
+.bgrid button[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)!important}
+.bgrid .bchk{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center}
+.blk h3{font-family:var(--disp);font-stretch:112%;font-size:28px}
 </style>
 </body>
 </html>

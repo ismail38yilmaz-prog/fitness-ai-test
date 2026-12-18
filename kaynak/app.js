@@ -710,7 +710,7 @@ function renderProfile(){
     stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
   <div class="blk" style="margin-top:0"><h3>Branş</h3>
-    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="bf">${figureSVG(x.id,{small:true})}</div><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`).join('')}</div></div>
+    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bf">${figureSVG(x.id,{small:true})}</div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
