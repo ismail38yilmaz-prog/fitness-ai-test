@@ -1588,7 +1588,7 @@ document.addEventListener('click', e=>{
   if(t.closest('#onb')) return obClick(t);
   if(t.id==='enterBtn') return enter();
   if(d.pick){ profile.branch=d.pick; profile.saved=true; Store.set('profile',profile); renderAllTabs(); return $('splash').classList.contains('hidden') ? go('plan') : enter('plan'); }
-  if(t.id==='homeBtn'||t.id==='homeBtn2'){ A.stopLive(); $('shell').classList.add('hidden'); $('splash').classList.remove('hidden'); return; }
+  if(t.id==='homeBtn'||t.id==='homeBtn2'){ return go('today'); }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
   if(d.nav) return go(d.nav);
   if(t.closest('#gp')){ if(!GP) return;
@@ -1767,7 +1767,7 @@ Cloud.init().then(async changed=>{
   if(Cloud.user){ await Wear.load(); autofillFromWear(); renderToday(); }
 });
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
-if(last){ enter(last); } else if(profile.onboarded){ enter('today'); }   // kurulumu bitmiş kullanıcı tanıtım sayfasını görmeden uygulamaya girer
+enter(last || 'today');   // tanıtım sayfası yok: ilk açılışta kurulum, sonra doğrudan uygulama (mobil uygulama davranışı)
 }
 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
