@@ -961,7 +961,7 @@ const BD = {
     try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:false}); }
     catch(e){ cue('Kamera açılamadı. Tarayıcıya kamera izni ver ya da fotoğraf yükleyerek devam et.'); return; }
     if(!(await A.ensureModel())){ stream.getTracks().forEach(t=>t.stop()); cue('Analiz modeli yüklenemedi.'); return; }
-    this.scanStream=stream; this.scanOn=true; this.shots={front:null, side:null}; Pose3D.reset();
+    this.scanStream=stream; this.scanOn=true; try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>this.lock=l).catch(()=>{}); }catch(e){} this.shots={front:null, side:null}; Pose3D.reset();
     const v=$('lcVid'), can=$('lcCan'), ctx=can.getContext('2d'); v.srcObject=stream; await v.play().catch(()=>{});
     cue('Telefonu bel hizasında, iki üç metre uzağa dik koy. Karşıma geç, baştan ayağa görüneyim ve kollarını yana aç.');
     let stage='front', since=0, prev=null;
@@ -1000,7 +1000,7 @@ const BD = {
     };
     tick();
   },
-  scanStop(){ this.scanOn=false; this.busy=false; if(this.scanStream){ this.scanStream.getTracks().forEach(t=>t.stop()); this.scanStream=null; }
+  scanStop(){ this.scanOn=false; this.busy=false; if(this.scanStream){ this.scanStream.getTracks().forEach(t=>t.stop()); this.scanStream=null; } try{this.lock&&this.lock.release();}catch(e){} this.lock=null;
     $('lc').classList.add('hidden'); $('lc').innerHTML=''; document.body.style.overflow=''; },
   scanDone(){
     this.scanStop(); this.calc();
@@ -1207,7 +1207,7 @@ const A = {
     try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false}); }
     catch(e){ $('anOut').innerHTML = `<div class="banner info"><b>Canlı kamera açılamadı.</b> Bu önizleme ortamı ya da tarayıcı kamera erişimine izin vermiyor. “Video çek” butonu telefonunun kamerasını açar ve aynı analizi yapar. Uygulama kendi alan adında yayınlandığında canlı mod da çalışır.</div>`; return; }
     if(!(await this.ensureModel())){ stream.getTracks().forEach(t=>t.stop()); return; }
-    this.stream=stream; this.liveOn=true; Pose3D.reset();
+    this.stream=stream; this.liveOn=true; Pose3D.reset(); try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>this.lock=l).catch(()=>{}); }catch(e){}
     const v=$('lVid'), can=$('lCan'); v.srcObject=stream; await v.play().catch(()=>{});
     const ctx=can.getContext('2d');
     const tick = async () => {
@@ -1221,7 +1221,7 @@ const A = {
     };
     tick();
   },
-  stopLive(){ this.liveOn=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid')) $('anOut').innerHTML=''; } }
+  stopLive(){ try{this.lock&&this.lock.release();}catch(e){} this.lock=null; this.liveOn=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid')) $('anOut').innerHTML=''; } }
 };
 
 function withConsent(fn){
