@@ -28,8 +28,8 @@ function weekState(){ let w=Store.get('week',null); if(!w || w.key!==weekKey()) 
 function saveWeek(w){ Store.set('week', w); }
 
 /* Günlük ücretsiz analiz hakkı (video raporu + canlı koç). Pro: sınırsız */
-const FREE_PER_DAY = 3;
-function anaLeft(){ const u=Store.get('anaUse',{}); return isPro() && Cloud.enabled ? Infinity : FREE_PER_DAY - (u.date===TODAY ? u.n : 0); }
+const FREE_PER_DAY = 0;   // 0 = sınırsız (test dönemi). Yayında 3 yap.
+function anaLeft(){ const u=Store.get('anaUse',{}); return (!FREE_PER_DAY || (isPro() && Cloud.enabled)) ? Infinity : FREE_PER_DAY - (u.date===TODAY ? u.n : 0); }
 function anaUse(){ const u=Store.get('anaUse',{}); Store.set('anaUse',{date:TODAY, n:(u.date===TODAY?u.n:0)+1}); }
 function anaGate(fn){
   if(anaLeft()>0) return fn();
