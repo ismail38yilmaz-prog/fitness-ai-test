@@ -230,7 +230,8 @@ function obRender(){
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
       <div><div style="font-weight:800;margin-bottom:8px">Cinsiyet</div><div class="obgrid">${[['e','Erkek'],['k','Kadın']].map(o=>`<button class="opt" data-obsex="${o[0]}" aria-pressed="${d.sex===o[0]}" style="justify-content:center"><b>${o[1]}</b></button>`).join('')}</div></div>
       <label><span style="font-weight:800;display:block;margin-bottom:8px">Yaş</span><input id="ob_age" type="number" inputmode="numeric" min="13" max="90" value="${esc(d.age)}"></label>
-      <label><span style="font-weight:800;display:block;margin-bottom:8px">Kilo (kg)</span><input id="ob_w" type="number" inputmode="decimal" min="30" max="200" value="${esc(d.weight)}"></label></div>`;
+      <label><span style="font-weight:800;display:block;margin-bottom:8px">Kilo (kg)</span><input id="ob_w" type="number" inputmode="decimal" min="30" max="200" value="${esc(d.weight)}"></label>
+      <label><span style="font-weight:800;display:block;margin-bottom:8px">Boy (cm)</span><input id="ob_h" type="number" inputmode="numeric" min="120" max="230" value="${esc(d.height||'')}" placeholder="İsteğe bağlı; beslenme hesabı için"></label></div>`;
   if(step==='pain') h=`<h2 class="disp">Ağrı ya da hassasiyet var mı?</h2><p class="q">İşaretlediğin bölgeyi zorlayan hareketler güvenli alternatiflerle değiştirilir. Yoksa geç.</p><div class="opts">${INJURIES.map(([k,l])=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obinj="${k}" aria-pressed="${d.injuries.includes(k)}"><div><b style="font-size:16px">${esc(l)}</b></div></button>`).join('')}</div>`;
   if(step==='flags') h=`<h2 class="disp">Kısa sağlık kontrolü</h2><p class="q">Bunlardan biri sende var mı? Varsa egzersize başlamadan önce doktora görünmeni öneririz.</p><div class="opts">${RED_FLAGS.map((t,k)=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obrf="${k}" aria-pressed="${d.redflags.includes(k)}"><div><b style="font-size:15px">${esc(t)}</b></div></button>`).join('')}</div><p class="small mute" style="margin-top:12px">Hiçbiri yoksa “Devam”a bas.</p>`;
   if(step==='target') h=`<h2 class="disp">Hedefini yaz</h2><p class="q">İstersen bir tarih de ver; yarış ya da sezon yaklaşınca program yükü kendiliğinden azaltır.</p><div class="grid" style="gap:14px">
@@ -264,7 +265,7 @@ function obRender(){
 function obCollect(){
   const d=OB.d, g=id=>$(id)?$(id).value:undefined;
   document.querySelectorAll('#onb [data-obin]').forEach(el=>d.ans[el.dataset.obin]=el.value);
-  if(g('ob_age')!==undefined){ d.age=g('ob_age'); d.weight=g('ob_w'); }
+  if(g('ob_age')!==undefined){ d.age=g('ob_age'); d.weight=g('ob_w'); if(g('ob_h')) d.height=g('ob_h'); }
   if(g('ob_goal')!==undefined){ d.goalText=g('ob_goal'); d.goalDate=g('ob_date'); }
   if($('obl_squat_w')){ d.lifts=d.lifts||{}; LIFTS.forEach(([k])=>d.lifts[k]={w:g('obl_'+k+'_w'), s:g('obl_'+k+'_s'), r:g('obl_'+k+'_r')}); }
 }
@@ -877,6 +878,149 @@ async function acAuth(kind){
 }
 
 /* ---------- FORM TESTİ ---------- */
+/* Vücut analizi ve beslenme kartı */
+const BD = {
+  shots:{front:null, side:null}, busy:false,
+  b(){ return {height:profile.height||'', steps:7000, goal:'keep', ...(profile.body||{})}; },
+  html(){
+    const b=this.b(), k=profile.sex==='k', r=b.result, sh=this.shots;
+    const inp=(id,l,v,ph,ex='')=>`<label><span class="tiny mute" style="display:block;margin-bottom:4px">${l}</span><input id="${id}" type="number" inputmode="decimal" value="${esc(v??'')}" placeholder="${ph}" ${ex}></label>`;
+    const st=v=> sh[v]&&!sh[v].err ? `<span class="ok">✓ alındı</span>` : sh[v]&&sh[v].err ? `<span class="risk">${esc(sh[v].err)}</span>` : '<span class="mute">yok</span>';
+    return `<div class="card" id="bdCard" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:20px;font-weight:800">Vücut analizi ve beslenme</h3>
+        <p class="small mute" style="margin:4px 0 0;max-width:600px">Yağ oranını mezura ölçüsü ve/veya önden + yandan fotoğraftan tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori, protein, yağ ve karbonhidrat hedefini hesaplar.</p></div><span class="pill">Yeni</span></div>
+      <div class="bdg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px">
+        ${inp('bd_h','Boy (cm)',b.height,'178')}${inp('bd_w','Kilo (kg)',profile.weight,'75')}
+        ${inp('bd_waist',k?'Bel, en dar yer (cm)':'Bel, göbek hizası (cm)',b.waist,'isteğe bağlı')}${inp('bd_neck','Boyun, gırtlak altı (cm)',b.neck,'isteğe bağlı')}
+        ${k?inp('bd_hip','Kalça, en geniş yer (cm)',b.hip,'isteğe bağlı'):''}${inp('bd_steps','Günlük ortalama adım',b.steps,'7000')}
+      </div>
+      <div style="margin-top:12px"><span class="tiny mute" style="display:block;margin-bottom:6px">Hedefin</span><div class="row" style="gap:6px">${[['cut','Yağ yakmak'],['keep','Kilomu korumak'],['gain','Kas kazanmak']].map(([v,l])=>`<button class="btn sm" data-act="bdGoal" data-v="${v}" style="${b.goal===v?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}</div></div>
+      <details style="margin-top:14px" open><summary style="font-weight:700;cursor:pointer">Kamerayla yağ oranı tahmini (isteğe bağlı)</summary>
+        <p class="small" style="margin:10px 0">Dar kıyafet (tayt, dar tişört ya da şort). Telefon dik, bel hizasında, 2–3 m uzakta; sade arka plan, baştan ayağa tüm vücut kadrajda. <b>Önden:</b> kollar yana açık (A duruşu). <b>Yandan:</b> kollar önde çapraz ya da yukarıda. Fotoğraflar cihazdan çıkmaz.</p>
+        <button class="btn gold" data-act="bdScan" style="width:100%">Kamerayla otomatik tara</button>
+        <p class="tiny mute" style="margin:6px 0 10px">Telefonu karşına koy: önden durduğunda kendiliğinden çeker, sesli komutla yan döndürür, sonucu hesaplar. Ya da fotoğraf yükle:</p>
+        <div class="row" style="gap:8px"><button class="btn sm" data-act="bdPhoto" data-v="front">Önden fotoğraf</button><button class="btn sm" data-act="bdPhoto" data-v="side">Yandan fotoğraf</button></div>
+        <p class="tiny" style="margin:8px 0 0">Önden: ${st('front')} · Yandan: ${st('side')}</p>
+        <input id="bdFile" type="file" accept="image/*" capture="environment" class="hidden">
+      </details>
+      <div id="bdStatus" class="small mute" style="margin-top:10px"></div>
+      <button class="btn gold lg" data-act="bdCalc" style="width:100%;margin-top:12px">${r?'Yeniden hesapla':'Hesapla'}</button>
+      <div id="bdOut">${r?this.resultHTML(r):''}</div>
+    </div>`;
+  },
+  resultHTML(r){
+    const c=r.comp, n=r.nut, k=profile.sex==='k';
+    const m=(t,x)=>`<div style="background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px"><div class="tiny mute">${t}</div><div style="font-size:22px;font-weight:800">${x.kcal} kcal</div>
+      <div class="small" style="margin-top:4px">Protein <b>${x.pro} g</b> · Yağ <b>${x.fat} g</b> · Karbonhidrat <b>${x.carb} g</b></div></div>`;
+    const src={mezura:'mezura ölçüsü (Navy formülü)',kamera:'fotoğraf siluetinden çevre tahmini (Navy formülü)','boy-kilo':'boy-kilo (kaba tahmin)'}[c.src]||'';
+    return `<div style="margin-top:16px;display:grid;gap:12px">
+      ${c.bf!=null?`<div class="row" style="gap:16px;align-items:baseline;flex-wrap:wrap"><div><div class="tiny mute">Tahmini yağ oranı</div><div style="font-size:34px;font-weight:850">%${c.bf.toFixed(1)} <span class="small mute" style="font-weight:500">±${c.err}</span></div></div>
+        <div class="small">Aralık: <b>${bfBand(profile.sex,c.bf)}</b><br>Yağsız kütle: <b>${c.lbm?c.lbm.toFixed(1)+' kg':'—'}</b><br><span class="tiny mute">Kaynak: ${src}</span></div></div>`:''}
+      ${r.cam?`<div class="tiny mute">Fotoğraftan tahmini çevreler: boyun ${r.cam.neck?r.cam.neck.toFixed(0):'—'} cm · bel ${r.cam.waist?r.cam.waist.toFixed(0):'—'} cm${k?` · kalça ${r.cam.hip?r.cam.hip.toFixed(0):'—'} cm`:''}</div>`:''}
+      ${[...c.note, ...(r.camWarn||[])].map(t=>`<div class="banner gold small">${esc(t)}</div>`).join('')}
+      ${n?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${m('Antrenman günü ('+n.nTrain+' gün/hafta)',n.train)}${m('Dinlenme günü',n.rest)}</div>
+      <div class="small">Günlük harcaman yaklaşık <b>${n.tdee} kcal</b>. ${n.goal==='cut'?`Bu plan haftada yaklaşık <b>${Math.abs(n.kgWeek).toFixed(2)} kg</b> yağ kaybı hedefler.`:n.goal==='gain'?`Bu plan haftada yaklaşık <b>${n.kgWeek.toFixed(2)} kg</b> artış hedefler (kas kazanımı için yavaş artış daha az yağ demektir).`:'Kilonu korumaya göre hesaplandı.'}
+        Proteini öğünlere böl: öğün başına ~${n.perMeal} g, günde 3–5 öğün. Su: günde ~${n.water} L, antrenmanda ek.</div>
+      ${n.warn.map(t=>`<div class="banner gold small">${esc(t)}</div>`).join('')}
+      <p class="tiny mute" style="margin:0">Yöntem: enerji Mifflin-St Jeor ${c.lbm?'(yağ oranı bilindiği için Katch-McArdle)':''}, adım ve planındaki antrenmanlar; protein 1,6–2,2 g/kg, yağ en az 0,8 g/kg, kalan karbonhidrat. 2 haftada bir tartıl ve tekrar ölç: kilo beklenenden farklı gidiyorsa hedefi güncelleriz. Tıbbi bir durum, hamilelik ya da yeme bozukluğu geçmişi varsa diyetisyenle çalış.</p>`:'<div class="small warn">Beslenme hesabı için boy ve kilo gerekli.</div>'}
+    </div>`;
+  },
+  read(){
+    const g=id=>$(id)&&$(id).value!==''?+$(id).value:undefined, b={...this.b()};
+    ['height','waist','neck','hip','steps'].forEach(k=>{ const v=g('bd_'+(k==='height'?'h':k)); if(v!==undefined) b[k]=v; else if(k!=='height'&&k!=='steps') delete b[k]; });
+    const w=g('bd_w'); if(w) profile.weight=w;
+    if(b.height) profile.height=b.height;
+    return b;
+  },
+  save(b){ profile.body=b; Store.set('profile',profile); },
+  async photo(view, file){
+    if(!file || this.busy) return;
+    const b=this.read(); if(!(b.height>=120)) return toast('Önce boyunu gir; fotoğraf ölçeği boydan hesaplanır.');
+    this.busy=true; const st=t=>{ if($('bdStatus')) $('bdStatus').textContent=t; };
+    try{
+      st('Analiz modeli hazırlanıyor…'); await Pose3D.init(t=>st(t));
+      const url=URL.createObjectURL(file), img=new Image(); img.src=url; await img.decode();
+      const W=img.naturalWidth, H=img.naturalHeight, sc=Math.min(1, 1280/Math.max(W,H)), w=Math.round(W*sc), h=Math.round(H*sc);
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      st('Siluet çıkarılıyor…'); const {lm,mask}=await Pose3D.segment(cv,w,h);
+      this.shots[view] = !mask ? {err:'Siluet çıkarılamadı; daha aydınlık ve sade arka planla tekrar çek.'} : silhouette(lm,mask,w,h,b.height,view);
+      anaUse(); st('');
+    }catch(e){ this.shots[view]={err:'Fotoğraf analiz edilemedi: '+(e.message||e)}; st(''); }
+    this.busy=false; this.save(b); A.render(); const c=$('bdCard'); c&&c.scrollIntoView({block:'start'});
+  },
+  /* Canlı kamera ile otomatik tarama: önden dur → kendiliğinden çeker, yan dön → kendiliğinden çeker, sonuç */
+  async scan(){
+    const b=this.read(); if(!(b.height>=120)) return toast('Önce boyunu gir; ölçek boydan hesaplanır.');
+    this.save(b); Voice.unlock();
+    const ov=$('lc'); ov.classList.remove('hidden'); document.body.style.overflow='hidden';
+    ov.innerHTML = `<div class="gptop"><button class="gpx" data-act="bdScanClose" aria-label="Kapat">✕</button><b style="flex:1">Vücut taraması</b></div>
+      <div class="lcstage"><div class="stage mirror"><video id="lcVid" muted playsinline autoplay></video><canvas id="lcCan"></canvas></div>
+        <div class="lchud"><div class="lcrep"><b id="bdStep">1/2</b><span>adım</span></div><div class="lccue" id="lcCue">Kamera açılıyor…</div></div></div>`;
+    const cue=(t,key)=>{ if($('lcCue')) $('lcCue').textContent=t; Voice.say(t,{key:key||t,prio:3,cool:key?7000:0}); };
+    let stream;
+    try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:false}); }
+    catch(e){ cue('Kamera açılamadı. Tarayıcıya kamera izni ver ya da fotoğraf yükleyerek devam et.'); return; }
+    if(!(await A.ensureModel())){ stream.getTracks().forEach(t=>t.stop()); cue('Analiz modeli yüklenemedi.'); return; }
+    this.scanStream=stream; this.scanOn=true; this.shots={front:null, side:null}; Pose3D.reset();
+    const v=$('lcVid'), can=$('lcCan'), ctx=can.getContext('2d'); v.srcObject=stream; await v.play().catch(()=>{});
+    cue('Telefonu bel hizasında, iki üç metre uzağa dik koy. Karşıma geç, baştan ayağa görüneyim ve kollarını yana aç.');
+    let stage='front', since=0, prev=null;
+    const tick = async () => {
+      if(!this.scanOn) return;
+      if(v.videoWidth && !this.busy){
+        can.width=v.videoWidth; can.height=v.videoHeight;
+        const r=await Pose3D.send(v), lm=r.poseLandmarks; drawPose(ctx, lm, can.width, can.height);
+        const now=performance.now();
+        const full = lm && [0,11,12,23,24,27,28].every(i=>(lm[i].visibility??1)>0.6) && lm[0].y>0.03 && Math.max(lm[27].y,lm[28].y)<0.97;
+        if(!full){ since=0; cue('Tüm vücudun görünmüyor. Biraz geri çekil.', 'bdfull'); }
+        else {
+          const torso=Math.abs((lm[23].y+lm[24].y)/2-(lm[11].y+lm[12].y)/2)||1, shw=Math.abs(lm[11].x-lm[12].x)/torso;
+          const moving = prev && [0,11,12,23,24,27,28].some(i=>Math.hypot(lm[i].x-prev[i].x, lm[i].y-prev[i].y)>0.012);
+          prev = lm.map(p=>({x:p.x,y:p.y}));
+          let ok=false;
+          if(stage==='front'){ const hx=[lm[23].x,lm[24].x], armsOut = Math.min(lm[15].x,lm[16].x) < Math.min(...hx)-0.04 && Math.max(lm[15].x,lm[16].x) > Math.max(...hx)+0.04;
+            ok = shw>0.45 && armsOut; if(shw>0.45 && !armsOut) cue('Kollarını gövdenden biraz ayır, yana aç.', 'bdarm'); }
+          else { ok = shw<0.25; if(!ok) cue('Yan dön, kollarını önde birleştir.', 'bdside'); }
+          if(ok && !moving){ if(!since){ since=now; cue('Sabit dur.', 'bdhold'+stage); } }
+          else if(moving) since=0;
+          if(ok && since && now-since>1300){
+            this.busy=true; since=0; prev=null;
+            const w=v.videoWidth, h=v.videoHeight, c2=document.createElement('canvas'); c2.width=w; c2.height=h; c2.getContext('2d').drawImage(v,0,0,w,h);
+            try{ const {lm:L, mask}=await Pose3D.segment(c2,w,h); this.shots[stage] = mask ? silhouette(L,mask,w,h,b.height,stage) : {err:'Siluet çıkarılamadı.'}; }
+            catch(e){ this.shots[stage]={err:'Görüntü analiz edilemedi.'}; }
+            const sh=this.shots[stage];
+            if(sh.err){ cue(sh.err+' Tekrar deniyorum.'); this.shots[stage]=null; }
+            else if(stage==='front'){ stage='side'; if($('bdStep')) $('bdStep').textContent='2/2'; cue('Tamam, önden aldım. Şimdi sağına dön, yan dur ve kollarını önde birleştir.'); }
+            else { this.busy=false; this.scanOn=false; anaUse(); return this.scanDone(); }
+            this.busy=false;
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  },
+  scanStop(){ this.scanOn=false; this.busy=false; if(this.scanStream){ this.scanStream.getTracks().forEach(t=>t.stop()); this.scanStream=null; }
+    $('lc').classList.add('hidden'); $('lc').innerHTML=''; document.body.style.overflow=''; },
+  scanDone(){
+    this.scanStop(); this.calc();
+    const r=(profile.body||{}).result, c=r&&r.comp;
+    if(c && c.bf!=null){ const n=r.nut; Voice.say(`Tarama bitti. Tahmini yağ oranın yüzde ${Math.round(c.bf)}. ${n?`Antrenman günü yaklaşık ${n.train.kcal} kalori ve ${n.train.pro} gram protein hedefle.`:''}`,{key:'bddone'+Date.now(),prio:4,cool:0}); }
+  },
+  calc(){
+    const b=this.read();
+    const cam = bodyFromPhotos(this.shots.front, this.shots.side, profile.sex);
+    if(cam && cam.waist) b.cam={neck:cam.neck, waist:cam.waist, hip:cam.hip, date:TODAY};
+    const comp = bodyComp(profile, b);
+    const trainDays = (()=>{ try{ return plan().week.filter(s=>!s.rest && !s.busy && !s.pre).length || +profile.days; }catch(e){ return +profile.days||3; } })();
+    const nut = nutrition(profile, b, comp, trainDays);
+    b.result = {date:TODAY, comp, nut, cam:b.cam||null, camWarn:cam?cam.warn:[]};
+    this.save(b);
+    if(comp.bf!=null){ const log=Store.get('bodyLog',[]).filter(x=>x.date!==TODAY); log.unshift({date:TODAY, bf:+comp.bf.toFixed(1), kg:+profile.weight, src:comp.src}); Store.set('bodyLog', log.slice(0,40)); }
+    A.render(); const c=$('bdOut'); c&&c.scrollIntoView({block:'center'});
+  }
+};
+
 const A = {
   test:'squat', view:'front', frames:null, res:null, W:0, H:0, dt:1/30, sel:-1, busy:false, stream:null, liveOn:false, url:null, isImg:false,
   render(){
@@ -913,6 +1057,7 @@ const A = {
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
+    ${BD.html()}
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',run:'running',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
@@ -1114,6 +1259,8 @@ function coachContext(){
     antrenmanlar_son10: Store.get('sessions',[]).filter(s=>s.source!=='strava').slice(0,10).map(s=>({t:s.date, ad:s.name, dk:s.minutes, rpe:s.rpe, yuk:s.load, ort_nabiz:s.avgHr||null, setler:(s.setLog||[]).slice(0,30)})),
     sesli_koç_setleri: Store.get('coachSets',[]).slice(0,5),
     form_testi: analyses.slice(0,3).map(a=>({t:a.date, test:a.test, bulgular:a.items.filter(i=>i.s==='warn'||i.s==='risk').map(i=>i.t)})),
+    vucut_beslenme: profile.body&&profile.body.result ? {tarih: profile.body.result.date, yag_orani: profile.body.result.comp.bf!=null?+profile.body.result.comp.bf.toFixed(1):null, hedef: profile.body.goal,
+      antrenman_gunu: profile.body.result.nut&&profile.body.result.nut.train, dinlenme_gunu: profile.body.result.nut&&profile.body.result.nut.rest, adim: profile.body.steps} : 'hesaplanmadı',
     plan_notlari: (P.c.notes||[]).slice(0,4)
   });
 }
@@ -1523,6 +1670,11 @@ document.addEventListener('click', e=>{
     ()=>{ ['profile','checkins','analyses','flags','consent','draft'].forEach(k=>Store.del(k)); profile={...DEFAULT_PROFILE, ans:{}}; hist=[]; analyses=[]; flags={}; renderAllTabs(); go('profile'); }, 'Sil');
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
+  if(d.act==='bdGoal'){ const b=BD.read(); b.goal=d.v; BD.save(b); return A.render(); }
+  if(d.act==='bdPhoto'){ BD.read(); BD.view=d.v; return anaGate(()=>withConsent(()=>$('bdFile').click())); }
+  if(d.act==='bdCalc') return BD.calc();
+  if(d.act==='bdScan') return anaGate(()=>withConsent(()=>BD.scan()));
+  if(d.act==='bdScanClose') return BD.scanStop();
   if(d.act==='pick'){ const inp = d.cap?$('fileCap'):$('fileGal'); return anaGate(()=>withConsent(()=>inp.click())); }
   if(d.act==='live') return anaGate(()=>withConsent(()=>{ anaUse(); A.live(); }));
   if(d.act==='stopLive'){ A.stopLive(); $('anOut').innerHTML=''; return; }
@@ -1541,6 +1693,7 @@ document.addEventListener('change', e=>{
         <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="wimpNo">Vazgeç</button><button class="btn gold" data-act="wimpOk">Kaydet</button></div>`;
       $('dlg').classList.remove('hidden'); });
     return; }
+  if(el.id==='bdFile'){ const f=el.files[0]; el.value=''; BD.photo(BD.view||'front', f); return; }
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
   if(el.closest && el.closest('#tab-profile') && (/^p[fl]_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });

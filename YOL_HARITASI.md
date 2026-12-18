@@ -114,3 +114,10 @@
 - ✅ Sıçrama testine **arkadan** görünüm: inişte diz içe kaçışı + ayağın içe basması. Sıçrama yüksekliği uçuş süresinden (cm, ±hata payı) zaten var.
 - ✅ Yeni düzeltici blok: **Ayak kontrolü** (short foot, calf raise, tek bacak denge, yan yürüyüş).
 - 🔜 Program hareketlerinin canlı analizi (row, curl, lateral raise, şınav, lunge), canlı ekranda form puanı.
+
+## Vücut analizi ve beslenme
+- ✅ Form testi sekmesinde **Vücut analizi ve beslenme** kartı. Boy, kilo, bel, boyun (kadında kalça), adım ve hedef girilir.
+- ✅ Yağ oranı: mezura varsa Navy formülü (±3,5). Yoksa **kamerayla otomatik tarama**: önden durunca kendiliğinden çeker, sesle yan döndürür, siluetten çevre tahmini yapar (±5). Boy-kilo tahmini yalnızca makullük kontrolü.
+- ✅ Beslenme: Mifflin-St Jeor / Katch-McArdle + adım + plandaki antrenman günleri. Antrenman ve dinlenme günü için ayrı kalori ve makrolar. Güvenli alt sınırlar; yağ oranı düşükse açık verilmez.
+- ✅ AI koç bağlamına vücut ve beslenme hedefleri eklendi. Boy kurulumda soruluyor.
+- 🔜 360° döndürerek tarama (şimdilik önden + yandan), 2 haftalık tartıya göre otomatik ayar.
