@@ -902,7 +902,7 @@ const A = {
       input[type=range]{padding:0;height:44px;background:none;border:0;accent-color:var(--gold)}
     </style>
     ${hero({id:'strength', ghost:'Form testi', kick:'Cihazında çalışan poz tahmini · tahmini 3D', title:'Form<br>testi', text:'Kısa bir video çek; eklemlerin kare kare izlenir, hatalı an kırmızıyla işaretlenir. Görüntü cihazından hiç çıkmaz.',
-      stats:[[4,'test'],[flags.jumpCm?r1(flags.jumpCm)+' cm':'—','son sıçrama'],[analyses.length,'kayıtlı test']]})}
+      stats:[[Object.keys(TESTS).length,'test'],[flags.jumpCm?r1(flags.jumpCm)+' cm':'—','son sıçrama'],[analyses.length,'kayıtlı test']]})}
     <div class="card lccard">
       <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:22px;font-weight:850">Canlı sesli koç</h3>
         <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div><span class="pill">Yeni</span></div>
@@ -914,7 +914,7 @@ const A = {
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
-    <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
+    <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',run:'running',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
         <div class="seg2" style="display:flex;gap:6px">${Object.entries(T.views).map(([k,l])=>`<button class="btn sm" data-view="${k}" style="${k===this.view?'background:var(--gold);color:#fff;border-color:var(--gold)':''}">${l}</button>`).join('')}</div>
@@ -995,7 +995,7 @@ const A = {
     if(items.length){ analyses.unshift({date:TODAY, test:this.test, view:this.view, validPct:res.validPct, items}); analyses=analyses.slice(0,30); Store.set('analyses',analyses); }
     if(this.test==='jump'){
       if(res.flags.jumpCm){ flags.jumpCm=res.flags.jumpCm; flags.jumpDate=TODAY; }
-      if(this.view==='front' && res.reliable && 'landingRisk' in res.flags){ flags.landingRisk=res.flags.landingRisk; flags.landingDate=TODAY; }
+      if(this.view!=='side' && res.reliable && 'landingRisk' in res.flags){ flags.landingRisk=res.flags.landingRisk; flags.landingDate=TODAY; }
       Store.set('flags',flags); renderPlan(); renderToday();
     }
     const first = res.findings.findIndex(f=>f.status==='risk'||f.status==='warn');
@@ -1028,7 +1028,7 @@ const A = {
           </div>
           <div style="text-align:right"><span class="tiny" style="color:${col[f.status]};font-weight:800">${sTxt[f.status]}</span>${f.frame>=0&&!this.isImg?`<br><button class="btn sm" style="margin-top:6px" data-frame="${i}">Kareye git</button>`:''}</div>
         </div>`).join('')}
-        ${this.test==='jump'&&this.view==='front'&&flags.landingRisk?`<div class="banner gold">Programındaki yüksek etkili sıçramalar iniş drilleriyle değiştirildi. 2–4 hafta sonra tekrar test et.</div>`:''}
+        ${this.test==='jump'&&this.view!=='side'&&flags.landingRisk?`<div class="banner gold">Programındaki yüksek etkili sıçramalar iniş drilleriyle değiştirildi. 2–4 hafta sonra tekrar test et.</div>`:''}
       </div></div>`;
     this.player();
   },

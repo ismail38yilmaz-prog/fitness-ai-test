@@ -108,3 +108,9 @@
 - ✅ Ücretsiz analiz: günde 3 (video raporu + canlı koç), Pro sınırsız. Sunucu: FREE_ANALYSES_PER_DAY.
 - ✅ Canlı sesli koçta "Otomatik": hareket (squat/deadlift) ve çekim açısı (önden/yandan) ilk tekrarda kendiliğinden tanınıyor.
 - 🔜 Koşucu ayak basışı (pronasyon) analizi için arkadan çekim testi; lunge/şınav için sesli koç.
+
+## Koşu ve iniş analizi (arkadan çekim)
+- ✅ Yeni test: **Koşu adımı (arkadan)**: koşu bandında arkadan çekim. Ayağın içe basması (topuk–baldır açısı, yaklaşık 2D), basışta diz içe kaçışı, pelvis düşüşü, çapraz basış, kadans (adım/dk).
+- ✅ Sıçrama testine **arkadan** görünüm: inişte diz içe kaçışı + ayağın içe basması. Sıçrama yüksekliği uçuş süresinden (cm, ±hata payı) zaten var.
+- ✅ Yeni düzeltici blok: **Ayak kontrolü** (short foot, calf raise, tek bacak denge, yan yürüyüş).
+- 🔜 Program hareketlerinin canlı analizi (row, curl, lateral raise, şınav, lunge), canlı ekranda form puanı.

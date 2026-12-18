@@ -92,9 +92,12 @@ const TESTS = {
   squat:{name:'Squat', views:{front:'Önden', side:'Yandan'}, kind:'video',
     how:{front:'Telefonu kalça yüksekliğine, 2–3 m uzağa koy. Tüm vücut kadrajda olsun. 3–5 tekrar, normal tempoda.',
          side:'Telefonu yan tarafa, kalça yüksekliğine koy. Tüm vücut kadrajda. 3–5 tekrar.'}},
-  jump:{name:'Sıçrama ve iniş (CMJ)', views:{front:'Önden', side:'Yandan'}, kind:'video',
+  jump:{name:'Sıçrama ve iniş (CMJ)', views:{front:'Önden', side:'Yandan', back:'Arkadan'}, kind:'video',
     how:{front:'Telefon sabit (tripod ya da duvara dayalı), tüm vücut ve yer görünsün. Eller belde, 1 maksimal sıçrama, iki ayakla iniş.',
-         side:'Telefon yanda, sabit. Eller belde, 1 maksimal sıçrama, iki ayakla iniş. 60 fps çekebiliyorsan seç.'}},
+         side:'Telefon yanda, sabit. Eller belde, 1 maksimal sıçrama, iki ayakla iniş. 60 fps çekebiliyorsan seç.',
+         back:'Telefon arkanda, diz yüksekliğinde, sabit. Topuklar net görünsün. Eller belde, 1 maksimal sıçrama, iki ayakla iniş: inişte ayakların içe basıp basmadığına bakılır.'}},
+  run:{name:'Koşu adımı (arkadan)', views:{back:'Arkadan'}, kind:'video',
+    how:{back:'Koşu bandında normal tempoda yaklaşık 10 sn koş. Telefonu arkana, 2–3 m uzağa, diz yüksekliğine sabitle. Kalçadan ayağa tüm bacak ve topuklar net görünsün (şort ve koyu/açık kontrast çorap en iyisi). 60 fps çekebiliyorsan seç.'}},
   sls:{name:'Tek bacak squat', views:{front:'Önden'}, kind:'video',
     how:{front:'Telefon önde, kalça yüksekliğinde. Tek bacak üzerinde 3–5 yavaş yarım squat. Diğer ayak önde, yerden kesik.'}},
   posture:{name:'Duruş (fotoğraf)', views:{front:'Önden', side:'Yandan'}, kind:'image',
@@ -105,7 +108,8 @@ const TESTS = {
 const REC = {
   valgus:['latwalk','snap','split'], stiff:['snap','stick','squat'], trunk:['ankle','squat'], heel:['ankle','calf'],
   depth:['hip9090','ankle','squat'], pelvic:['sideplank','latwalk','slrdl'], shift:['split','latwalk'],
-  head:['chintuck','tspine','row'], tilt:['row','sideplank','tspine']
+  head:['chintuck','tspine','row'], tilt:['row','sideplank','tspine'],
+  pron:['shortfoot','calf','slbal'], cross:['latwalk','slbal']
 };
 
 function finding(o){ return {status:'ok', rec:[], seg:[], frame:-1, ...o}; }
@@ -114,7 +118,7 @@ function statusBy(v, warn, risk){ return v>risk?'risk': v>warn?'warn':'ok'; }
 function analyzeFrames(test, view, frames, W, H, dt, opts={}){
   const {P,Wl,ok} = makeCtx(frames,W,H);
   const lower = [23,24,25,26,27,28];
-  const need = test==='posture' ? (view==='front'?[11,12,23,24,7,8]:[]) : lower;
+  const need = test==='posture' ? (view==='front'?[11,12,23,24,7,8]:[]) : (test==='run' || view==='back') ? [...lower,29,30] : lower;
   const valid = frames.map((f,i)=>ok(f,need)?i:-1).filter(i=>i>=0);
   const res = {test, view, frames:frames.length, validN:valid.length, validPct: frames.length? Math.round(100*valid.length/frames.length):0, findings:[], metrics:{}, flags:{}};
   if(test==='posture' && view==='side'){ /* tarafa göre ayrı kontrol */ }
@@ -132,6 +136,7 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
   if(test==='squat' && view==='front') squatFront();
   if(test==='squat' && view==='side') squatSide();
   if(test==='jump') jump();
+  if(test==='run') run();
   if(test==='sls') sls();
   if(test==='posture') posture();
   return res;
@@ -143,6 +148,65 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
   function reps(series, hiT, loT){ let n=0, down=false; series.forEach(v=>{ if(v==null) return; if(!down && v>hiT){down=true;} else if(down && v<loT){down=false;n++;} }); return n; }
   function valgusSeries(side){ const s=LMK[side]; return medFilt(frames.map((f,i)=>valid.includes(i)? valgusAt(P(f,s.hip),P(f,s.knee),P(f,s.ank),{x:(P(f,23).x+P(f,24).x)/2,y:(P(f,23).y+P(f,24).y)/2}) : null)); }
   function flexSeries(side){ const s=LMK[side]; return medFilt(frames.map((f,i)=>{ if(!valid.includes(i)) return null; const a = f.wl? ang(Wl(f,s.hip),Wl(f,s.knee),Wl(f,s.ank)) : ang(P(f,s.hip),P(f,s.knee),P(f,s.ank)); return a==null?null:180-a; })); }
+  /* Arka ayak (topuk) açısı, arkadan çekim: baldır çizgisi (diz→ayak bileği) ile topuk çizgisi (ayak bileği→topuk) arasındaki açı.
+     + = topuk dışa kaçıyor (ayak içe basıyor, pronasyon/eversiyon), − = dışa basma. 2D yaklaşık gösterge. */
+  function rearfootAt(f, side){
+    const s=LMK[side], k=P(f,s.knee), a=P(f,s.ank), h=P(f,s.heel);
+    const mid=(P(f,23).x+P(f,24).x)/2, lat=Math.sign(a.x-mid)||1;
+    const sh=Math.atan2(a.x-k.x, a.y-k.y), hl=Math.atan2(h.x-a.x, Math.max(1,h.y-a.y));
+    return deg(hl-sh)*lat;
+  }
+  function rearfootSeries(side){ return medFilt(frames.map((f,i)=>valid.includes(i)? rearfootAt(f,side) : null)); }
+  function med(a){ const b=a.filter(v=>v!=null).sort((x,y)=>x-y); return b.length? b[Math.floor(b.length/2)] : null; }
+  function pronFinding(side, idx, phase){
+    const s=LMK[side], ser=rearfootSeries(side), vals=idx.map(i=>ser[i]).filter(v=>v!=null);
+    if(vals.length<2) return null;
+    const pk=pct(vals,0.8), at=idx.reduce((b,i)=>ser[i]!=null && (b<0 || Math.abs(ser[i]-pk)<Math.abs(ser[b]-pk))?i:b,-1);
+    res.metrics['pron'+side]=pk;
+    const f=finding({key:'pron'+side, title:`Ayağın içe basması (${sideTR(side)} ayak, ${phase})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,12,18), frame:at, seg:[[s.knee,s.ank],[s.ank,s.heel]], rec:REC.pron,
+      text: pk>18?'Topuk belirgin şekilde dışa kaçıyor, yani ayak içe çöküyor (aşırı pronasyon eğilimi). Ayak kemeri ve baldır kuvveti, tek bacak dengesi üzerinde çalış; ağrı varsa ayakkabı ve ayak değerlendirmesi için uzmana danış.':
+            pk>12?'Ayak içe basma eğiliminde (hafif-orta pronasyon). Kısa ayak egzersizi ve tek bacak dengesiyle ayak kontrolünü geliştir.':
+            pk<-6?'Ayak dışa basıyor (supinasyon eğilimi). Darbe emilimi azalabilir; baldır ve ayak bileği mobilitesine dikkat.':'Topuk ve baldır hizası normal aralıkta.'});
+    res.findings.push(f); return pk;
+  }
+
+  function run(){
+    const T = frames.length>1 ? frames[frames.length-1].t-frames[0].t : 0;
+    const ankY = side=>frames.map((f,i)=>valid.includes(i)? P(f,LMK[side].ank).y : null);
+    const yL=ankY('L'), yR=ankY('R');
+    const stance = side=>{ const y=side==='L'?yL:yR, o=side==='L'?yR:yL, ys=valid.map(i=>y[i]); const top=pct(ys,0.05), bot=pct(ys,0.95), r=bot-top;
+      return {r, idx: valid.filter(i=>y[i]>=top+0.9*r && (o[i]==null || y[i]>o[i]))}; };
+    const sL=stance('L'), sR=stance('R');
+    if(Math.max(sL.r,sR.r) < 0.06*legLen || sL.idx.length<2 || sR.idx.length<2){
+      res.findings.push(finding({key:'move',title:'Koşu adımı algılanamadı',status:'info',text:'Ayakların yerden kalkıp bastığı net görülmedi. Telefon sabit olsun, topuklar kadrajda kalsın, en az 10 sn koş.'})); return;
+    }
+    // kadans: her ayağın yere basış sayısı
+    const steps = side=>{ const y=side==='L'?yL:yR, ys=valid.map(i=>y[i]), top=pct(ys,0.05), bot=pct(ys,0.95); return reps(y.map(v=>v==null?null:(v-top)/(bot-top||1)),0.8,0.4); };
+    const nSteps = steps('L')+steps('R');
+    if(T>=4 && nSteps>=6){ const cad=Math.round(nSteps*60/T); res.metrics.cadence=cad;
+      res.findings.push(finding({key:'cad', title:'Adım sıklığı (kadans)', value:cad, unit:'adım/dk', status: cad<155?'warn':'info',
+        text: cad<155?'Kadans düşük. Hızını değiştirmeden adım sayısını %5–10 artırmak, adım başına darbeyi ve diz yükünü azaltıyor.':'Kadans normal aralıkta. Hıza göre değişir; kolay koşuda 160–175, tempoda daha yüksek olabilir.'})); }
+    const worst = ['L','R'].map(side=>pronFinding(side, side==='L'?sL.idx:sR.idx, 'basış')).filter(v=>v!=null);
+    // basış sırasında diz içe kaçışı
+    ['L','R'].forEach(side=>{ const st=side==='L'?sL:sR, v=valgusSeries(side), i=argmax(v,st.idx), pk=v[i], s=LMK[side];
+      if(pk==null) return;
+      res.findings.push(finding({key:'valgus'+side, title:`Basışta diz içe kaçışı (${sideTR(side)})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,8,12), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
+        text: pk>8?'Ayak yerdeyken diz içe kaçıyor. Koşucularda diz önü ağrısı ve IT band sorunlarıyla ilişkili; kalça kuvveti ve tek bacak kontrolü çalış.':'Basışta diz hizası iyi.'})); });
+    // pelvis düşüşü: destek bacağının karşı kalçası
+    let pd=-99, pj=-1;
+    ['L','R'].forEach(side=>{ const st=side==='L'?sL:sR, s=LMK[side], o=LMK[side==='L'?'R':'L'];
+      st.idx.forEach(i=>{ const f=frames[i], a=P(f,s.hip), b=P(f,o.hip), d=deg(Math.atan2(b.y-a.y, Math.abs(b.x-a.x))); if(d>pd){pd=d;pj=i;} }); });
+    if(pj>=0) res.findings.push(finding({key:'pelvic', title:'Basışta pelvis düşüşü', value:Math.max(0,pd), unit:'°', status:statusBy(pd,6,9), frame:pj, seg:[[23,24]], rec:REC.pelvic,
+      text: pd>6?'Ayak yere bastığında karşı kalça aşağı düşüyor: kalça orta kası (gluteus medius) zayıflığı belirtisi. Diz ve kalça sorunlarıyla ilişkili bir koşu örüntüsü.':'Pelvis basışta dengeli.'}));
+    // çapraz basış: ayak orta çizgiye ya da karşı tarafa basıyor mu
+    const cr = ['L','R'].map(side=>{ const st=side==='L'?sL:sR; return med(st.idx.map(i=>{ const f=frames[i], mid=(P(f,23).x+P(f,24).x)/2, hw=Math.abs(P(f,23).x-P(f,24).x)||1, a=P(f,LMK[side].ank); const lat=side==='L'? Math.sign(P(f,23).x-mid):Math.sign(P(f,24).x-mid); return 100*(a.x-mid)*lat/hw; })); });
+    const crMin = Math.min(...cr.filter(v=>v!=null));
+    if(isFinite(crMin)) res.findings.push(finding({key:'cross', title:'Adım genişliği (çapraz basış)', value:Math.round(crMin), unit:'% kalça genişliği', status: crMin<5?'warn':'ok', rec:REC.cross,
+      text: crMin<5?'Ayak orta çizgiye ya da karşı tarafa basıyor (çapraz basış). Kaval kemiği ve IT band yükünü artırabilir; adımı biraz açıp kalça kontrolünü çalış.':'Ayaklar kendi hattına basıyor.'}));
+    res.findings.push(finding({key:'note', title:'Ölçüm hakkında', status:'info', text:'Ayak açısı 2D görüntüden yaklaşık hesaplanır; laboratuvar ölçümünün yerini tutmaz, eğilimi gösterir. Aynı kamera konumuyla tekrar ederek gelişimi izle. Ön kamera aynaladıysa sol/sağ ters olabilir.'}));
+    res.flags.pronation = worst.some(v=>v>12);
+  }
+
   function bestSide(){ const sc=side=>valid.reduce((t,i)=>{const s=LMK[side],f=frames[i]; return t+[s.sh,s.hip,s.knee,s.ank].reduce((u,k)=>u+(f.lm[k].visibility??0),0);},0); return sc('L')>=sc('R')?'L':'R'; }
 
   function squatFront(){
@@ -205,7 +269,14 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
     if(plaus) res.flags.jumpCm = Math.round(hcm*10)/10;
     const ic = best.e+1, win = valid.filter(i=>i>=ic && frames[i].t<=frames[ic].t+0.4);
     if(!win.length) return;
-    if(view==='front'){
+    if(view==='back'){
+      let worst=0;
+      ['L','R'].forEach(side=>{ const v=valgusSeries(side), i=argmax(v,win), pk=v[i], s=LMK[side]; worst=Math.max(worst,pk||0);
+        res.findings.push(finding({key:'lv'+side, title:`İnişte diz içe kaçışı (${sideTR(side)})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,8,12), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
+          text: pk>12?'İnişte diz belirgin içe kaçıyor; ön çapraz bağ ve diz önü sorunlarıyla ilişkili bir örüntü.': pk>8?'İnişte hafif içe kaçış.':'İnişte diz hizası iyi.'})); });
+      const pr=['L','R'].map(side=>pronFinding(side, win, 'iniş')).filter(v=>v!=null);
+      res.flags.landingRisk = worst>12; res.flags.pronation = pr.some(v=>v>12);
+    } else if(view==='front'){
       let worst=0;
       ['L','R'].forEach(side=>{
         const v=valgusSeries(side), i=argmax(v,win), pk=v[i]; const s=LMK[side]; worst=Math.max(worst,pk||0);
