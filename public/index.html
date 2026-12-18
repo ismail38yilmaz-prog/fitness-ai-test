@@ -1266,7 +1266,7 @@ const HR = {
     if(!this.supported()) throw new Error('Bu tarayıcı Bluetooth desteklemiyor. Android ya da bilgisayarda Chrome kullan.');
     this.status='connecting'; this.emit();
     try{
-      this.device = await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+      this.device = await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}, ...['Forerunner','Garmin','fenix','Fenix','epix','Venu','vivoactive','Instinct','Enduro','Polar','Wahoo','TICKR','COROS','Suunto','HRM'].map(n=>({namePrefix:n}))], optionalServices:['heart_rate']});
       this.name = this.device.name || 'Nabız sensörü';
       try{ localStorage.setItem('fc.bleName', this.name); }catch(e){}
       this.device.addEventListener('gattserverdisconnected', ()=>this.onDisconnect());
