@@ -1,0 +1,38 @@
+# FormCoach yol haritası
+
+İsteklerin geliş sırasıyla. ✅ tamam · 🔜 sırada · ⏳ seni bekliyor · ⏸ dış engel
+
+| # | İstek | Durum | Not |
+|---|---|---|---|
+| 1 | Uygulamayı yazılım + antrenörlük gözüyle kontrol et, eksikleri söyle | ✅ | |
+| 2 | Gerekli kodlamaları yap, önizleme / sabit link ver | ✅ | |
+| 3 | Profesyonel görünüm, büyük banner ve footer'lar | ✅ | |
+| 4 | Çubuk adam yerine gerçek branş görselleri | ✅ | Tenis ve bisiklet fotoğrafı ⏳ |
+| 5 | 3D form analizini gerçek videoyla test et | ⏳ | Sen squat / sıçrama videosu çekince |
+| 6 | Cloudflare Workers'a taşı: hesap, senkron, telefona kurulum | ✅ | |
+| 7 | GitHub deposu + otomatik yayın | ✅ | |
+| 8 | D1 veritabanı | ✅ | |
+| 9 | Free: sınırsız 3D analiz | ✅ | |
+| 10 | Pro: analize göre eksikleri kapatan program + online koçluk | 🔜 | Koç paneli Strava verisi göstermeyecek (Strava kuralı) |
+| 11 | Akıllı saat: Strava ve Polar bağlantısı | ✅ kod / ⏳ anahtar | Strava/Polar uygulaması + Cloudflare secret'ları. Garmin API ⏸ (başvurular kapalı) |
+| 12 | Saati Bluetooth ile bağla, canlı nabız, seans kaydı | ✅ | Garmin + Bluefy ile test ⏳ |
+| 13 | Girişte saat bağlama ekranı | ✅ | |
+| 14 | Adım adım kurulum soruları + tanıtım | ✅ | |
+| 15 | Koşu: hedef mesafeyle uyumlu sorular | ✅ | |
+| 16 | Tüm branşları tek tek kontrol et, mantıksız hesapları düzelt | ✅ | Ayrıntı aşağıda |
+| 17 | Her harekete kilo ve zorluk (koç gibi) | ✅ | Sonraki adım: set sonrası geri bildirimle otomatik kilo ayarı 🔜 |
+| 18 | Sadece sporla ilgilenen AI koç paneli | 🔜 | Bir AI API anahtarı gerekecek; saat/Strava verisi AI'a verilmez |
+| 19 | Önerilen hareketlerin videoyla gösterilmesi (Nike Training gibi) | 🔜 | Video içerik kaynağı gerekli |
+| 20 | Eldeki malzemelerle günlük beslenme planı | 🔜 | |
+| 21 | Rızayla ilerleme kaydı / hata videosu saklama | 🔜 | |
+| 22 | Mağaza uygulaması (Apple Health, Health Connect, iPhone'da Bluetooth) | 🔜 | |
+| 23 | Aydınlatma metni / gizlilik politikası uzman kontrolü | ⏳ | Taslak hazır: /gizlilik.html |
+
+## 18 Aralık 2026 branş kontrolünde düzeltilenler
+- Koşu: düşük hacimde koşular eşit dağılıyor; uzun koşu oranı mesafeye göre (5K %25 → maraton %33); haftada ayrı kuvvet günü yoksa kuvvet kolay koşunun sonuna ekleniyor; başlangıçta 3 günün 3'ü de koşu.
+- Basketbol/voleybol: sıçrama seanslarında yazan "toplam yer teması" artık gerçekten hareketlerin toplamı ve bütçeyi aşmıyor; depth jump orta seviyeden itibaren; aynı hareket iki kez yazılmıyor; başlangıçta "kontrast" açıklaması düzeltildi.
+- Voleybol libero: smaç ve blok sıçraması yerine savunma, ilk adım ve plonjon çalışması.
+- Futbol: maç yoksa "maçtan 3 gün önce" yazısı yerine doğru açıklama.
+- Tenis: 4 günlük programda kondisyon seansı eksikti, eklendi; omuz/dirsek koruma güç seansına da eklendi; servis-vole stiline özel drill.
+- Fitness: gövde ve yardımcı hareketler artık ana kaldırışlarla aynı set/tekrarı almıyor (ör. dead bug 3×5 yerine 3×8/yön); alt/üst gövde günleri sırayla.
+- Genel: "başlangıç seviyesi" notu yalnızca gerçekten hareket değiştiğinde görünüyor.

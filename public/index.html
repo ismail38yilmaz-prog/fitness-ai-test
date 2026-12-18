@@ -485,7 +485,7 @@ const EX = {
   pogo:    {n:{all:'Pogo sıçrama (ayak bileği)'},s:['achilles'],alt:'calfIso',c:'Kısa yer teması, dizler az bükülü.'},
   cmj:     {n:{all:'Squat jump / CMJ'},s:['knee'],alt:'snap',c:'Maksimum niyet, yumuşak iniş.'},
   box:     {n:{gym:'Box jump',home:'Box jump (sağlam basamak)',none:'Yüksek basamağa sıçrama'},s:['knee'],alt:'snap',hi:1,c:'Kutuya iniş, aşağı yürüyerek in.'},
-  depth:   {n:{all:'Depth drop → sıçrama (30–40 cm)'},s:['knee','achilles'],alt:'snap',hi:1,lvl:2,c:'Yer teması kısa; dizler içe kaçarsa dur.'},
+  depth:   {n:{all:'Depth drop → sıçrama (30–40 cm)'},s:['knee','achilles'],alt:'snap',hi:1,lvl:1,c:'Yer teması kısa; dizler içe kaçarsa dur.'},
   hurdle:  {n:{all:'Ardışık engel sıçraması (alçak)'},s:['knee','achilles'],alt:'snap',hi:1,c:'Kısa temas, dik gövde.'},
   skater:  {n:{all:'Yan skater sıçraması (iniş tutmalı)'},s:['knee','ankle'],alt:'latwalk',c:'Tek bacağa iniş, diz kontrolü.'},
   ssjump:  {n:{all:'Split squat jump'},s:['knee'],alt:'split',hi:1,c:'Ön diz içe kaçmasın.'},
@@ -541,20 +541,26 @@ const BRANCHES = [
   ],
   endurance:true,
   priority:{
-    beg:['R_EASY','R_LONG','STR_RUN','R_FART','R_EASY','R_EASY'],
-    int:['R_LONG','R_THR','R_EASY','STR_RUN','R_INT','R_EASY'],
-    adv:['R_LONG','R_THR','R_INT','R_EASY','STR_RUN','R_EASYH']
+    beg:['R_EASY','R_LONG','R_EASY','R_FART','STR_RUN','R_EASY'],
+    int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
+    adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
   prepare(c,insts){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
     const runs = insts.filter(i=>i.sid.startsWith('R_'));
     let fixed = 0;
-    runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*0.28;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
+    const longPct = ({'5':0.25,'10':0.27,'21.1':0.30,'42.2':0.33})[c.p.ans.dist||'5'] || 0.28;
+    // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
+    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);
-    const longKm = (runs.find(i=>i.sid==='R_LONG')||{}).km || km*0.28;
-    const each = Math.min(rest/Math.max(1,easies.length), longKm*0.75);
+    const lr = runs.find(i=>i.sid==='R_LONG');
+    // Düşük hacimde koşular eşit dağılır (uzun koşu en az ortalama koşu kadar)
+    if(lr){ const avg = km/Math.max(1,runs.length); if(lr.km < avg){ fixed += avg-lr.km; lr.km = avg; } }
+    const longKm = (lr||{}).km || km*0.28;
+    const each = Math.min(Math.max(0,km-fixed)/Math.max(1,easies.length), longKm*(km<30?1:0.75));
     easies.forEach(i=>i.km = each);
     if(!easies.length && runs.length){ c.notes.push(`Mevcut gün sayısıyla haftalık ≈ ${Math.round(fixed*c.volMul)} km koşabilirsin; ${km} km için bir koşu günü daha ekle.`); }
     else if(rest - each*easies.length > 3) c.notes.push(`Kolay koşular uzun koşudan uzun olmasın diye sınırlandı: haftalık ≈ ${Math.round((fixed+each*easies.length)*c.volMul)} km. ${km} km için bir koşu günü daha ekle.`);
@@ -567,7 +573,8 @@ const BRANCHES = [
       `${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
       c.paces?`Tempo: ${c.paces.E} /km`:'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
-      'Sonrası 5 dk ayak bileği ve kalça mobilitesi.']})},
+      i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
+      ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4 (sprintler 9)',lines:[
       `${i.km} km kolay koşu.`,
       'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
@@ -649,7 +656,7 @@ const BRANCHES = [
   adjust(c,list){ if(c.p.ans.pos==='gk') return list.map(s=>s==='F_HIIT'?'GK_POW':s); return list; },
   sessions:{
     MATCH:{name:'Maç',kind:'hard',cat:'match',build:()=>({rpe:'8–9',lines:['20 dk dinamik ısınma (FIFA 11+ tarzı).','Maç sonrası: sıvı + karbonhidrat ve protein içeren öğün.']})},
-    F_STR:{name:'Kuvvet + hamstring/adduktor koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:['Maçtan en az 3 gün önce yapılır.'],
+    F_STR:{name:'Kuvvet + hamstring/adduktor koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:[c.p.ans.md==='0'?'Haftanın en ağır seansı; ertesi gün yüksek şiddetli çalışma yapma.':'Maçtan en az 3 gün önce yapılır.'],
       ex:[R('squat',by(c,[2,3,4]),by(c,['8','5','4–5']),'2 dk','RIR 2'),R('nordic',by(c,[2,3,3]),by(c,['4','5','6–8']),'2 dk','Yeni başlıyorsan ilk 2 hafta 2 × 4; ertesi gün kas ağrısı normaldir'),
         R('copen',by(c,[2,3,3]),'20–30 sn/yön','60 sn'),R('split',3,'6/bacak','90 sn'),R('pallof',3,'10/yön','45 sn')]})},
     F_STR2:{name:'Kuvvet (üst gövde + tek bacak)',kind:'mod',cat:'strength',build:(c)=>({rpe:'6',lines:['Maça 2 günden fazla varsa.'],
@@ -676,9 +683,9 @@ const BRANCHES = [
   ],
   priority:{all:['B_CONTRAST','B_PLYO','B_COD','B_PREHAB','B_COND','B_UPPER']},
   sessions:{
-    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:['Ağır hareketin hemen ardından patlayıcı hareket (A1 → A2), 2–3 dk dinlenme.'],
-      ex:[R('trapdl',by(c,[2,3,4]),by(c,['6','4–5','3–4']),'—','RIR 2'),R('box',by(c,[3,3,4]),'3','2–3 dk','A1’den 30–60 sn sonra'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
-    B_PLYO:{name:'Reaktif pliometri + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:[`Toplam yer teması: ${c.contacts} (takım antrenmanı hesaba katıldı).`,'İnişlerde dizler ayak ucu yönünde; içe kaçıyorsa seti bitir.'],
+    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.level==='beg'?'Başlangıç: önce kuvvet temeli ve iniş mekaniği. Kontrast (ağır hareket → sıçrama) orta seviyeden sonra.':'Ağır hareketin ardından 30–60 sn içinde patlayıcı hareket (A1 → A2); çiftler arası 2–3 dk dinlenme.'],
+      ex:[R('trapdl',by(c,[2,3,4]),by(c,['6','4–5','3–4']),'—','RIR 2'),R('box',by(c,[3,3,4]),'3','2–3 dk'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
+    B_PLYO:{name:'Reaktif pliometri + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['İnişlerde dizler ayak ucu yönünde; içe kaçıyorsa seti bitir.'],
       ex:[...COMMON.landing(c),R('pogo',3,'15 temas','60 sn'),R('depth',by(c,[0,3,4]),'4','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     B_COD:{name:'İlk adım ve savunma kayması',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['6 × 5 m patlayıcı ilk adım (iki yöne).','6 × 15 sn savunma kayma drili, 45 sn ara.','4 × kapanış (closeout) + geri pedal.']})},
     B_PREHAB:{name:'Tendon ve ayak bileği bakımı',kind:'easy',cat:'prehab',build:()=>({rpe:'4',lines:['Patellar tendon için izometrik çalışma ağrıyı yatıştırabilir; soğuk/esneme tek başına yeterli değil.'],
@@ -696,14 +703,15 @@ const BRANCHES = [
     {k:'jt',l:'Sıçrama hedefi (cm)',t:'num',min:10,max:100,d:''}
   ],
   priority:{all:['V_STR','V_SHOULDER','V_PLYO','V_AGIL','V_COND','V_UPPER']},
-  adjust(c,list){ if(c.p.ans.pos==='l') return list.map(s=>s==='V_PLYO'?'V_DEF':s); return list; },
+  adjust(c,list){ if(c.p.ans.pos==='l') return ['V_STR','V_SHOULDER','V_DEF','V_COND','V_UPPER','V_DEF2']; return list; },
   sessions:{
-    V_STR:{name:'Kuvvet + yaklaşma sıçraması',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:['Ağır hareket → sıçrama eşleşmesi.'],
-      ex:[R('squat',by(c,[2,3,4]),by(c,['6','5','4']),'—','RIR 2'),R('box',3,'3','2–3 dk','Yaklaşma adımıyla'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
-    V_PLYO:{name:'Reaktif sıçrama + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:[`Toplam yer teması: ${c.contacts}. Takım antrenmanında zaten çok sıçrıyorsan ek pliometri az tutulur.`],
+    V_STR:{name:'Kuvvet + yaklaşma sıçraması',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.ans.pos==='l'?'Libero: alt gövde kuvveti ve alçak savunma pozisyonu için.':'Ağır hareket → sıçrama eşleşmesi.'],
+      ex:[R('squat',by(c,[2,3,4]),by(c,['6','5','4']),'—','RIR 2'),c.p.ans.pos==='l'?R('skater',3,'5/yön','90 sn'):R('box',3,'3','2–3 dk','Yaklaşma adımıyla'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
+    V_PLYO:{name:'Reaktif sıçrama + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['Takım antrenmanında zaten çok sıçradığın için ek pliometri hacmi buna göre ayarlandı.'],
       ex:[...COMMON.landing(c),R('hurdle',by(c,[0,3,4]),'5','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     V_DEF:{name:'Libero: yanal çeviklik ve reaksiyon',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['Libero smaç sıçraması yapmaz; savunma pozisyonu ve reaksiyon öncelikli.','6 × 10 sn yanal kayma + manşet pozisyonu.','Reaksiyon drili: 6 × 3 tekrar, uyarana dönüş.'],ex:[R('skater',3,'5/yön','90 sn'),R('latwalk',2,'12/yön','30 sn')]})},
-    V_SHOULDER:{name:'Smaç omzu koruma',kind:'easy',cat:'prehab',build:(c)=>({rpe:'4–5',lines:['Smaçta frenleme kasları (dış rotatorlar) eksantrik yüklenir.'],ex:[...COMMON.prehabShoulder(c),R('tspine',2,'8/yön','—'),R('spanish',4,'45 sn','60 sn','Patellar tendon bakımı')]})},
+    V_SHOULDER:{name:'Omuz ve diz koruma',kind:'easy',cat:'prehab',build:(c)=>({rpe:'4–5',lines:[c.p.ans.pos==='l'?'Manşet ve plonjonlarda omuz kontrolü için.':'Smaçta frenleme kasları (dış rotatorlar) eksantrik yüklenir.'],ex:[...COMMON.prehabShoulder(c),R('tspine',2,'8/yön','—'),R('spanish',4,'45 sn','60 sn','Patellar tendon bakımı')]})},
+    V_DEF2:{name:'Libero: ilk adım ve düşme-kalkma',kind:'mod',cat:'speed',build:()=>({rpe:'6',lines:['6 × 5 m ileri/yan çıkış + alçak pozisyonda durma.','Plonjon tekniği (kontrollü) 6–8 tekrar, iki yöne.']})},
     V_AGIL:{name:'Blok adımları ve file önü çabukluk',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['6 × blok adımı (sürgü ve çapraz adım) + blok sıçraması, 45 sn ara.','Reaksiyon: pasör yönüne göre başlama, 6 × 3.']})},
     V_COND:{name:'Ralli kondisyonu',kind:'hard',cat:'interval',build:()=>({rpe:'8',lines:['Oyuna benzer: 8 × (8 sn yüksek tempo / 15 sn dinlen) × 3 set.','Yorgunken teknik: smaç/manşet tekrarları.']})},
     V_UPPER:{name:'Üst gövde ve gövde kuvveti',kind:'mod',cat:'strength',build:()=>({rpe:'6',lines:[],ex:[R('pullup',3,'8','90 sn'),R('landmine',3,'8/kol','60 sn'),R('pallof',3,'10/yön','45 sn')]})}
@@ -716,12 +724,13 @@ const BRANCHES = [
     {k:'surf',l:'Ana zemin',o:[['hard','Sert kort'],['clay','Toprak'],['grass','Çim']]},
     {k:'style',l:'Oyun stili',o:[['base','Baseline'],['sv','Servis-vole'],['all','All-court']]}
   ],
-  priority:{all:['T_STR','T_SPEED','T_PREHAB','T_POWER','T_INTER','T_AERO']},
+  priority:{all:['T_STR','T_SPEED','T_INTER','T_POWER','T_PREHAB','T_AERO']},
   sessions:{
     T_STR:{name:'Alt gövde + gövde kuvveti',kind:'hard',cat:'strength',build:(c)=>({rpe:'7',lines:[],ex:[R('split',by(c,[2,3,4]),'6–8/bacak','90 sn','RIR 2'),R('rdl',3,'6–8','2 dk'),R('latwalk',2,'12/yön','30 sn'),R('pallof',3,'10/yön','45 sn'),R('calf',3,'12/bacak','60 sn')]})},
     T_SPEED:{name:'Kort çevikliği',kind:'mod',cat:'speed',build:(c)=>({rpe:'7',lines:['Split-step ile başlayan 10 × 5–10 m çıkış (ileri, yan, geri).','Örümcek drili (spider run) 4 tekrar, tam dinlenme.',
-      c.p.ans.surf==='clay'?'Toprak: kayarak duruş tekniği.':c.p.ans.surf==='grass'?'Çim: alçak gövde pozisyonu ve kısa adımlar.':'Sert kort: eklem yükü yüksek; ayakkabı ve hacmi izle.']})},
-    T_POWER:{name:'Rotasyonel güç (servis/forehand)',kind:'mod',cat:'power',build:()=>({rpe:'7',lines:['Kinetik zincir: kalça → gövde → omuz → kol.'],ex:[R('mbrot',4,'6/yön','90 sn'),R('mbslam',3,'6','90 sn'),R('cmj',3,'4','90 sn')]})},
+      c.p.ans.surf==='clay'?'Toprak: kayarak duruş tekniği.':c.p.ans.surf==='grass'?'Çim: alçak gövde pozisyonu ve kısa adımlar.':'Sert kort: eklem yükü yüksek; ayakkabı ve hacmi izle.',
+      c.p.ans.style==='sv'?'Servis-vole: servis sonrası fileye 3 adım geçiş + split-step + vole pozisyonu, 8 tekrar.':'']})},
+    T_POWER:{name:'Rotasyonel güç + omuz/dirsek koruma',kind:'mod',cat:'power',build:()=>({rpe:'7',lines:['Kinetik zincir: kalça → gövde → omuz → kol.'],ex:[R('mbrot',4,'6/yön','90 sn'),R('mbslam',3,'6','90 sn'),R('cmj',3,'4','90 sn'),R('er',2,'15','30 sn'),R('wristecc',2,'15','30 sn')]})},
     T_INTER:{name:'Kesintili kondisyon',kind:'hard',cat:'interval',build:(c)=>({rpe:'8',lines:[
       c.p.ans.surf==='clay'?'Uzun ralliler: 3 × 8 × (20 sn yüklenme / 20 sn dinlenme), setler arası 2 dk.':'3 × 10 × (15 sn yüklenme / 20 sn dinlenme), setler arası 2 dk.',
       'Tenis kesintili bir spordur; 4 dakikalık sürekli koşu yerine sayı süresine benzer aralıklar.']})},
@@ -754,6 +763,7 @@ const BRANCHES = [
     {k:'goal',l:'Ana hedef',o:[['str','Kuvvet'],['hyp','Kas kütlesi'],['gen','Genel fitness / yağ kaybı']]}
   ],
   priority:{all:['G_FULL_A','G_FULL_B','G_COND','G_FULL_C','G_COND2','G_MOB']},
+  fixedOrder:true,
   adjust(c,list){
     const d=c.p.days;
     if(d>=4) return ['G_LOWER','G_UPPER','G_LOWER2','G_UPPER2','G_COND','G_MOB'];
@@ -761,7 +771,11 @@ const BRANCHES = [
   },
   sessions:(()=>{
     const pres = c => ({str:['4–5','3–5','RIR 2, 2–3 dk dinlenme'],hyp:['3–4','6–12','RIR 1–3, 90 sn–2 dk'],gen:['3','8–12','RIR 2–3, 60–90 sn']})[c.p.ans.goal||'gen'];
-    const mk = (ids,name)=>({name,kind:'hard',cat:'strength',build:(c)=>{const p=pres(c);return {rpe:'7–8',lines:[`Setler ${p[0]}, tekrarlar ${p[1]} — ${p[2]}.`,'Her hafta ya tekrar ya da yük ekle; tekniği bozulan set sayılmaz.'],ex:ids.map(id=>R(id,p[0],p[1],'',''))}}});
+    // Ana hareket = hedefe göre; yardımcı hareket ve gövde = kendi aralığı
+    const MAIN=['squat','trapdl','rdl','push','ohp','pullup','row','hipthrust'];
+    const ACC={split:['3','8–10/bacak'],stepup:['3','10/bacak'],calf:['3','12–15/bacak'],er:['2–3','12–15'],ytw:['2','8 her harf'],pallof:['3','10/yön'],deadbug:['3','8/yön'],sideplank:['3','30 sn/yön']};
+    const mk = (ids,name)=>({name,kind:'hard',cat:'strength',build:(c)=>{const p=pres(c);let k=0;return {rpe:'7–8',lines:[`Ana hareketler: ${p[0]} set × ${p[1]} tekrar — ${p[2]}.`,'Yardımcı hareketler ve gövde: belirtilen aralıkta, RIR 2.','Her hafta ya tekrar ya da yük ekle; tekniği bozulan set sayılmaz.'],
+      ex:ids.map(id=>{ if(MAIN.includes(id) && k++<3) return R(id,p[0],p[1],'',''); const a=ACC[id]||['3','8–12']; return R(id,a[0],a[1],'',''); })}}});
     return {
       G_FULL_A:mk(['squat','push','row','rdl','pallof'],'Tüm vücut A'),
       G_FULL_B:mk(['trapdl','ohp','pullup','split','deadbug'],'Tüm vücut B'),
@@ -825,7 +839,7 @@ const Store = {
 
 const DEFAULT_PROFILE = {
   name:'', age:30, sex:'e', weight:70, level:'int', days:4, equip:'gym', branch:'running',
-  ans:{}, injuries:[], redflags:[], goalText:'', goalDate:'', maxHr:'', rhrManual:''
+  ans:{}, injuries:[], redflags:[], goalText:'', goalDate:'', maxHr:'', rhrManual:'', lifts:{}
 };
 
 function localISO(d=new Date()){
@@ -943,6 +957,9 @@ function buildPlan(p, flags={}, rhrBase=null){
       if(!week[d]){ week[d] = {sid:resolve(sid)}; placed++; }
     }
     c.notes.push('Hafta maç gününe göre kuruldu: ağır kuvvet maçtan 4 gün önce, hız 2 gün önce, aktivasyon 1 gün önce.');
+  } else if(b.fixedOrder){
+    PATTERNS[n].forEach((day,k)=>{ if(list[k]) week[day]={sid:resolve(list[k])}; });
+    if(n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
   } else {
     const insts = list.slice(0,n).map(sid=>({sid:resolve(sid)}));
     const days = PATTERNS[n];
@@ -969,14 +986,32 @@ function buildPlan(p, flags={}, rhrBase=null){
     if(!inst) return {d, rest:true};
     const s = b.sessions[inst.sid];
     const r = s.build(c, inst);
-    r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean);
+    const seen = new Set();
+    r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean).filter(x=>{ if(seen.has(x.id)) return false; seen.add(x.id); return true; });
+    if(s.cat==='plyo') fitContacts(r, c.contacts);
+    const rms = oneRMs(p);
+    r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
     return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, ...r};
   });
   if(flags.landingRisk) c.notes.push('3D iniş testinde dizin içe kaçtığı görüldü: yüksek etkili sıçramalar iniş drilleriyle değiştirildi. Tekrar test ettiğinde kilit açılır.');
-  if(p.level==='beg') c.notes.push('Başlangıç seviyesi: depth jump gibi yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
+  if(out.some(s=>(s.ex||[]).some(x=>x.swapped && x.swapped.startsWith('seviye')))) c.notes.push('Başlangıç seviyesi: yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
   if(inj.size) c.notes.push('Ağrı bildirdiğin bölgeler için yüksek yüklü hareketler değiştirildi. Ağrı 2 haftadan uzun sürüyorsa ya da artıyorsa fizyoterapiste görün.');
   return {branch:b, c, week:out, notes:[...new Set(c.notes)]};
+}
+
+/* Sıçrama seansının toplam yer temasını bütçeye sığdırır (set sayısını azaltarak) */
+function contactsOf(x){ const n=parseInt(x.reps)||0; return (typeof x.sets==='number'?x.sets:parseInt(x.sets)||0) * n * (/yön|bacak/.test(String(x.reps))?2:1); }
+function fitContacts(r, budget){
+  const plyo = r.ex.filter(x=>x.id in EX && (EX[x.id].hi || ['snap','stick','pogo','cmj','skater','hurdle','box','depth','ssjump'].includes(x.id)));
+  let total = plyo.reduce((s,x)=>s+contactsOf(x),0);
+  for(let guard=0; total>budget && guard<20; guard++){
+    const big = plyo.filter(x=>x.sets>1).sort((a,b)=>contactsOf(b)-contactsOf(a))[0]; if(!big) break;
+    big.sets--; total = plyo.reduce((s,x)=>s+contactsOf(x),0);
+  }
+  // Hâlâ fazlaysa en sondaki (en az öncelikli) sıçrama hareketleri çıkarılır; iniş drilleri kalır
+  while(total>budget && plyo.length>2){ const x=plyo.pop(); r.ex.splice(r.ex.indexOf(x),1); total = plyo.reduce((s,y)=>s+contactsOf(y),0); }
+  r.lines.unshift(`Toplam yer teması ≈ ${total} (hedef ≤ ${budget}; seviyene ve takım antrenmanına göre).`);
 }
 
 function checkExercise(row, p, inj, flags){
@@ -992,6 +1027,46 @@ function checkExercise(row, p, inj, flags){
   }
   const e = EX[id];
   return {...row, id, name: e.n[p.equip] || e.n.all || e.n.gym, cue:e.c, swapped: id!==row.id ? `${why}: ${EX[row.id].n[p.equip]||EX[row.id].n.all||EX[row.id].n.gym} yerine` : null};
+}
+
+/* ---------- Ağırlık reçetesi ----------
+   1RM: kullanıcının girdiği "ağırlık × tekrar" (Epley: w·(1+r/30)) ya da vücut ağırlığı ve seviyeden tahmin.
+   Seansta yük: %1RM = 1/(1+(tekrar+RIR)/30). Aralıklarda güvenli taraf seçilir (en çok tekrar, en yüksek RIR). */
+const LIFTS = [['squat','Squat'],['dl','Deadlift'],['bench','Bench press'],['row','Barbell/kablo row']];
+const BW_RATIO = { // vücut ağırlığına oranla tahmini 1RM [başlangıç, orta, ileri]
+  e:{squat:[0.75,1.25,1.75], dl:[1.0,1.5,2.0], bench:[0.6,0.9,1.25], row:[0.5,0.75,1.0]},
+  k:{squat:[0.5,0.9,1.3],   dl:[0.65,1.1,1.5], bench:[0.35,0.55,0.8], row:[0.3,0.5,0.7]}
+};
+function oneRMs(p){
+  const out={}, bw=+p.weight||70, L=LV[p.level]??1, sx=p.sex==='k'?'k':'e';
+  for(const [k] of LIFTS){
+    const l=(p.lifts||{})[k], w=+(l&&l.w), r=+(l&&l.r);
+    if(w>0 && r>0 && r<=15) out[k]={rm:w*(1+r/30), est:false};
+    else out[k]={rm:bw*BW_RATIO[sx][k][L], est:true};
+  }
+  return out;
+}
+/* hareket → [baz kaldırış, oran, birim]; birim: 'bar' (toplam), 'db' (el başı dambıl), 'db1' (tek dambıl) */
+const LOADMAP = {
+  gym:{squat:['squat',1,'bar'],trapdl:['dl',1,'bar'],rdl:['dl',0.7,'bar'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['dl',0.9,'bar'],
+       push:['bench',1,'bar'],ohp:['bench',0.62,'bar'],row:['row',1,'bar'],pullup:['row',0.9,'mach'],calf:['squat',0.2,'db1']},
+  home:{squat:['squat',0.45,'db1'],trapdl:['dl',0.4,'db1'],rdl:['dl',0.3,'db'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['squat',0.4,'db1'],
+       push:['bench',0.37,'db'],ohp:['bench',0.25,'db'],row:['row',0.45,'db1'],pullup:['row',0.45,'db1'],calf:['squat',0.2,'db1']}
+};
+const rangeMax = s => { const m=String(s).match(/(\d+)(?:\s*[–-]\s*(\d+))?/); return m ? +(m[2]||m[1]) : null; };
+function rirOf(row){ const m=String(row.note||'').match(/RIR\s*(\d)(?:\s*[–-]\s*(\d))?/); return m ? +(m[2]||m[1]) : 2; }
+function loadFor(row, p, rms){
+  const map = (LOADMAP[p.equip]||{})[row.id];
+  if(!map) return null;
+  const reps = rangeMax(row.reps); if(!reps || /sn/.test(String(row.reps))) return null;
+  const [base, ratio, unit] = map, rm = rms[base];
+  const pct = 1/(1+(reps+rirOf(row))/30);
+  let kg = rm.rm * ratio * pct;
+  const est = rm.est;
+  if(unit==='bar'){ kg = Math.max(20, Math.round(kg/2.5)*2.5); return {txt:`${kg.toLocaleString('tr-TR')} kg`, est}; }
+  if(unit==='mach'){ kg = Math.max(5, Math.round(kg/2.5)*2.5); return {txt:`${kg.toLocaleString('tr-TR')} kg (makine)`, est}; }
+  kg = Math.max(2, Math.round(kg/2)*2);
+  return {txt: unit==='db' ? `2 × ${kg} kg dambıl` : `${kg} kg dambıl`, est};
 }
 
 /* ---------- Hazırlık (readiness) ---------- */
@@ -1067,7 +1142,7 @@ function adaptSession(sess, r){
   if(r.zone==='green') return {sess, msg:null};
   if(r.zone==='amber'){
     if(sess.kind==='easy') return {sess, msg:null};
-    return {sess:{...sess, lines:['Bugün hacmi yaklaşık %30 azalt; efor RPE 7’yi geçmesin. Intervallerde tekrar sayısını azalt, sıçrama temaslarını %40 düşür.', ...sess.lines],
+    return {sess:{...sess, lines:['Bugün hacmi yaklaşık %30 azalt; efor RPE 7’yi geçmesin. Ağırlıkları yaklaşık %10 hafiflet, intervallerde tekrar sayısını azalt, sıçrama temaslarını %40 düşür.', ...sess.lines],
       ex:(sess.ex||[]).map(x=>({...x, sets: typeof x.sets==='number'? Math.max(1,x.sets-1) : x.sets}))}, msg:'Hafifletildi'};
   }
   if(sess.kind==='easy') return {sess:{...sess, lines:['Süreyi yaklaşık %30 kısalt, çok rahat tempoda kal.', ...sess.lines]}, msg:'Kısaltıldı'};
@@ -1574,7 +1649,7 @@ const OB_GOALS = [
   ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için','┃'],
   ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin','♥']
 ];
-const OB_STEPS = ['intro','goal','branch','intake','level','days','equip','body','pain','flags','target','watch','done'];
+const OB_STEPS = ['intro','goal','branch','intake','level','days','equip','lifts','body','pain','flags','target','watch','done'];
 function obStart(){
   OB.i=0; OB.slide=0;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
@@ -1587,7 +1662,8 @@ function obRender(){
   $('obBar').style.width = (step==='intro'?0:Math.round(100*idx/total))+'%';
   $('obStep').textContent = step==='intro'||step==='done' ? '' : `${idx+1} / ${total}`;
   $('obBack').style.visibility = OB.i===0 && OB.slide===0 ? 'hidden':'visible';
-  $('obSkip').style.visibility = ['intro','target','watch','pain','flags'].includes(step) ? 'visible':'hidden';
+  $('obSkip').style.visibility = ['intro','target','watch','pain','flags','lifts'].includes(step) ? 'visible':'hidden';
+  if(step==='lifts' && d.equip==='none'){ OB.i += (OB._dir||1); return obRender(); }
   $('obSkip').textContent = step==='intro' ? 'Geç' : 'Atla';
   const opt=(attr,val,cur,title,sub,ic)=>`<button class="opt" data-${attr}="${esc(val)}" aria-pressed="${String(cur)===String(val)}">${ic?`<span class="ic">${ic}</span>`:''}<div><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div></button>`;
   let h='', next='Devam';
@@ -1617,6 +1693,8 @@ function obRender(){
   if(step==='level') h=`<h2 class="disp">Seviyen?</h2><p class="q">Yük ve hareket seçimi buna göre ayarlanır.</p><div class="opts">${[['beg','Başlangıç','Düzenli antrenman 1 yıldan az'],['int','Orta','1–3 yıl, düzenli'],['adv','İleri','3+ yıl, yapılandırılmış program']].map(o=>opt('oblevel',o[0],d.level,o[1],o[2])).join('')}</div>`;
   if(step==='days') h=`<h2 class="disp">Haftada kaç gün?</h2><p class="q">Gerçekçi ol; düzenlilik, çok günden daha önemli.</p><div class="num"><button data-ob="dminus" aria-label="Azalt">−</button><output>${d.days}</output><button data-ob="dplus" aria-label="Artır">+</button></div><p class="small mute" style="text-align:center">${d.days} antrenman günü, ${7-d.days} dinlenme günü</p>`;
   if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','▣'],['home','Evde','Dambıl ve direnç lastiği','◫'],['none','Ekipmansız','Sadece vücut ağırlığı','○']].map(o=>opt('obequip',o[0],d.equip,o[1],o[2],o[3])).join('')}</div>`;
+  if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Programdaki her harekete kilo yazabilmemiz için son yaptığın bir seti gir (ör. 60 kg × 5). Bilmiyorsan atla; vücut ağırlığına ve seviyene göre tahmin edip ilk seansta ayarlarız.</p>
+    <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
       <div><div style="font-weight:800;margin-bottom:8px">Cinsiyet</div><div class="obgrid">${[['e','Erkek'],['k','Kadın']].map(o=>`<button class="opt" data-obsex="${o[0]}" aria-pressed="${d.sex===o[0]}" style="justify-content:center"><b>${o[1]}</b></button>`).join('')}</div></div>
       <label><span style="font-weight:800;display:block;margin-bottom:8px">Yaş</span><input id="ob_age" type="number" inputmode="numeric" min="13" max="90" value="${esc(d.age)}"></label>
@@ -1653,6 +1731,7 @@ function obCollect(){
   document.querySelectorAll('#onb [data-obin]').forEach(el=>d.ans[el.dataset.obin]=el.value);
   if(g('ob_age')!==undefined){ d.age=g('ob_age'); d.weight=g('ob_w'); }
   if(g('ob_goal')!==undefined){ d.goalText=g('ob_goal'); d.goalDate=g('ob_date'); }
+  if($('obl_squat_w')){ d.lifts=d.lifts||{}; LIFTS.forEach(([k])=>d.lifts[k]={w:g('obl_'+k+'_w'), r:g('obl_'+k+'_r')}); }
 }
 function obValid(){
   const s=OB_STEPS[OB.i], d=OB.d;
@@ -1669,6 +1748,7 @@ function obFinish(goto){
 }
 function obClick(t){
   const d=OB.d, ds=t.dataset;
+  if(ds.ob) OB._dir = ds.ob==='back' ? -1 : 1;
   if(ds.ob==='next'){
     obCollect(); const err=obValid(); if(err) return toast(err);
     const s=OB_STEPS[OB.i];
@@ -1756,10 +1836,11 @@ function sessionHTML(s, big){
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+    ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
       <div class="ex">
         <div><b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
-        <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
+        <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}`;
 }
 
@@ -1794,6 +1875,7 @@ function renderToday(){
     .exlist{margin-top:12px;display:grid;gap:8px}
     .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
     .ex .dose{text-align:right;display:flex;flex-direction:column}
+    .ex .ld{color:var(--gold);font-weight:800;font-size:14px;white-space:nowrap}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
     .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
@@ -2112,6 +2194,10 @@ function renderProfile(){
     <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Ekipman</span><div class="seg2">${[['gym','Salon'],['home','Ev'],['none','Yok']].map(([v,l])=>`<button data-set="equip" data-v="${v}" aria-pressed="${p.equip===v}">${l}</button>`).join('')}</div></div>
   </div></div>
 
+  <div class="blk"><h3>Ağırlıklarım</h3>
+    <p class="small mute" style="margin:-4px 0 10px">Son zamanlarda yaptığın bir seti gir (ör. squat 60 kg × 5 tekrar). Programdaki tüm kilolar buna göre hesaplanır. Boş bırakırsan vücut ağırlığın ve seviyene göre tahmin edilir.</p>
+    <div class="pf">${LIFTS.map(([k,l])=>{ const v=(p.lifts||{})[k]||{}; return `<div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">${l}</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="pl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="pl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div></div>
+
   <div class="blk"><h3>Hedef</h3><div class="pf">
     <label><span class="l">Hedefin</span><input id="pf_goal" type="text" placeholder="örn. 10K’yı 48 dk altında koşmak" value="${esc(p.goalText)}"></label>
     <label><span class="l">Hedef tarihi (yarış/sezon başı)</span><input id="pf_gdate" type="date" value="${esc(p.goalDate)}"></label>
@@ -2143,6 +2229,7 @@ function readProfile(){
   profile.maxHr=g('pf_max')??profile.maxHr; profile.rhrManual=g('pf_rhr')??profile.rhrManual;
   document.querySelectorAll('[data-ans]').forEach(el=>profile.ans[el.dataset.ans]=el.value);
   profile.injuries=[...document.querySelectorAll('[data-inj]:checked')].map(el=>el.dataset.inj);
+  profile.lifts = profile.lifts||{}; LIFTS.forEach(([k])=>{ if($('pl_'+k+'_w')) profile.lifts[k]={w:$('pl_'+k+'_w').value, r:$('pl_'+k+'_r').value}; });
   profile.redflags=[...document.querySelectorAll('[data-rf]:checked')].map(el=>+el.dataset.rf);
 }
 function saveProfile(rerender){
@@ -2462,7 +2549,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const el=e.target;
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
-  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
+  if(el.closest && el.closest('#tab-profile') && (/^p[fl]_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });
 document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());

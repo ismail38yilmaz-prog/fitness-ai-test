@@ -40,7 +40,7 @@ const EX = {
   pogo:    {n:{all:'Pogo sıçrama (ayak bileği)'},s:['achilles'],alt:'calfIso',c:'Kısa yer teması, dizler az bükülü.'},
   cmj:     {n:{all:'Squat jump / CMJ'},s:['knee'],alt:'snap',c:'Maksimum niyet, yumuşak iniş.'},
   box:     {n:{gym:'Box jump',home:'Box jump (sağlam basamak)',none:'Yüksek basamağa sıçrama'},s:['knee'],alt:'snap',hi:1,c:'Kutuya iniş, aşağı yürüyerek in.'},
-  depth:   {n:{all:'Depth drop → sıçrama (30–40 cm)'},s:['knee','achilles'],alt:'snap',hi:1,lvl:2,c:'Yer teması kısa; dizler içe kaçarsa dur.'},
+  depth:   {n:{all:'Depth drop → sıçrama (30–40 cm)'},s:['knee','achilles'],alt:'snap',hi:1,lvl:1,c:'Yer teması kısa; dizler içe kaçarsa dur.'},
   hurdle:  {n:{all:'Ardışık engel sıçraması (alçak)'},s:['knee','achilles'],alt:'snap',hi:1,c:'Kısa temas, dik gövde.'},
   skater:  {n:{all:'Yan skater sıçraması (iniş tutmalı)'},s:['knee','ankle'],alt:'latwalk',c:'Tek bacağa iniş, diz kontrolü.'},
   ssjump:  {n:{all:'Split squat jump'},s:['knee'],alt:'split',hi:1,c:'Ön diz içe kaçmasın.'},
@@ -96,20 +96,26 @@ const BRANCHES = [
   ],
   endurance:true,
   priority:{
-    beg:['R_EASY','R_LONG','STR_RUN','R_FART','R_EASY','R_EASY'],
-    int:['R_LONG','R_THR','R_EASY','STR_RUN','R_INT','R_EASY'],
-    adv:['R_LONG','R_THR','R_INT','R_EASY','STR_RUN','R_EASYH']
+    beg:['R_EASY','R_LONG','R_EASY','R_FART','STR_RUN','R_EASY'],
+    int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
+    adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
   prepare(c,insts){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
     const runs = insts.filter(i=>i.sid.startsWith('R_'));
     let fixed = 0;
-    runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*0.28;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
+    const longPct = ({'5':0.25,'10':0.27,'21.1':0.30,'42.2':0.33})[c.p.ans.dist||'5'] || 0.28;
+    // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
+    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);
-    const longKm = (runs.find(i=>i.sid==='R_LONG')||{}).km || km*0.28;
-    const each = Math.min(rest/Math.max(1,easies.length), longKm*0.75);
+    const lr = runs.find(i=>i.sid==='R_LONG');
+    // Düşük hacimde koşular eşit dağılır (uzun koşu en az ortalama koşu kadar)
+    if(lr){ const avg = km/Math.max(1,runs.length); if(lr.km < avg){ fixed += avg-lr.km; lr.km = avg; } }
+    const longKm = (lr||{}).km || km*0.28;
+    const each = Math.min(Math.max(0,km-fixed)/Math.max(1,easies.length), longKm*(km<30?1:0.75));
     easies.forEach(i=>i.km = each);
     if(!easies.length && runs.length){ c.notes.push(`Mevcut gün sayısıyla haftalık ≈ ${Math.round(fixed*c.volMul)} km koşabilirsin; ${km} km için bir koşu günü daha ekle.`); }
     else if(rest - each*easies.length > 3) c.notes.push(`Kolay koşular uzun koşudan uzun olmasın diye sınırlandı: haftalık ≈ ${Math.round((fixed+each*easies.length)*c.volMul)} km. ${km} km için bir koşu günü daha ekle.`);
@@ -122,7 +128,8 @@ const BRANCHES = [
       `${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
       c.paces?`Tempo: ${c.paces.E} /km`:'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
-      'Sonrası 5 dk ayak bileği ve kalça mobilitesi.']})},
+      i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
+      ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4 (sprintler 9)',lines:[
       `${i.km} km kolay koşu.`,
       'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
@@ -204,7 +211,7 @@ const BRANCHES = [
   adjust(c,list){ if(c.p.ans.pos==='gk') return list.map(s=>s==='F_HIIT'?'GK_POW':s); return list; },
   sessions:{
     MATCH:{name:'Maç',kind:'hard',cat:'match',build:()=>({rpe:'8–9',lines:['20 dk dinamik ısınma (FIFA 11+ tarzı).','Maç sonrası: sıvı + karbonhidrat ve protein içeren öğün.']})},
-    F_STR:{name:'Kuvvet + hamstring/adduktor koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:['Maçtan en az 3 gün önce yapılır.'],
+    F_STR:{name:'Kuvvet + hamstring/adduktor koruma',kind:'hard',cat:'strength',md:-4,build:(c)=>({rpe:'7',lines:[c.p.ans.md==='0'?'Haftanın en ağır seansı; ertesi gün yüksek şiddetli çalışma yapma.':'Maçtan en az 3 gün önce yapılır.'],
       ex:[R('squat',by(c,[2,3,4]),by(c,['8','5','4–5']),'2 dk','RIR 2'),R('nordic',by(c,[2,3,3]),by(c,['4','5','6–8']),'2 dk','Yeni başlıyorsan ilk 2 hafta 2 × 4; ertesi gün kas ağrısı normaldir'),
         R('copen',by(c,[2,3,3]),'20–30 sn/yön','60 sn'),R('split',3,'6/bacak','90 sn'),R('pallof',3,'10/yön','45 sn')]})},
     F_STR2:{name:'Kuvvet (üst gövde + tek bacak)',kind:'mod',cat:'strength',build:(c)=>({rpe:'6',lines:['Maça 2 günden fazla varsa.'],
@@ -231,9 +238,9 @@ const BRANCHES = [
   ],
   priority:{all:['B_CONTRAST','B_PLYO','B_COD','B_PREHAB','B_COND','B_UPPER']},
   sessions:{
-    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:['Ağır hareketin hemen ardından patlayıcı hareket (A1 → A2), 2–3 dk dinlenme.'],
-      ex:[R('trapdl',by(c,[2,3,4]),by(c,['6','4–5','3–4']),'—','RIR 2'),R('box',by(c,[3,3,4]),'3','2–3 dk','A1’den 30–60 sn sonra'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
-    B_PLYO:{name:'Reaktif pliometri + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:[`Toplam yer teması: ${c.contacts} (takım antrenmanı hesaba katıldı).`,'İnişlerde dizler ayak ucu yönünde; içe kaçıyorsa seti bitir.'],
+    B_CONTRAST:{name:'Kuvvet + sıçrama (kontrast)',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.level==='beg'?'Başlangıç: önce kuvvet temeli ve iniş mekaniği. Kontrast (ağır hareket → sıçrama) orta seviyeden sonra.':'Ağır hareketin ardından 30–60 sn içinde patlayıcı hareket (A1 → A2); çiftler arası 2–3 dk dinlenme.'],
+      ex:[R('trapdl',by(c,[2,3,4]),by(c,['6','4–5','3–4']),'—','RIR 2'),R('box',by(c,[3,3,4]),'3','2–3 dk'),R('split',3,'6/bacak','90 sn'),R('calf',3,'10/bacak','60 sn')]})},
+    B_PLYO:{name:'Reaktif pliometri + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['İnişlerde dizler ayak ucu yönünde; içe kaçıyorsa seti bitir.'],
       ex:[...COMMON.landing(c),R('pogo',3,'15 temas','60 sn'),R('depth',by(c,[0,3,4]),'4','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     B_COD:{name:'İlk adım ve savunma kayması',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['6 × 5 m patlayıcı ilk adım (iki yöne).','6 × 15 sn savunma kayma drili, 45 sn ara.','4 × kapanış (closeout) + geri pedal.']})},
     B_PREHAB:{name:'Tendon ve ayak bileği bakımı',kind:'easy',cat:'prehab',build:()=>({rpe:'4',lines:['Patellar tendon için izometrik çalışma ağrıyı yatıştırabilir; soğuk/esneme tek başına yeterli değil.'],
@@ -251,14 +258,15 @@ const BRANCHES = [
     {k:'jt',l:'Sıçrama hedefi (cm)',t:'num',min:10,max:100,d:''}
   ],
   priority:{all:['V_STR','V_SHOULDER','V_PLYO','V_AGIL','V_COND','V_UPPER']},
-  adjust(c,list){ if(c.p.ans.pos==='l') return list.map(s=>s==='V_PLYO'?'V_DEF':s); return list; },
+  adjust(c,list){ if(c.p.ans.pos==='l') return ['V_STR','V_SHOULDER','V_DEF','V_COND','V_UPPER','V_DEF2']; return list; },
   sessions:{
-    V_STR:{name:'Kuvvet + yaklaşma sıçraması',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:['Ağır hareket → sıçrama eşleşmesi.'],
-      ex:[R('squat',by(c,[2,3,4]),by(c,['6','5','4']),'—','RIR 2'),R('box',3,'3','2–3 dk','Yaklaşma adımıyla'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
-    V_PLYO:{name:'Reaktif sıçrama + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:[`Toplam yer teması: ${c.contacts}. Takım antrenmanında zaten çok sıçrıyorsan ek pliometri az tutulur.`],
+    V_STR:{name:'Kuvvet + yaklaşma sıçraması',kind:'hard',cat:'power',build:(c)=>({rpe:'7–8',lines:[c.p.ans.pos==='l'?'Libero: alt gövde kuvveti ve alçak savunma pozisyonu için.':'Ağır hareket → sıçrama eşleşmesi.'],
+      ex:[R('squat',by(c,[2,3,4]),by(c,['6','5','4']),'—','RIR 2'),c.p.ans.pos==='l'?R('skater',3,'5/yön','90 sn'):R('box',3,'3','2–3 dk','Yaklaşma adımıyla'),R('rdl',3,'6','2 dk'),R('calf',3,'10/bacak','60 sn')]})},
+    V_PLYO:{name:'Reaktif sıçrama + iniş',kind:'hard',cat:'plyo',build:(c)=>({rpe:'7',lines:['Takım antrenmanında zaten çok sıçradığın için ek pliometri hacmi buna göre ayarlandı.'],
       ex:[...COMMON.landing(c),R('hurdle',by(c,[0,3,4]),'5','2 dk'),R('skater',3,'5/yön','90 sn')].filter(r=>r.sets>0)})},
     V_DEF:{name:'Libero: yanal çeviklik ve reaksiyon',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['Libero smaç sıçraması yapmaz; savunma pozisyonu ve reaksiyon öncelikli.','6 × 10 sn yanal kayma + manşet pozisyonu.','Reaksiyon drili: 6 × 3 tekrar, uyarana dönüş.'],ex:[R('skater',3,'5/yön','90 sn'),R('latwalk',2,'12/yön','30 sn')]})},
-    V_SHOULDER:{name:'Smaç omzu koruma',kind:'easy',cat:'prehab',build:(c)=>({rpe:'4–5',lines:['Smaçta frenleme kasları (dış rotatorlar) eksantrik yüklenir.'],ex:[...COMMON.prehabShoulder(c),R('tspine',2,'8/yön','—'),R('spanish',4,'45 sn','60 sn','Patellar tendon bakımı')]})},
+    V_SHOULDER:{name:'Omuz ve diz koruma',kind:'easy',cat:'prehab',build:(c)=>({rpe:'4–5',lines:[c.p.ans.pos==='l'?'Manşet ve plonjonlarda omuz kontrolü için.':'Smaçta frenleme kasları (dış rotatorlar) eksantrik yüklenir.'],ex:[...COMMON.prehabShoulder(c),R('tspine',2,'8/yön','—'),R('spanish',4,'45 sn','60 sn','Patellar tendon bakımı')]})},
+    V_DEF2:{name:'Libero: ilk adım ve düşme-kalkma',kind:'mod',cat:'speed',build:()=>({rpe:'6',lines:['6 × 5 m ileri/yan çıkış + alçak pozisyonda durma.','Plonjon tekniği (kontrollü) 6–8 tekrar, iki yöne.']})},
     V_AGIL:{name:'Blok adımları ve file önü çabukluk',kind:'mod',cat:'speed',build:()=>({rpe:'7',lines:['6 × blok adımı (sürgü ve çapraz adım) + blok sıçraması, 45 sn ara.','Reaksiyon: pasör yönüne göre başlama, 6 × 3.']})},
     V_COND:{name:'Ralli kondisyonu',kind:'hard',cat:'interval',build:()=>({rpe:'8',lines:['Oyuna benzer: 8 × (8 sn yüksek tempo / 15 sn dinlen) × 3 set.','Yorgunken teknik: smaç/manşet tekrarları.']})},
     V_UPPER:{name:'Üst gövde ve gövde kuvveti',kind:'mod',cat:'strength',build:()=>({rpe:'6',lines:[],ex:[R('pullup',3,'8','90 sn'),R('landmine',3,'8/kol','60 sn'),R('pallof',3,'10/yön','45 sn')]})}
@@ -271,12 +279,13 @@ const BRANCHES = [
     {k:'surf',l:'Ana zemin',o:[['hard','Sert kort'],['clay','Toprak'],['grass','Çim']]},
     {k:'style',l:'Oyun stili',o:[['base','Baseline'],['sv','Servis-vole'],['all','All-court']]}
   ],
-  priority:{all:['T_STR','T_SPEED','T_PREHAB','T_POWER','T_INTER','T_AERO']},
+  priority:{all:['T_STR','T_SPEED','T_INTER','T_POWER','T_PREHAB','T_AERO']},
   sessions:{
     T_STR:{name:'Alt gövde + gövde kuvveti',kind:'hard',cat:'strength',build:(c)=>({rpe:'7',lines:[],ex:[R('split',by(c,[2,3,4]),'6–8/bacak','90 sn','RIR 2'),R('rdl',3,'6–8','2 dk'),R('latwalk',2,'12/yön','30 sn'),R('pallof',3,'10/yön','45 sn'),R('calf',3,'12/bacak','60 sn')]})},
     T_SPEED:{name:'Kort çevikliği',kind:'mod',cat:'speed',build:(c)=>({rpe:'7',lines:['Split-step ile başlayan 10 × 5–10 m çıkış (ileri, yan, geri).','Örümcek drili (spider run) 4 tekrar, tam dinlenme.',
-      c.p.ans.surf==='clay'?'Toprak: kayarak duruş tekniği.':c.p.ans.surf==='grass'?'Çim: alçak gövde pozisyonu ve kısa adımlar.':'Sert kort: eklem yükü yüksek; ayakkabı ve hacmi izle.']})},
-    T_POWER:{name:'Rotasyonel güç (servis/forehand)',kind:'mod',cat:'power',build:()=>({rpe:'7',lines:['Kinetik zincir: kalça → gövde → omuz → kol.'],ex:[R('mbrot',4,'6/yön','90 sn'),R('mbslam',3,'6','90 sn'),R('cmj',3,'4','90 sn')]})},
+      c.p.ans.surf==='clay'?'Toprak: kayarak duruş tekniği.':c.p.ans.surf==='grass'?'Çim: alçak gövde pozisyonu ve kısa adımlar.':'Sert kort: eklem yükü yüksek; ayakkabı ve hacmi izle.',
+      c.p.ans.style==='sv'?'Servis-vole: servis sonrası fileye 3 adım geçiş + split-step + vole pozisyonu, 8 tekrar.':'']})},
+    T_POWER:{name:'Rotasyonel güç + omuz/dirsek koruma',kind:'mod',cat:'power',build:()=>({rpe:'7',lines:['Kinetik zincir: kalça → gövde → omuz → kol.'],ex:[R('mbrot',4,'6/yön','90 sn'),R('mbslam',3,'6','90 sn'),R('cmj',3,'4','90 sn'),R('er',2,'15','30 sn'),R('wristecc',2,'15','30 sn')]})},
     T_INTER:{name:'Kesintili kondisyon',kind:'hard',cat:'interval',build:(c)=>({rpe:'8',lines:[
       c.p.ans.surf==='clay'?'Uzun ralliler: 3 × 8 × (20 sn yüklenme / 20 sn dinlenme), setler arası 2 dk.':'3 × 10 × (15 sn yüklenme / 20 sn dinlenme), setler arası 2 dk.',
       'Tenis kesintili bir spordur; 4 dakikalık sürekli koşu yerine sayı süresine benzer aralıklar.']})},
@@ -309,6 +318,7 @@ const BRANCHES = [
     {k:'goal',l:'Ana hedef',o:[['str','Kuvvet'],['hyp','Kas kütlesi'],['gen','Genel fitness / yağ kaybı']]}
   ],
   priority:{all:['G_FULL_A','G_FULL_B','G_COND','G_FULL_C','G_COND2','G_MOB']},
+  fixedOrder:true,
   adjust(c,list){
     const d=c.p.days;
     if(d>=4) return ['G_LOWER','G_UPPER','G_LOWER2','G_UPPER2','G_COND','G_MOB'];
@@ -316,7 +326,11 @@ const BRANCHES = [
   },
   sessions:(()=>{
     const pres = c => ({str:['4–5','3–5','RIR 2, 2–3 dk dinlenme'],hyp:['3–4','6–12','RIR 1–3, 90 sn–2 dk'],gen:['3','8–12','RIR 2–3, 60–90 sn']})[c.p.ans.goal||'gen'];
-    const mk = (ids,name)=>({name,kind:'hard',cat:'strength',build:(c)=>{const p=pres(c);return {rpe:'7–8',lines:[`Setler ${p[0]}, tekrarlar ${p[1]} — ${p[2]}.`,'Her hafta ya tekrar ya da yük ekle; tekniği bozulan set sayılmaz.'],ex:ids.map(id=>R(id,p[0],p[1],'',''))}}});
+    // Ana hareket = hedefe göre; yardımcı hareket ve gövde = kendi aralığı
+    const MAIN=['squat','trapdl','rdl','push','ohp','pullup','row','hipthrust'];
+    const ACC={split:['3','8–10/bacak'],stepup:['3','10/bacak'],calf:['3','12–15/bacak'],er:['2–3','12–15'],ytw:['2','8 her harf'],pallof:['3','10/yön'],deadbug:['3','8/yön'],sideplank:['3','30 sn/yön']};
+    const mk = (ids,name)=>({name,kind:'hard',cat:'strength',build:(c)=>{const p=pres(c);let k=0;return {rpe:'7–8',lines:[`Ana hareketler: ${p[0]} set × ${p[1]} tekrar — ${p[2]}.`,'Yardımcı hareketler ve gövde: belirtilen aralıkta, RIR 2.','Her hafta ya tekrar ya da yük ekle; tekniği bozulan set sayılmaz.'],
+      ex:ids.map(id=>{ if(MAIN.includes(id) && k++<3) return R(id,p[0],p[1],'',''); const a=ACC[id]||['3','8–12']; return R(id,a[0],a[1],'',''); })}}});
     return {
       G_FULL_A:mk(['squat','push','row','rdl','pallof'],'Tüm vücut A'),
       G_FULL_B:mk(['trapdl','ohp','pullup','split','deadbug'],'Tüm vücut B'),

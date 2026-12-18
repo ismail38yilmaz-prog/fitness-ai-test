@@ -68,7 +68,7 @@ const OB_GOALS = [
   ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için','┃'],
   ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin','♥']
 ];
-const OB_STEPS = ['intro','goal','branch','intake','level','days','equip','body','pain','flags','target','watch','done'];
+const OB_STEPS = ['intro','goal','branch','intake','level','days','equip','lifts','body','pain','flags','target','watch','done'];
 function obStart(){
   OB.i=0; OB.slide=0;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
@@ -81,7 +81,8 @@ function obRender(){
   $('obBar').style.width = (step==='intro'?0:Math.round(100*idx/total))+'%';
   $('obStep').textContent = step==='intro'||step==='done' ? '' : `${idx+1} / ${total}`;
   $('obBack').style.visibility = OB.i===0 && OB.slide===0 ? 'hidden':'visible';
-  $('obSkip').style.visibility = ['intro','target','watch','pain','flags'].includes(step) ? 'visible':'hidden';
+  $('obSkip').style.visibility = ['intro','target','watch','pain','flags','lifts'].includes(step) ? 'visible':'hidden';
+  if(step==='lifts' && d.equip==='none'){ OB.i += (OB._dir||1); return obRender(); }
   $('obSkip').textContent = step==='intro' ? 'Geç' : 'Atla';
   const opt=(attr,val,cur,title,sub,ic)=>`<button class="opt" data-${attr}="${esc(val)}" aria-pressed="${String(cur)===String(val)}">${ic?`<span class="ic">${ic}</span>`:''}<div><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div></button>`;
   let h='', next='Devam';
@@ -111,6 +112,8 @@ function obRender(){
   if(step==='level') h=`<h2 class="disp">Seviyen?</h2><p class="q">Yük ve hareket seçimi buna göre ayarlanır.</p><div class="opts">${[['beg','Başlangıç','Düzenli antrenman 1 yıldan az'],['int','Orta','1–3 yıl, düzenli'],['adv','İleri','3+ yıl, yapılandırılmış program']].map(o=>opt('oblevel',o[0],d.level,o[1],o[2])).join('')}</div>`;
   if(step==='days') h=`<h2 class="disp">Haftada kaç gün?</h2><p class="q">Gerçekçi ol; düzenlilik, çok günden daha önemli.</p><div class="num"><button data-ob="dminus" aria-label="Azalt">−</button><output>${d.days}</output><button data-ob="dplus" aria-label="Artır">+</button></div><p class="small mute" style="text-align:center">${d.days} antrenman günü, ${7-d.days} dinlenme günü</p>`;
   if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','▣'],['home','Evde','Dambıl ve direnç lastiği','◫'],['none','Ekipmansız','Sadece vücut ağırlığı','○']].map(o=>opt('obequip',o[0],d.equip,o[1],o[2],o[3])).join('')}</div>`;
+  if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Programdaki her harekete kilo yazabilmemiz için son yaptığın bir seti gir (ör. 60 kg × 5). Bilmiyorsan atla; vücut ağırlığına ve seviyene göre tahmin edip ilk seansta ayarlarız.</p>
+    <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
       <div><div style="font-weight:800;margin-bottom:8px">Cinsiyet</div><div class="obgrid">${[['e','Erkek'],['k','Kadın']].map(o=>`<button class="opt" data-obsex="${o[0]}" aria-pressed="${d.sex===o[0]}" style="justify-content:center"><b>${o[1]}</b></button>`).join('')}</div></div>
       <label><span style="font-weight:800;display:block;margin-bottom:8px">Yaş</span><input id="ob_age" type="number" inputmode="numeric" min="13" max="90" value="${esc(d.age)}"></label>
@@ -147,6 +150,7 @@ function obCollect(){
   document.querySelectorAll('#onb [data-obin]').forEach(el=>d.ans[el.dataset.obin]=el.value);
   if(g('ob_age')!==undefined){ d.age=g('ob_age'); d.weight=g('ob_w'); }
   if(g('ob_goal')!==undefined){ d.goalText=g('ob_goal'); d.goalDate=g('ob_date'); }
+  if($('obl_squat_w')){ d.lifts=d.lifts||{}; LIFTS.forEach(([k])=>d.lifts[k]={w:g('obl_'+k+'_w'), r:g('obl_'+k+'_r')}); }
 }
 function obValid(){
   const s=OB_STEPS[OB.i], d=OB.d;
@@ -163,6 +167,7 @@ function obFinish(goto){
 }
 function obClick(t){
   const d=OB.d, ds=t.dataset;
+  if(ds.ob) OB._dir = ds.ob==='back' ? -1 : 1;
   if(ds.ob==='next'){
     obCollect(); const err=obValid(); if(err) return toast(err);
     const s=OB_STEPS[OB.i];
@@ -250,10 +255,11 @@ function sessionHTML(s, big){
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+    ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
       <div class="ex">
         <div><b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
-        <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
+        <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}`;
 }
 
@@ -288,6 +294,7 @@ function renderToday(){
     .exlist{margin-top:12px;display:grid;gap:8px}
     .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
     .ex .dose{text-align:right;display:flex;flex-direction:column}
+    .ex .ld{color:var(--gold);font-weight:800;font-size:14px;white-space:nowrap}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .prov{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
     .btn.strava{background:#FC5200;border-color:#FC5200;color:#fff}
@@ -606,6 +613,10 @@ function renderProfile(){
     <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Ekipman</span><div class="seg2">${[['gym','Salon'],['home','Ev'],['none','Yok']].map(([v,l])=>`<button data-set="equip" data-v="${v}" aria-pressed="${p.equip===v}">${l}</button>`).join('')}</div></div>
   </div></div>
 
+  <div class="blk"><h3>Ağırlıklarım</h3>
+    <p class="small mute" style="margin:-4px 0 10px">Son zamanlarda yaptığın bir seti gir (ör. squat 60 kg × 5 tekrar). Programdaki tüm kilolar buna göre hesaplanır. Boş bırakırsan vücut ağırlığın ve seviyene göre tahmin edilir.</p>
+    <div class="pf">${LIFTS.map(([k,l])=>{ const v=(p.lifts||{})[k]||{}; return `<div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">${l}</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="pl_${k}_w" type="number" inputmode="decimal" min="0" max="400" placeholder="kg" value="${esc(v.w||'')}"><span class="mute">×</span><input id="pl_${k}_r" type="number" inputmode="numeric" min="1" max="15" placeholder="tekrar" value="${esc(v.r||'')}"></div></div>`; }).join('')}</div></div>
+
   <div class="blk"><h3>Hedef</h3><div class="pf">
     <label><span class="l">Hedefin</span><input id="pf_goal" type="text" placeholder="örn. 10K’yı 48 dk altında koşmak" value="${esc(p.goalText)}"></label>
     <label><span class="l">Hedef tarihi (yarış/sezon başı)</span><input id="pf_gdate" type="date" value="${esc(p.goalDate)}"></label>
@@ -637,6 +648,7 @@ function readProfile(){
   profile.maxHr=g('pf_max')??profile.maxHr; profile.rhrManual=g('pf_rhr')??profile.rhrManual;
   document.querySelectorAll('[data-ans]').forEach(el=>profile.ans[el.dataset.ans]=el.value);
   profile.injuries=[...document.querySelectorAll('[data-inj]:checked')].map(el=>el.dataset.inj);
+  profile.lifts = profile.lifts||{}; LIFTS.forEach(([k])=>{ if($('pl_'+k+'_w')) profile.lifts[k]={w:$('pl_'+k+'_w').value, r:$('pl_'+k+'_r').value}; });
   profile.redflags=[...document.querySelectorAll('[data-rf]:checked')].map(el=>+el.dataset.rf);
 }
 function saveProfile(rerender){
@@ -956,7 +968,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const el=e.target;
   if(el.id==='fileCap'||el.id==='fileGal'){ const f=el.files[0]; el.value=''; A.onFile(f); return; }
-  if(el.closest && el.closest('#tab-profile') && (/^pf_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
+  if(el.closest && el.closest('#tab-profile') && (/^p[fl]_/.test(el.id) || el.matches('[data-ans],[data-inj],[data-rf]'))) saveProfile(el.dataset.ans==='dist');
 });
 document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());

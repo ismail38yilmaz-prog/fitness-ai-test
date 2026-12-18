@@ -15,7 +15,7 @@ const Store = {
 
 const DEFAULT_PROFILE = {
   name:'', age:30, sex:'e', weight:70, level:'int', days:4, equip:'gym', branch:'running',
-  ans:{}, injuries:[], redflags:[], goalText:'', goalDate:'', maxHr:'', rhrManual:''
+  ans:{}, injuries:[], redflags:[], goalText:'', goalDate:'', maxHr:'', rhrManual:'', lifts:{}
 };
 
 function localISO(d=new Date()){
@@ -133,6 +133,9 @@ function buildPlan(p, flags={}, rhrBase=null){
       if(!week[d]){ week[d] = {sid:resolve(sid)}; placed++; }
     }
     c.notes.push('Hafta maç gününe göre kuruldu: ağır kuvvet maçtan 4 gün önce, hız 2 gün önce, aktivasyon 1 gün önce.');
+  } else if(b.fixedOrder){
+    PATTERNS[n].forEach((day,k)=>{ if(list[k]) week[day]={sid:resolve(list[k])}; });
+    if(n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
   } else {
     const insts = list.slice(0,n).map(sid=>({sid:resolve(sid)}));
     const days = PATTERNS[n];
@@ -159,14 +162,32 @@ function buildPlan(p, flags={}, rhrBase=null){
     if(!inst) return {d, rest:true};
     const s = b.sessions[inst.sid];
     const r = s.build(c, inst);
-    r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean);
+    const seen = new Set();
+    r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean).filter(x=>{ if(seen.has(x.id)) return false; seen.add(x.id); return true; });
+    if(s.cat==='plyo') fitContacts(r, c.contacts);
+    const rms = oneRMs(p);
+    r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
     return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, ...r};
   });
   if(flags.landingRisk) c.notes.push('3D iniş testinde dizin içe kaçtığı görüldü: yüksek etkili sıçramalar iniş drilleriyle değiştirildi. Tekrar test ettiğinde kilit açılır.');
-  if(p.level==='beg') c.notes.push('Başlangıç seviyesi: depth jump gibi yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
+  if(out.some(s=>(s.ex||[]).some(x=>x.swapped && x.swapped.startsWith('seviye')))) c.notes.push('Başlangıç seviyesi: yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
   if(inj.size) c.notes.push('Ağrı bildirdiğin bölgeler için yüksek yüklü hareketler değiştirildi. Ağrı 2 haftadan uzun sürüyorsa ya da artıyorsa fizyoterapiste görün.');
   return {branch:b, c, week:out, notes:[...new Set(c.notes)]};
+}
+
+/* Sıçrama seansının toplam yer temasını bütçeye sığdırır (set sayısını azaltarak) */
+function contactsOf(x){ const n=parseInt(x.reps)||0; return (typeof x.sets==='number'?x.sets:parseInt(x.sets)||0) * n * (/yön|bacak/.test(String(x.reps))?2:1); }
+function fitContacts(r, budget){
+  const plyo = r.ex.filter(x=>x.id in EX && (EX[x.id].hi || ['snap','stick','pogo','cmj','skater','hurdle','box','depth','ssjump'].includes(x.id)));
+  let total = plyo.reduce((s,x)=>s+contactsOf(x),0);
+  for(let guard=0; total>budget && guard<20; guard++){
+    const big = plyo.filter(x=>x.sets>1).sort((a,b)=>contactsOf(b)-contactsOf(a))[0]; if(!big) break;
+    big.sets--; total = plyo.reduce((s,x)=>s+contactsOf(x),0);
+  }
+  // Hâlâ fazlaysa en sondaki (en az öncelikli) sıçrama hareketleri çıkarılır; iniş drilleri kalır
+  while(total>budget && plyo.length>2){ const x=plyo.pop(); r.ex.splice(r.ex.indexOf(x),1); total = plyo.reduce((s,y)=>s+contactsOf(y),0); }
+  r.lines.unshift(`Toplam yer teması ≈ ${total} (hedef ≤ ${budget}; seviyene ve takım antrenmanına göre).`);
 }
 
 function checkExercise(row, p, inj, flags){
@@ -182,6 +203,46 @@ function checkExercise(row, p, inj, flags){
   }
   const e = EX[id];
   return {...row, id, name: e.n[p.equip] || e.n.all || e.n.gym, cue:e.c, swapped: id!==row.id ? `${why}: ${EX[row.id].n[p.equip]||EX[row.id].n.all||EX[row.id].n.gym} yerine` : null};
+}
+
+/* ---------- Ağırlık reçetesi ----------
+   1RM: kullanıcının girdiği "ağırlık × tekrar" (Epley: w·(1+r/30)) ya da vücut ağırlığı ve seviyeden tahmin.
+   Seansta yük: %1RM = 1/(1+(tekrar+RIR)/30). Aralıklarda güvenli taraf seçilir (en çok tekrar, en yüksek RIR). */
+const LIFTS = [['squat','Squat'],['dl','Deadlift'],['bench','Bench press'],['row','Barbell/kablo row']];
+const BW_RATIO = { // vücut ağırlığına oranla tahmini 1RM [başlangıç, orta, ileri]
+  e:{squat:[0.75,1.25,1.75], dl:[1.0,1.5,2.0], bench:[0.6,0.9,1.25], row:[0.5,0.75,1.0]},
+  k:{squat:[0.5,0.9,1.3],   dl:[0.65,1.1,1.5], bench:[0.35,0.55,0.8], row:[0.3,0.5,0.7]}
+};
+function oneRMs(p){
+  const out={}, bw=+p.weight||70, L=LV[p.level]??1, sx=p.sex==='k'?'k':'e';
+  for(const [k] of LIFTS){
+    const l=(p.lifts||{})[k], w=+(l&&l.w), r=+(l&&l.r);
+    if(w>0 && r>0 && r<=15) out[k]={rm:w*(1+r/30), est:false};
+    else out[k]={rm:bw*BW_RATIO[sx][k][L], est:true};
+  }
+  return out;
+}
+/* hareket → [baz kaldırış, oran, birim]; birim: 'bar' (toplam), 'db' (el başı dambıl), 'db1' (tek dambıl) */
+const LOADMAP = {
+  gym:{squat:['squat',1,'bar'],trapdl:['dl',1,'bar'],rdl:['dl',0.7,'bar'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['dl',0.9,'bar'],
+       push:['bench',1,'bar'],ohp:['bench',0.62,'bar'],row:['row',1,'bar'],pullup:['row',0.9,'mach'],calf:['squat',0.2,'db1']},
+  home:{squat:['squat',0.45,'db1'],trapdl:['dl',0.4,'db1'],rdl:['dl',0.3,'db'],split:['squat',0.2,'db'],stepup:['squat',0.15,'db'],hipthrust:['squat',0.4,'db1'],
+       push:['bench',0.37,'db'],ohp:['bench',0.25,'db'],row:['row',0.45,'db1'],pullup:['row',0.45,'db1'],calf:['squat',0.2,'db1']}
+};
+const rangeMax = s => { const m=String(s).match(/(\d+)(?:\s*[–-]\s*(\d+))?/); return m ? +(m[2]||m[1]) : null; };
+function rirOf(row){ const m=String(row.note||'').match(/RIR\s*(\d)(?:\s*[–-]\s*(\d))?/); return m ? +(m[2]||m[1]) : 2; }
+function loadFor(row, p, rms){
+  const map = (LOADMAP[p.equip]||{})[row.id];
+  if(!map) return null;
+  const reps = rangeMax(row.reps); if(!reps || /sn/.test(String(row.reps))) return null;
+  const [base, ratio, unit] = map, rm = rms[base];
+  const pct = 1/(1+(reps+rirOf(row))/30);
+  let kg = rm.rm * ratio * pct;
+  const est = rm.est;
+  if(unit==='bar'){ kg = Math.max(20, Math.round(kg/2.5)*2.5); return {txt:`${kg.toLocaleString('tr-TR')} kg`, est}; }
+  if(unit==='mach'){ kg = Math.max(5, Math.round(kg/2.5)*2.5); return {txt:`${kg.toLocaleString('tr-TR')} kg (makine)`, est}; }
+  kg = Math.max(2, Math.round(kg/2)*2);
+  return {txt: unit==='db' ? `2 × ${kg} kg dambıl` : `${kg} kg dambıl`, est};
 }
 
 /* ---------- Hazırlık (readiness) ---------- */
@@ -257,7 +318,7 @@ function adaptSession(sess, r){
   if(r.zone==='green') return {sess, msg:null};
   if(r.zone==='amber'){
     if(sess.kind==='easy') return {sess, msg:null};
-    return {sess:{...sess, lines:['Bugün hacmi yaklaşık %30 azalt; efor RPE 7’yi geçmesin. Intervallerde tekrar sayısını azalt, sıçrama temaslarını %40 düşür.', ...sess.lines],
+    return {sess:{...sess, lines:['Bugün hacmi yaklaşık %30 azalt; efor RPE 7’yi geçmesin. Ağırlıkları yaklaşık %10 hafiflet, intervallerde tekrar sayısını azalt, sıçrama temaslarını %40 düşür.', ...sess.lines],
       ex:(sess.ex||[]).map(x=>({...x, sets: typeof x.sets==='number'? Math.max(1,x.sets-1) : x.sets}))}, msg:'Hafifletildi'};
   }
   if(sess.kind==='easy') return {sess:{...sess, lines:['Süreyi yaklaşık %30 kısalt, çok rahat tempoda kal.', ...sess.lines]}, msg:'Kısaltıldı'};
