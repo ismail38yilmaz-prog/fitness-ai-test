@@ -58,3 +58,11 @@
 - ✅ **Hızlı check-in:** her ekranda tek soru, emojili seçenekler, ~20 sn; HRV/nabız sadece saati olana soruluyor; dünkü antrenman kayıtlıysa sorulmuyor.
 - ✅ Uyarlama mesajları sade dilde ("her hareketten 1 set çıkardık…"); HRV/nabız girmeyene teknik etiketler gösterilmiyor.
 - 🔜 Sıradakiler: terimler (RIR, TRIMP, eşik…) sade dil + dokun-açıkla, plan günü menüsü, profil bölümlere ayrılması, form testi rehberi.
+
+## 18 Aralık — Canlı sesli koç
+- ✅ Form testi sekmesinde "Canlı sesli koç": telefon karşıda, kulaklıktan Türkçe sesli yönlendirme (tarayıcının kendi sesi, internet/ücret yok).
+- ✅ Squat (önden/yandan): tekrar sayma, "Biraz daha derine in", "Dizlerini dışarı it", "Göğsünü kaldır, sırtını dik tut", "Topuklarını yere bas".
+- ✅ Deadlift (yandan/önden): tekrar sayma, "Barı bacaklarına yakın tut", "Kalçan önden kalkıyor…", "Sırtını düz tut…" (dolaylı işaret), "Üstte kalçanı tam kilitle", tutuş genişliği.
+- ✅ Set sonu: tekrar sayısı + hangi tekrarda ne bozuldu + ağırlık önerisi (son tekrarlarda form bozulduysa / belirgin yavaşladıysa azalt; temiz ve sabit tempoysa artır). 12 sn hareketsizlikte set kendiliğinden biter.
+- ⚠️ Tek kamerayla bel yuvarlanması kesin ölçülemez; dolaylı işaretler kullanılıyor. Gerçek videolarla eşik ayarı yapılacak.
+- 🔜 Sıradaki hareketler: lunge, şınav, hip thrust, overhead press, bench (yandan); rehberli antrenman ile birleştirme (o anki harekete göre koç otomatik açılsın).

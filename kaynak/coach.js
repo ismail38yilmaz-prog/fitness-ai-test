@@ -1,0 +1,159 @@
+/* ===== FormCoach canlı sesli koç =====
+   Kamera + poz tahmini → tekrar sayma, anlık form komutları (sesli), set sonu ağırlık önerisi.
+   Not: tek kamerayla bel/sırt yuvarlanması kesin ölçülemez; dolaylı işaretler kullanılır. */
+
+const Voice = {
+  on: true, voice: null, busyUntil: 0, last: {}, curPrio: 0,
+  init(){
+    if(!('speechSynthesis' in window)) return;
+    const pick = () => { const vs = speechSynthesis.getVoices(); this.voice = vs.find(v=>/^tr/i.test(v.lang) && /yelda|female|kadın|google/i.test(v.name)) || vs.find(v=>/^tr/i.test(v.lang)) || null; };
+    pick(); speechSynthesis.onvoiceschanged = pick;
+  },
+  supported(){ return 'speechSynthesis' in window; },
+  // iOS: ilk konuşma bir dokunuşun içinde başlamalı
+  unlock(){ if(!this.supported()) return; this.init(); try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} },
+  say(text, {key=text, prio=1, cool=6000}={}){
+    if(!this.on || !this.supported() || !text) return false;
+    const now = Date.now();
+    if(this.last[key] && now-this.last[key] < cool) return false;
+    const speaking = speechSynthesis.speaking && now < this.busyUntil;
+    if(speaking && prio <= this.curPrio) return false;
+    if(speaking) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR'; if(this.voice) u.voice = this.voice; u.rate = 1.08; u.pitch = 1;
+    speechSynthesis.speak(u);
+    this.last[key] = now; this.curPrio = prio; this.busyUntil = now + 450 + text.length*65;
+    return true;
+  },
+  stop(){ try{ speechSynthesis.cancel(); }catch(e){} }
+};
+
+const COACH_EX = {
+  squat:   {name:'Squat', views:{front:'Önden', side:'Yandan'}, how:{front:'Telefonu 2–3 m önüne, kalça yüksekliğine koy. Baştan ayağa görün.', side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Baştan ayağa görün.'}},
+  deadlift:{name:'Deadlift', views:{side:'Yandan', front:'Önden'}, how:{side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Bar ve ayakların görünsün.', front:'Telefonu 2–3 m önüne koy. Tutuş genişliği ve dizler önden kontrol edilir.'}}
+};
+
+/* Saf hesap motoru: tarayıcıya bağlı değil, test edilebilir. */
+function makeCoach(ex, view){
+  const E = {ex, view, state:'wait', reps:0, log:[], visT:0, seen:false, cur:null, ema:{}, base:null, topMax:0, lastMoveT:0, events:[]};
+  const sm = (k, v, a=0.45) => { if(v==null || !isFinite(v)) return E.ema[k] ?? null; E.ema[k] = E.ema[k]==null ? v : E.ema[k]*(1-a)+v*a; return E.ema[k]; };
+  const vis = (lm,i) => (lm[i] && (lm[i].visibility ?? 1)) > 0.5;
+  const emit = (type, text, o={}) => { if(type==='cue' && E.cur && o.key){ E.cur.said=E.cur.said||{}; if(E.cur.said[o.key]) return; E.cur.said[o.key]=1; } E.events.push({type, text, ...o}); };
+  const side = lm => ((lm[23].visibility??1)+(lm[25].visibility??1)+(lm[27].visibility??1)) >= ((lm[24].visibility??1)+(lm[26].visibility??1)+(lm[28].visibility??1)) ? 'L' : 'R';
+  const I = {L:{sh:11,el:13,wr:15,hip:23,knee:25,ank:27,heel:29,toe:31,ear:7}, R:{sh:12,el:14,wr:16,hip:24,knee:26,ank:28,heel:30,toe:32,ear:8}};
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const angle = (a,b,c) => { const u={x:a.x-b.x,y:a.y-b.y,z:(a.z||0)-(b.z||0)}, v={x:c.x-b.x,y:c.y-b.y,z:(c.z||0)-(b.z||0)}; const d=u.x*v.x+u.y*v.y+u.z*v.z, n=Math.hypot(u.x,u.y,u.z)*Math.hypot(v.x,v.y,v.z); return n? Math.acos(Math.max(-1,Math.min(1,d/n)))*180/Math.PI : null; };
+  const valgus2D = (hip,knee,ank,mid) => { // pozitif = diz orta hatta doğru kaçıyor
+    const dev = 180 - angle(hip,knee,ank); const cr=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    const s1=Math.sign(cr(hip,ank,knee)), s2=Math.sign(cr(hip,ank,mid)); return (s1!==0 && s1===s2) ? dev : -dev; };
+
+  E.update = (lm, wl, W, H, t) => {
+    E.events = [];
+    if(!lm){ E.visT = E.visT||t; if(t-E.visT>1500) emit('cue','Tüm vücudun kadrajda olsun.',{key:'frame',prio:2,cool:9000}); return E; }
+    const need = [23,24,25,26,27,28].filter(i=>vis(lm,i)).length >= 4 && (vis(lm,11)||vis(lm,12));
+    if(!need){ if(!E.visT) E.visT=t; if(t-E.visT>1500) emit('cue','Tüm vücudun kadrajda olsun. Biraz geri çekil.',{key:'frame',prio:2,cool:9000}); return E; }
+    E.visT = 0;
+    if(!E.seen){ E.seen=true; emit('cue','Seni görüyorum. Hazır olduğunda başla.',{key:'seen',prio:3,cool:60000}); }
+    const P = i => ({x:lm[i].x*W, y:lm[i].y*H}), Wp = i => wl&&wl[i] ? {x:wl[i].x,y:wl[i].y,z:wl[i].z} : P(i);
+    const s = I[side(lm)], o = I[side(lm)==='L'?'R':'L'];
+    const leg = Math.max(1, dist(P(s.hip),P(s.ank)));
+    const mid = {x:(P(23).x+P(24).x)/2, y:(P(23).y+P(24).y)/2};
+    const shM = {x:(P(11).x+P(12).x)/2, y:(P(11).y+P(12).y)/2};
+    const flex = sm('flex', ['L','R'].map(k=>{ const q=I[k]; return vis(lm,q.knee)&&vis(lm,q.ank) ? 180-angle(Wp(q.hip),Wp(q.knee),Wp(q.ank)) : null; }).filter(v=>v!=null).reduce((a,v,_,arr)=>a+v/arr.length,0) || null);
+    const hipAng = sm('hip', angle(Wp(s.sh),Wp(s.hip),Wp(s.knee)));
+    const trunk = sm('trunk', Math.abs(Math.atan2(shM.x-mid.x, mid.y-shM.y))*180/Math.PI);
+    const depth = sm('depth', (P(s.hip).y - P(s.knee).y) / Math.max(1, dist(P(s.hip),P(s.knee))*1.0));
+    const valg = view==='front' ? sm('valg', Math.max(...['L','R'].map(k=>{ const q=I[k]; return vis(lm,q.knee)? valgus2D(P(q.hip),P(q.knee),P(q.ank),mid) : -99; }))) : null;
+    const heelUp = view==='side' && vis(lm,s.heel) ? sm('heel', (P(s.toe).y - P(s.heel).y)/leg) : null;  // topuk yükselince heel.y küçülür
+    if(!E.base && (ex==='squat' ? flex!=null && flex<25 : hipAng!=null && hipAng>160)){ E.base = {heel:heelUp, t}; }
+
+    if(ex==='squat') squat(t, {flex, trunk, depth, valg, heelUp});
+    else deadlift(t, {hipAng, flex, trunk, P, s, leg, lm});
+    return E;
+  };
+
+  function squat(t, m){
+    const {flex} = m; if(flex==null) return;
+    if(E.state==='wait' || E.state==='up'){
+      if(E.state==='wait') E.state='up';
+      if(flex>45){ E.state='down'; E.cur={t0:t, maxFlex:flex, maxDepth:m.depth??-9, valg:-99, trunk:0, heel:0, tBottom:null}; }
+      return;
+    }
+    const c = E.cur;
+    if(flex>c.maxFlex){ c.maxFlex=flex; c.tBottom=t; }
+    if(m.depth!=null) c.maxDepth=Math.max(c.maxDepth, m.depth);
+    if(m.valg!=null) c.valg=Math.max(c.valg, m.valg);
+    if(m.trunk!=null && view==='side') c.trunk=Math.max(c.trunk, m.trunk);
+    const heelLift = m.heelUp!=null && E.base && E.base.heel!=null ? (m.heelUp - E.base.heel) : 0;
+    c.heel=Math.max(c.heel, heelLift);
+    // anlık komutlar
+    if(view==='front' && m.valg>12) emit('cue','Dizlerini dışarı it.',{key:'valgus',prio:2,cool:5000});
+    if(view==='side' && m.trunk>50 && flex>60) emit('cue','Göğsünü kaldır, sırtını dik tut.',{key:'trunk',prio:2,cool:5000});
+    if(heelLift>0.045 && flex>50) emit('cue','Topuklarını yere bas.',{key:'heel',prio:2,cool:6000});
+    if(flex<30){
+      if(c.maxFlex<60){ E.state='up'; E.cur=null; return; } // yarım hareket, sayma
+      const deepOk = c.maxDepth > -0.12 || c.maxFlex >= 105;
+      const rep = {n:++E.reps, conc:(t-(c.tBottom||c.t0))/1000, deepOk, valgus:c.valg>12, trunk:c.trunk>50, heel:c.heel>0.045};
+      E.log.push(rep); E.state='up'; E.cur=null; E.lastMoveT=t;
+      emit('rep', String(rep.n), {prio:1});
+      if(!deepOk) emit('cue','Biraz daha derine in. Kalçan diz hizasına gelsin.',{key:'depth',prio:2,cool:4000});
+      else if(!rep.valgus && !rep.trunk && !rep.heel && rep.n%3===0) emit('cue','Güzel, böyle devam.',{key:'good',prio:1,cool:9000});
+    }
+  }
+
+  function deadlift(t, m){
+    const {hipAng, P, s, leg, lm} = m; if(hipAng==null) return;
+    if(E.state==='wait' || E.state==='up'){
+      if(E.state==='wait') E.state='up';
+      E.topMax = Math.max(E.topMax||0, hipAng);
+      if(hipAng<140){
+        if(E.reps>0 && E.topMax<165) emit('cue','Üstte kalçanı tam kilitle, kalçanı sık.',{key:'lock',prio:2,cool:8000});
+        E.state='down'; E.cur={t0:t, minHip:hipAng, tBottom:t, bar:0, hips:false, back:false, hipYb:null, shYb:null, grip:null};
+      }
+      return;
+    }
+    const c=E.cur, wr=P(s.wr), ank=P(s.ank), hip=P(s.hip), sh=P(s.sh), ear=P(s.ear);
+    if(hipAng<c.minHip){ c.minHip=hipAng; c.tBottom=t; c.hipYb=hip.y; c.shYb=sh.y; }
+    if(view==='side'){
+      const mf = lm[s.toe]&&lm[s.heel] ? (P(s.toe).x+P(s.heel).x)/2 : ank.x, bar = Math.abs(wr.x-mf)/leg;
+      if(hipAng<150 && bar>0.22){ c.bar=Math.max(c.bar,bar); emit('cue','Barı bacaklarına yakın tut.',{key:'bar',prio:2,cool:5000}); }
+      if(c.hipYb!=null && hipAng>c.minHip+8){ // kalkış
+        const dyHip=(c.hipYb-hip.y)/leg, dySh=(c.shYb-sh.y)/leg;
+        if(dyHip>0.15 && dySh<dyHip*0.35 && !c.hips){ c.hips=true; emit('cue','Kalçan önden kalkıyor. Göğsünü ve kalçanı birlikte kaldır.',{key:'hips',prio:2,cool:6000}); }
+      }
+      if(m.trunk>60 && (ear.y-sh.y)/leg>0.12 && !c.back){ c.back=true; emit('cue','Sırtını düz tut, göğsünü öne çıkar.',{key:'back',prio:2,cool:6000}); }
+    } else {
+      const lw=P(15), rw=P(16), ls=P(11), rs=P(12);
+      if(lw.y>hip.y){ const g=dist(lw,rw)/Math.max(1,dist(ls,rs)); c.grip=g;
+        if(g<0.85) emit('cue','Tutuşu biraz aç, omuz genişliğinde tut.',{key:'grip',prio:2,cool:10000});
+        else if(g>1.7) emit('cue','Tutuşu biraz daralt.',{key:'grip',prio:2,cool:10000}); }
+    }
+    if(hipAng>160){
+      if(c.minHip>125){ E.state='up'; E.cur=null; return; }
+      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, bar:c.bar>0.22, hips:c.hips, back:c.back};
+      E.log.push(rep); E.state='up'; E.cur=null; E.topMax=hipAng; E.lastMoveT=t;
+      emit('rep', String(rep.n), {prio:1});
+      if(!rep.bar && !rep.hips && !rep.back && rep.n%3===0) emit('cue','Güzel, temiz tekrar.',{key:'good',prio:1,cool:9000});
+    }
+  }
+
+  E.summary = () => {
+    const L=E.log, n=L.length; if(!n) return {n:0, text:'Tekrar algılanmadı. Tüm vücudunun göründüğünden emin ol.', advice:null, issues:[]};
+    const keys = ex==='squat' ? [['deepOk',false,'derinlik yetersizdi'],['valgus',true,'dizler içe kaçtı'],['trunk',true,'gövde öne düştü'],['heel',true,'topuklar kalktı']]
+                              : [['bar',true,'bar vücuttan uzaklaştı'],['hips',true,'kalça önden kalktı'],['back',true,'sırt düzlüğü bozuldu']];
+    const bad = r => keys.some(([k,v])=>r[k]===v);
+    const issues = keys.map(([k,v,txt])=>({txt, c:L.filter(r=>r[k]===v).length})).filter(x=>x.c);
+    const third = Math.max(1, Math.floor(n/3));
+    const early = L.slice(0,third).filter(bad).length, late = L.slice(-third).filter(bad).length;
+    const c0 = L.slice(0,Math.min(2,n)).reduce((a,r)=>a+r.conc,0)/Math.min(2,n), cN = L[n-1].conc;
+    const slowed = n>=4 && cN > c0*1.6;
+    let advice;
+    if(n>=3 && (late>early && late>=Math.ceil(third/2) || slowed && late>0)) advice = {k:'down', text:'Formun son tekrarlarda bozuldu. Bu ağırlık bugün için ağır; sonraki sette yüzde beş ile on azalt.'};
+    else if(slowed) advice = {k:'same', text:'Son tekrarlar belirgin yavaşladı; sete yakın bitirdin. Ağırlığı aynı tut.'};
+    else if(!issues.length) advice = {k:'up', text:'Form çok temiz ve tempon sabit. Sonraki sette ağırlığı biraz artırabilirsin.'};
+    else advice = {k:'same', text:'Ağırlık uygun; önce formu oturtalım, sonra artırırız.'};
+    const text = `Set bitti. ${n} tekrar.` + (issues.length? ' ' + issues.map(x=>`${x.c} tekrarda ${x.txt}`).join(', ') + '.' : ' Hepsi temiz.');
+    return {n, text, advice, issues, slowed};
+  };
+  return E;
+}

@@ -281,6 +281,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
 @media(max-width:900px){#shell .bigfoot{margin-left:-16px;margin-right:-16px}}
 </style>
 
+<div id="lc" class="hidden" role="dialog" aria-label="Canlı sesli koç"></div>
 <div id="gp" class="hidden" role="dialog" aria-label="Rehberli antrenman"></div>
 <div id="qc" class="hidden" role="dialog" aria-label="Sabah check-in"></div>
 <!-- Diyalog -->
@@ -297,6 +298,7 @@ window.addEventListener('error',function(e){var b=document.getElementById('errBo
 <script src="engine.js"></script>
 <script src="live.js"></script>
 <script src="analysis.js"></script>
+<script src="coach.js"></script>
 <script src="app.js"></script>
 <style id="theme">
 /* ===== FormCoach tema v2 — ferah, açık zemin; fotoğraf yüzeyleri koyu ===== */
@@ -513,6 +515,22 @@ details.more[open] summary::after{content:"–"}
 
 .foot .gains div{background:rgba(255,255,255,.1)!important;border:0!important;color:#fff}
 @media(max-width:760px){.hero .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* canlı sesli koç */
+.lccard{border-color:rgba(43,80,255,.35);margin-bottom:6px}
+#lc{position:fixed;inset:0;z-index:85;background:#000;color:#fff;display:flex;flex-direction:column}
+#lc .gptop{max-width:none}
+#lc .btn:not(.gold){background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+.lcstage{position:relative;flex:1;min-height:0}
+.lcstage .stage{position:absolute;inset:0;max-height:none;border-radius:0;border:0;background:#000}
+.lcstage .stage video,.lcstage .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lchud{position:absolute;left:0;right:0;bottom:0;padding:18px 20px;display:flex;gap:16px;align-items:flex-end;background:linear-gradient(180deg,transparent,rgba(0,0,0,.85))}
+.lcrep{text-align:center;flex:none}
+.lcrep b{display:block;font-family:var(--disp);font-stretch:112%;font-weight:900;font-size:clamp(64px,18vw,120px);line-height:.9}
+.lcrep span{font-size:13px;color:rgba(255,255,255,.7)}
+.lccue{font-size:clamp(18px,4.6vw,26px);font-weight:700;line-height:1.25;padding-bottom:8px}
+.lcbar{display:flex;gap:10px;justify-content:center;padding:12px 20px calc(var(--sb) + 16px);background:#000}
+.lcbar .btn{flex:1;max-width:280px}
 </style>
 </body>
 </html>
