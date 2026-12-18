@@ -14,9 +14,12 @@
      GET    /api/wearables     yapılandırılmış sağlayıcılar + bağlantılar
      GET    /api/wearables/summary  son aktiviteler, uyku, HRV (anlık, saklanmaz)
      GET/POST /api/strava/webhook   Strava erişim iptali bildirimi
+     POST   /api/coach         AI koç (Claude, araç kullanımlı, günlük sınır)
+     GET    /api/admin/ai-usage  AI kullanım/maliyet raporu (ADMIN_EMAIL)
    Güvenlik: PBKDF2-SHA256 şifre özeti, HttpOnly+Secure çerez, token’ın yalnızca özeti saklanır,
    değiştiren isteklerde X-FC başlığı (CSRF), 10 hatalı girişte 15 dk kilit, gövde boyut sınırı.
 */
+import {coach, aiUsage} from './coach.js';
 import {connectStart, connectCallback, listConnections, disconnect, deleteAllConnections, summary, stravaWebhook, providerStatus} from './wearables.js';
 const KEYS = ['profile','checkins','analyses','flags','sessions'];
 const SESSION_DAYS = 30;
@@ -84,6 +87,8 @@ async function route(req, env, url) {
     return Response.redirect(r.redirect, 302);
   }
   if (cn && m === 'DELETE') { await disconnect(env, user, cn[1]); return json({ok: true}); }
+  if (p === '/api/coach' && m === 'POST') { const r = await coach(env, user, await body(req)); return json(r.data, r.status); }
+  if (p === '/api/admin/ai-usage' && m === 'GET') { const r = await aiUsage(env, user, url); return json(r.data, r.status); }
   if (p === '/api/wearables' && m === 'GET') return json({providers: providerStatus(env), connections: await listConnections(env, user)});
   if (p === '/api/wearables/summary' && m === 'GET') return json(await summary(env, user));
 
@@ -117,6 +122,8 @@ async function route(req, env, url) {
     await deleteAllConnections(env, user);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM user_data WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT NOT NULL, day TEXT NOT NULL, msgs INTEGER NOT NULL DEFAULT 0, calls INTEGER NOT NULL DEFAULT 0, in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))'),
+      env.DB.prepare('DELETE FROM ai_usage WHERE user_id = ?').bind(String(user.id)),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)
     ]);
@@ -192,7 +199,7 @@ async function currentUser(req, env) {
 }
 
 async function publicUser(env, user) {
-  return {email: user.email, plan: user.plan, created_at: user.created_at, quota: await quota(env, user)};
+  return {email: user.email, plan: user.plan, created_at: user.created_at, quota: await quota(env, user), admin: !!env.ADMIN_EMAIL && user.email === String(env.ADMIN_EMAIL).toLowerCase(), ai: !!env.ANTHROPIC_API_KEY};
 }
 
 /* ---------- Plan / kota ---------- */

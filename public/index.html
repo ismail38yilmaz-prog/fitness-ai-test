@@ -202,6 +202,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
     <button class="brand" id="homeBtn" aria-label="Ana sayfa"><div class="logo">FC</div>FORMCOACH</button>
     <button class="nv" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Bugün</button>
     <button class="nv" data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Haftalık plan</button>
+    <button class="nv" data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Koçun</button>
     <button class="nv" data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>Form testi</button>
     <button class="nv" data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Sporcu profili</button>
     <button class="nv" data-act="wearSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/></svg><span id="sideWear">Saat bağla</span></button>
@@ -214,6 +215,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
   <main>
     <section id="tab-today" data-tab></section>
     <section id="tab-plan" data-tab class="hidden"></section>
+    <section id="tab-coach" data-tab class="hidden"></section>
     <section id="tab-analyze" data-tab class="hidden"></section>
     <section id="tab-profile" data-tab class="hidden"></section>
     <div id="footApp"></div>
@@ -221,6 +223,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
   <nav class="tabs" aria-label="Bölümler"><div class="in">
     <button data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Bugün</button>
     <button data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Plan</button>
+    <button data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Koç</button>
     <button data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>Form testi</button>
     <button data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
   </div></nav>
@@ -2009,6 +2012,8 @@ function go(t){
   document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+t));
   document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current', b.dataset.nav===t?'page':'false'));
   if(t!=='analyze'){ A.stopLive(); if(LC.on) LC.stop(); }
+  if($('footApp')) $('footApp').classList.toggle('hidden', t==='coach');
+  if(t==='coach') renderCoach();
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
@@ -2292,7 +2297,7 @@ function renderToday(){
   const e = todayEntry(), r = e ? readiness(e, hist) : null;
   const P = plan(), dow = dowIdx();
   const sess = P.week[dow];
-  const ad = adaptSession(sess, r);
+  const ad = todayAdapt(sess, r);
   $('hdrScore').innerHTML = r ? (r.zone==='ill'?`<span class="risk">Hasta</span>`:`Hazırlık: <b class="${zoneTxt[r.zone][1]}">${r.score}</b>`) : 'Hazırlık: —';
   const d = draft();
   $('tab-today').innerHTML = `
@@ -2613,7 +2618,7 @@ function renderPlan(){
       <ul class="small" style="margin:0;padding-left:18px">${['Zorlu seanslar mümkün olduğunca yan yana konmaz; aralarına kolay gün ya da dinlenme gelir.','Haftada en az bir tam dinlenme günü.',...P.notes].map(n=>`<li style="margin-bottom:4px">${esc(n)}</li>`).join('')}</ul></div>
   </div>
   <div class="week">${P.week.map(s=>{
-    const show = s.d===dow ? adaptSession(s, r).sess : s;
+    const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
@@ -2705,7 +2710,9 @@ function renderProfile(){
     <div class="grid" style="gap:8px">${RED_FLAGS.map((t,i)=>`<label class="ck"><input type="checkbox" data-rf="${i}" ${p.redflags.includes(i)?'checked':''}>${esc(t)}</label>`).join('')}</div></div>
   </details>
 
-  <div class="blk"><h3>Hesap ve verilerim</h3>${accountHTML()}</div>
+  <div class="blk"><h3>Hesap ve verilerim</h3>${accountHTML()}
+    ${Store.get('aiConsent',false)?`<div class="row" style="margin-top:12px;justify-content:space-between"><span class="small">AI koç izni verildi</span><button class="btn sm" data-act="aiRevoke">İzni geri al</button></div>`:''}
+    ${Cloud.user&&Cloud.user.admin?`<div class="row" style="margin-top:12px;justify-content:space-between"><span class="small">Yönetici: AI kullanım ve maliyet raporu</span><button class="btn sm" data-act="aiUsage">Raporu göster</button></div><div id="aiUsageBox"></div>`:''}</div>
   <div class="row" style="margin-top:18px"><button class="btn gold" data-go="plan">Planımı gör</button><button class="btn" data-act="obAgain">Kurulumu baştan yap</button><button class="btn" data-act="wipe">Bu cihazdaki verileri sil</button></div>`;
 }
 function readProfile(){
@@ -2972,6 +2979,124 @@ function withConsent(fn){
 }
 
 
+/* ---------- AI KOÇ (yazılı sohbet) ---------- */
+const DAY_KEYS = ['pzt','sal','car','per','cum','cmt','paz'];
+function todayAdapt(s, r){
+  const ov = (weekState().adj||{})[dowIdx()];
+  if(!s || s.rest) return {sess:s, msg:null};
+  if(ov==='rest') return {sess:{...s, orig:s.name, name:'Bugün dinlen', kind:'rest', ex:[], lines:['Koçunla konuştuğunuz gibi bugün antrenman yok.','İstersen 20–30 dk hafif yürüyüş ve esneme.']}, msg:'Koçunla konuştuğunuz gibi bugün dinlenme. Planın bozulmadı.'};
+  if(ov==='easier') return adaptSession(s,{zone:'amber'});
+  if(ov==='recovery') return adaptSession({...s, kind: s.kind==='easy'?'mod':s.kind},{zone:'red'});
+  return adaptSession(s, r);
+}
+function dayFromKey(k){ const t=dowIdx(); return k==='bugun'?t : k==='yarin'?Math.min(6,t+1) : k==='dun'?Math.max(0,t-1) : DAY_KEYS.indexOf(k); }
+function coachContext(){
+  const P=plan(), w=weekState(), en=todayEntry(), r=en?readiness(en,hist):null, t=dowIdx();
+  const exs = s => (s.ex||[]).map(x=>`${x.name} ${x.sets}×${x.reps}${x.load?' @'+String(x.load).replace(/\s*\*$/,''):''}`);
+  return JSON.stringify({
+    tarih: TODAY, bugun: DAY_KEYS[t],
+    profil: {brans: branch().name, seviye: profile.level, gun_hafta: profile.days, ekipman: profile.equip, yas: profile.age, cinsiyet: profile.sex, kilo: profile.weight, boy: profile.height,
+      branş_cevapları: profile.ans, hedef: profile.target||null, kaldırışlar: profile.lifts, kilo_ayarı: profile.liftAdj||{}, ağrı_bölgeleri: profile.injuries, sabit_hafta: profile.recurring||{}},
+    hafta: P.week.map(s=>({gun: DAY_KEYS[s.d], durum: s.pre?'başlamadan önce': s.busy?'meşgul': s.rest?'dinlenme': s.cat==='match'?'maç':(w.done||[]).includes(s.d)?'yapıldı':(w.missed||[]).includes(s.d)?'kaçırıldı':s.d<t?'geçti':'planlı',
+      seans: s.rest?null:s.name, tur: s.kind, ...(s.d>=t && s.d<=t+2 && !s.rest ? {detay: exs(s).slice(0,8), notlar:(s.lines||[]).slice(0,3)} : {})})),
+    bugun_ayar: (w.adj||{})[t]||null,
+    hazirlik: r ? {skor: r.score, bolge: r.zone, mesaj: r.msg||null} : 'bugün check-in yok',
+    checkin_son14: hist.slice(-14).map(h=>({t:h.date, uyku:h.sleep, uyku_kalite:h.sq, agri:h.sore, stres:h.stress, enerji:h.energy, hrv:h.hrv||null, nabiz:h.rhr||null, dun_rpe:h.rpe, dun_dk:h.min})),
+    antrenmanlar_son10: Store.get('sessions',[]).filter(s=>s.source!=='strava').slice(0,10).map(s=>({t:s.date, ad:s.name, dk:s.minutes, rpe:s.rpe, yuk:s.load, ort_nabiz:s.avgHr||null, setler:(s.setLog||[]).slice(0,30)})),
+    sesli_koç_setleri: Store.get('coachSets',[]).slice(0,5),
+    form_testi: analyses.slice(0,3).map(a=>({t:a.date, test:a.test, bulgular:a.items.filter(i=>i.s==='warn'||i.s==='risk').map(i=>i.t)})),
+    plan_notlari: (P.c.notes||[]).slice(0,4)
+  });
+}
+const COACH = { busy:false, chat: Store.get('coachChat',[]) };
+function coachSave(){ COACH.chat = COACH.chat.slice(-60); Store.set('coachChat', COACH.chat, true); }
+function runTool(name, inp){
+  const w = weekState(), t = dowIdx(), say = [];
+  const uniq = a => [...new Set(a.map(Number))];
+  if(name==='set_days'){
+    profile.recurring = profile.recurring || {busy:[], match:[]};
+    (inp.days||[]).forEach(({day,status})=>{ const d=dayFromKey(day); if(d<0) return;
+      ['busy','match','free','missed','done'].forEach(k=>{ w[k]=(w[k]||[]).filter(x=>+x!==d); });
+      if(inp.recurring && ['busy','match','free'].includes(status)){ ['busy','match'].forEach(k=>profile.recurring[k]=(profile.recurring[k]||[]).filter(x=>+x!==d)); if(status!=='free') profile.recurring[status]=uniq([...(profile.recurring[status]||[]), d]); }
+      else w[status]=uniq([...(w[status]||[]), d]);
+      say.push(`${DAYS[d]}: ${({busy:'meşgul',match:'maç günü',free:'müsait',missed:'kaçırıldı',done:'yapıldı'})[status]}${inp.recurring?' (her hafta)':''}`); });
+    if(inp.recurring) Store.set('profile', profile);
+    saveWeek(w);
+  } else if(name==='adjust_today'){
+    w.adj = w.adj||{}; if(inp.mode==='normal') delete w.adj[t]; else w.adj[t]=inp.mode; saveWeek(w);
+    say.push('Bugün: '+({easier:'seans hafifletildi',recovery:'toparlanmaya çevrildi',rest:'dinlenme',normal:'normal plana dönüldü'})[inp.mode]);
+  } else if(name==='move_session_to_today'){
+    w.pull=t; saveWeek(w); const s=plan().week[t]; say.push(s&&!s.rest?`Bugüne alındı: ${s.name}`:'Bugün uygun değil (meşgul ya da maç günü)');
+  } else if(name==='set_pain'){
+    const inj=new Set(profile.injuries||[]); inp.active?inj.add(inp.region):inj.delete(inp.region); profile.injuries=[...inj]; Store.set('profile',profile);
+    const nm=(INJURIES.find(i=>i[0]===inp.region)||[,inp.region])[1]; say.push(inp.active?`Ağrı işaretlendi: ${nm} — zorlayan hareketler değiştirildi`:`Ağrı kaldırıldı: ${nm}`);
+  } else if(name==='log_set'){
+    const log=Store.get('coachLog',[]); log.unshift({date:TODAY, ...inp}); Store.set('coachLog', log.slice(0,300));
+    if(inp.lift && inp.rir!=null){ profile.liftAdj=profile.liftAdj||{}; const f = inp.rir>=4?1.025 : inp.rir===0?0.95 : 1; if(f!==1){ profile.liftAdj[inp.lift]=Math.round((+(profile.liftAdj[inp.lift])||1)*f*1000)/1000; Store.set('profile',profile); } }
+    say.push(`Set kaydedildi: ${inp.exercise}${inp.weight_kg?' '+inp.weight_kg+' kg':''} × ${inp.reps}${inp.rir!=null?` (RIR ${inp.rir})`:''}`);
+  } else if(name==='set_lift'){
+    profile.lifts=profile.lifts||{}; profile.lifts[inp.lift]={w:String(inp.weight_kg), s:String(inp.sets||''), r:String(inp.reps)}; if(profile.liftAdj) delete profile.liftAdj[inp.lift]; Store.set('profile',profile);
+    say.push(`${(LIFTS.find(l=>l[0]===inp.lift)||[,inp.lift])[1]}: ${inp.weight_kg} kg${inp.sets?' × '+inp.sets+' set':''} × ${inp.reps} tekrar kaydedildi`);
+  } else if(name==='record_workout'){
+    const date = inp.day==='dun' ? addDays(TODAY,-1) : TODAY, list=Store.get('sessions',[]);
+    list.unshift({date, start:new Date(date+'T12:00').toISOString(), name:inp.title, minutes:inp.minutes, rpe:inp.rpe, load:inp.minutes*inp.rpe, source:'koç'}); Store.set('sessions', list.slice(0,1000));
+    if(date===TODAY){ w.done=uniq([...(w.done||[]), t]); saveWeek(w); } else if(t>0){ w.done=uniq([...(w.done||[]), t-1]); w.missed=(w.missed||[]).filter(x=>+x!==t-1); saveWeek(w); }
+    say.push(`Antrenman kaydedildi: ${inp.title}, ${inp.minutes} dk, RPE ${inp.rpe}`);
+  } else if(name==='update_profile'){
+    if(inp.days_per_week) profile.days=inp.days_per_week; if(inp.level) profile.level=inp.level; if(inp.equipment) profile.equip=inp.equipment; if(inp.branch && BRANCHES.some(b=>b.id===inp.branch)) profile.branch=inp.branch;
+    Store.set('profile',profile); say.push('Program ayarları güncellendi');
+  } else return {ok:false, text:'Bilinmeyen araç'};
+  const P=plan(), today=P.week[t];
+  return {ok:true, actions:say, text: say.join('; ') + ` | Güncel bugün: ${today.rest?'dinlenme':today.name} | Hafta: ` + P.week.map(s=>DAY_KEYS[s.d]+'='+(s.busy?'meşgul':s.rest?'off':s.name)).join(', ')};
+}
+async function coachSend(text){
+  text = String(text||'').trim(); if(!text || COACH.busy) return;
+  if(!Cloud.enabled){ toast('AI koç canlı sitede, hesabına giriş yapınca çalışır.'); return; }
+  if(!Cloud.user){ toast('AI koç için önce hesabına giriş yap.'); go('profile'); return; }
+  COACH.chat.push({role:'user', text, t:Date.now()}); coachSave(); COACH.busy=true; renderCoach();
+  const hist2 = COACH.chat.slice(-12).filter(m=>m.text).map(m=>({role:m.role, content:m.text}));
+  while(hist2.length && hist2[0].role!=='user') hist2.shift();
+  const msgs = hist2; let actions=[], reply='', newTurn=true;
+  try{
+    for(let i=0;i<6;i++){
+      const res = await Cloud.api('/coach', {method:'POST', body:JSON.stringify({messages:msgs, context:coachContext(), consent:true, newTurn, today:`${TODAY} ${DAYS[dowIdx()]}`})});
+      newTurn=false;
+      if(res.remaining!=null) COACH.remaining=res.remaining;
+      const blocks=res.content||[], uses=blocks.filter(b=>b.type==='tool_use');
+      reply += blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+      if(res.stop_reason!=='tool_use' || !uses.length) break;
+      msgs.push({role:'assistant', content:blocks});
+      msgs.push({role:'user', content:uses.map(u=>{ let r; try{ r=runTool(u.name,u.input||{}); }catch(e){ r={ok:false,text:'Hata: '+e.message}; } (r.actions||[]).forEach(a=>actions.push(a)); return {type:'tool_result', tool_use_id:u.id, content:r.text}; })});
+      reply += reply ? '\n' : '';
+    }
+    COACH.chat.push({role:'assistant', text:reply.trim()||'Tamam.', actions, t:Date.now()});
+  }catch(e){ COACH.chat.push({role:'assistant', text:e.message||'Bağlantı hatası. Tekrar dene.', err:true, t:Date.now()}); }
+  COACH.busy=false; coachSave(); renderCoach(); if(actions.length){ renderToday(); renderPlan(); }
+}
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[-•] (.+)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`).replace(/\n/g,'<br>').replace(/<\/li><br>/g,'</li>');
+const COACH_SUGG = ['Bugün yorgunum, ne yapayım?','Salı günü işim var, gidemeyeceğim','Deadliftte arka bacağımda hafif ağrı var','100 kg squat 5 tekrar yaptım, zordu','Bu haftaki verilerimi yorumla'];
+function renderCoach(){
+  const el=$('tab-coach'); if(!el) return;
+  const consent = Store.get('aiConsent',false);
+  const head = `<div class="chead"><div><h2 class="disp" style="font-size:clamp(30px,5vw,44px)">Koçun</h2><p class="small mute" style="margin:4px 0 0">Ne olduğunu yaz: işin var, yorgunsun, ağrın var, setin nasıl geçti. Planını buna göre değiştiririm.</p></div>${COACH.chat.length?'<button class="btn sm" data-act="coachClear" style="white-space:nowrap">Temizle</button>':''}</div>`;
+  if(!Cloud.enabled){ el.innerHTML = head+`<div class="card"><b>AI koç canlı sitede çalışır.</b><p class="small mute">Bu önizlemede sunucu yok. Uygulamanın kendi adresinde hesabına giriş yapınca koçunla yazışabilirsin.</p></div>`; return; }
+  if(!Cloud.user){ el.innerHTML = head+`<div class="card"><b>Koçunla yazışmak için giriş yap.</b><p class="small mute">Konuşmaların ve planın hesabına bağlı kalır.</p><button class="btn gold" data-go="profile">Giriş yap / hesap aç</button></div>`; return; }
+  if(Cloud.user.ai===false){ el.innerHTML = head+`<div class="card"><b>AI koç henüz etkin değil.</b><p class="small mute">Sunucuya yapay zekâ anahtarı eklendiğinde burası açılacak.</p></div>`; return; }
+  if(!consent){ el.innerHTML = head+`<div class="card"><h3 style="font-size:20px;font-weight:850">Başlamadan önce</h3>
+    <p class="small">Sana cevap verebilmek için mesajların ve antrenman özetin (profil, haftalık plan, check-in ve antrenman kayıtların, form testi bulguların) yapay zekâ sağlayıcımız Anthropic'e (ABD) gönderilir. Strava verilerin gönderilmez. Koç doktor değildir; teşhis koymaz.</p>
+    <p class="small mute">Bu izni Profil &gt; Hesap bölümünden istediğin zaman geri alabilirsin. Ayrıntılar gizlilik politikasında.</p>
+    <button class="btn gold" data-act="aiConsent">Kabul ediyorum</button></div>`; return; }
+  const msgs = COACH.chat.map(m=>`<div class="msg ${m.role}${m.err?' err':''}"><div class="bub">${md(m.text)}</div>${(m.actions||[]).length?`<div class="acts">${m.actions.map(a=>`<span>✓ ${esc(a)}</span>`).join('')}</div>`:''}</div>`).join('');
+  el.innerHTML = head + `<div class="chat" id="chatBox">${msgs || `<div class="cempty"><p class="small mute">Örnek: “Bugün pazartesi, işim var gidemiyorum.” ya da “Deadliftte arka bacağımda ağrı var.” Başka bir uygulamadaki planını da yapıştırabilirsin.</p><div class="sugg">${COACH_SUGG.map(s=>`<button data-sugg="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`}
+    ${COACH.busy?'<div class="msg assistant"><div class="bub typing"><i></i><i></i><i></i></div></div>':''}</div>
+    <form class="cin" id="coachForm"><textarea id="coachIn" rows="1" maxlength="8000" placeholder="Koçuna yaz…" ${COACH.busy?'disabled':''}></textarea><button class="btn gold" type="submit" ${COACH.busy?'disabled':''} aria-label="Gönder">Gönder</button></form>
+    ${COACH.remaining!=null?`<p class="tiny mute" style="text-align:center;margin:6px 0 0">Bugün ${COACH.remaining} mesaj hakkın kaldı</p>`:''}`;
+  if(tab==='coach') requestAnimationFrame(()=>{ const f=$('coachForm'); f&&f.scrollIntoView({block:'end'}); });
+  const ta=$('coachIn'); if(ta){ ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(160,ta.scrollHeight)+'px'; });
+    ta.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.shiftKey && !('ontouchstart' in window)){ e.preventDefault(); coachSend(ta.value); } }); }
+  $('coachForm').addEventListener('submit',e=>{ e.preventDefault(); coachSend($('coachIn').value); });
+}
+
 /* ---------- CANLI SESLİ KOÇ ---------- */
 const LC = { ex:'squat', view:'front', on:false, stream:null, coach:null, lastRepT:0, cue:'', sum:null,
   async start(){
@@ -3028,10 +3153,11 @@ function restSec(r, x){ // "2–3 dk" → 150 sn (aralığın ortası); boşsa h
   if(x){ const reps=numOf(x.reps); if(x.load && reps!=null && reps<=6) return 150; if(x.load) return 90; if(/sn|dk/.test(String(x.reps))) return 30; }
   return 60; }
 let GP=null, gpTick=null, gpLock=null;
+function scaleLoad(str, f){ return String(str).replace(/\d+(?:[.,]\d+)?/, m=>{ const n=+m.replace(',','.')*f, st=n>=20?2.5:1; return String(Math.max(st, Math.round(n/st)*st)).replace('.',','); }); }
 function gpStart(sess){
   const ex=(sess.ex||[]).map(x=>({...x, n:Math.max(1,Math.round(numOf(x.sets)||1))}));
   if(!ex.length) return;
-  GP={name:sess.name, ex, i:0, set:1, phase:'work', restEnd:0, restTotal:0, t0:Date.now(), doneSets:0, totalSets:ex.reduce((a,x)=>a+x.n,0), skipped:0};
+  GP={name:sess.name, ex, i:0, set:1, phase:'work', restEnd:0, restTotal:0, t0:Date.now(), doneSets:0, totalSets:ex.reduce((a,x)=>a+x.n,0), skipped:0, log:[], last:null};
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>gpLock=l).catch(()=>{}); }catch(e){}
   $('gp').classList.remove('hidden'); document.body.style.overflow='hidden'; gpRender();
   clearInterval(gpTick); gpTick=setInterval(gpTimer,250);
@@ -3049,12 +3175,12 @@ function gpTimer(){
 function gpNextAfterRest(){ GP.phase='work'; gpRender(); }
 function gpAdvance(){ // setten sonra
   const x=GP.ex[GP.i];
-  GP.doneSets++;
+  GP.doneSets++; GP.last={i:GP.i, set:GP.set, ex:x.name, id:x.id, load:x.load?String(x.load).replace(/\s*\*$/,''):null, reps:x.reps, rir:null}; GP.log.push(GP.last);
   if(GP.set<x.n){ GP.set++; return gpRest(restSec(x.rest,x)); }
   if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; return gpRest(Math.max(30,restSec(x.rest,x))); }
   GP.phase='end'; gpRender();
 }
-function gpRest(sec){ GP.phase='rest'; GP.restTotal=sec; GP.restEnd=Date.now()+sec*1000; gpRender(); gpTimer(); }
+function gpRest(sec){ GP.adjMsg=''; GP.phase='rest'; GP.restTotal=sec; GP.restEnd=Date.now()+sec*1000; gpRender(); gpTimer(); }
 function gpSkipEx(){ const x=GP.ex[GP.i]; GP.skipped+= x.n-GP.set+1; if(GP.i<GP.ex.length-1){ GP.i++; GP.set=1; GP.phase='work'; gpRender(); } else { GP.phase='end'; gpRender(); } }
 const plainRIR = x => { const m=String(x.note||'').match(/RIR\s*(\d)/i); return m?`Son tekrarda ${m[1]} tekrar daha yapabilecek kadar zor olsun.`:''; };
 function gpRender(){
@@ -3076,6 +3202,7 @@ function gpRender(){
     body=`<div class="gpk">Dinlen</div>
       <div class="gpring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle id="gpRing" cx="100" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"/></svg><b id="gpCount"></b></div>
       <p class="gpnext">${nextTxt}${nx.load?` · ${esc(String(nx.load).replace(/\s*\*$/,''))}`:''}</p>
+      ${GP.last?`<div class="gpfb"><p>Son set nasıldı?</p><div class="row">${[[4,'Çok kolaydı'],[2,'Tam kıvamında'],[0,'Çok zordu'],[-1,'Tamamlayamadım']].map(([v,l])=>`<button data-gpfb="${v}" aria-pressed="${GP.last.rir===v}">${l}</button>`).join('')}</div>${GP.adjMsg?`<div class="gpadj">${esc(GP.adjMsg)}</div>`:''}</div>`:''}
       <div class="gpact row" style="justify-content:center"><button class="btn lg" data-act="gpPlus">+15 sn</button><button class="btn gold lg" data-act="gpGo">Dinlenmeyi geç</button></div>`;
   } else {
     const min=Math.max(1,Math.round((Date.now()-GP.t0)/60000));
@@ -3089,10 +3216,15 @@ function gpRender(){
 }
 function gpFinish(rpe){
   const min=Math.max(1,Math.round((Date.now()-GP.t0)/60000)), name=GP.name;
-  const list=Store.get('sessions',[]); list.unshift({date:TODAY, start:new Date(GP.t0).toISOString(), name, minutes:min, rpe, load:rpe*min, source:'rehber', sets:GP.doneSets}); Store.set('sessions',list.slice(0,1000));
+  const setLog=GP.log.map(s=>({ex:s.ex, kg:s.load, tekrar:s.reps, rir:s.rir}));
+  const list=Store.get('sessions',[]); list.unshift({date:TODAY, start:new Date(GP.t0).toISOString(), name, minutes:min, rpe, load:rpe*min, source:'rehber', sets:GP.doneSets, setLog}); Store.set('sessions',list.slice(0,1000));
+  const fb=GP.log.filter(s=>s.rir!=null && s.load), byBase={};
+  fb.forEach(s=>{ const b=((LOADMAP[profile.equip]||{})[s.id]||[])[0]; if(b) (byBase[b]=byBase[b]||[]).push(s.rir); });
+  const auto=Object.keys(byBase).length;
+  if(auto){ profile.liftAdj=profile.liftAdj||{}; Object.entries(byBase).forEach(([b,r])=>{ const f = r.includes(-1)?0.95 : r.reduce((x,y)=>x+y,0)/r.length>=3.5?1.025 : 1; profile.liftAdj[b]=Math.round((+(profile.liftAdj[b])||1)*f*1000)/1000; }); Store.set('profile',profile); }
   gpClose();
   const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w);
-  renderToday(); renderPlan(); askLoadFeedback();
+  renderToday(); renderPlan(); if(auto) toast('Antrenman kaydedildi. Set geri bildirimlerine göre sonraki kilolar ayarlandı.'); else askLoadFeedback();
 }
 function askLoadFeedback(){
   const s=plan().week[dowIdx()], bases=[...new Set(((s&&s.ex)||[]).filter(x=>x.load).map(x=>((LOADMAP[profile.equip]||{})[x.id]||[])[0]).filter(Boolean))];
@@ -3153,6 +3285,10 @@ document.addEventListener('click', e=>{
     if(d.act==='gpSet') return gpAdvance();
     if(d.act==='gpSkip') return gpSkipEx();
     if(d.act==='gpGo') return gpNextAfterRest();
+    if(d.gpfb!=null && GP.last){ const v=+d.gpfb; GP.last.rir=v; const nx=GP.ex[GP.i];
+      if(GP.last.i===GP.i && nx.load && (v>=4 || v===-1)){ const f=v>=4?1.05:0.9, old=String(nx.load).replace(/\s*\*$/,''); nx.load=scaleLoad(old,f); GP.adjMsg = `Sonraki set: ${old} → ${nx.load}`; }
+      else GP.adjMsg = v===-1 ? 'Sorun değil; sonraki hareketlerde formu koru.' : v===0 ? 'Not edildi. Bir sonraki sette formunu koru.' : 'Not edildi.';
+      return gpRender(); }
     if(d.act==='gpPlus'){ GP.restEnd+=15000; GP.restTotal+=15; return gpTimer(); }
     if(d.gprpe) return gpFinish(+d.gprpe);
     if(d.act==='gpExit'){ if(GP.doneSets===0 || GP.phase==='end'){ gpClose(); return; } return dialog('<h3 style="font-size:20px;font-weight:900;margin-bottom:6px">Antrenmanı bitirmek istiyor musun?</h3><p class="small mute">Yaptığın setler kaydedilecek.</p>', ()=>{ GP.phase='end'; gpRender(); }, 'Bitir ve kaydet', 'Devam et'); }
@@ -3175,7 +3311,13 @@ document.addEventListener('click', e=>{
   if(d.lcex){ LC.ex=d.lcex; LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
   if(d.act==='lcStart') return withConsent(()=>LC.start());
-  if(d.act==='gpStart'){ const s=adaptSession(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
+  if(d.act==='gpStart'){ const s=todayAdapt(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
+  if(d.act==='aiConsent'){ Store.set('aiConsent', true); return renderCoach(); }
+  if(d.act==='aiRevoke'){ Store.set('aiConsent', false); COACH.chat=[]; coachSave(); renderProfile(); renderCoach(); toast('AI koç izni geri alındı; sohbet geçmişi bu cihazdan silindi.'); return; }
+  if(d.act==='aiUsage'){ Cloud.api('/admin/ai-usage?days=30').then(u=>{ $('aiUsageBox').innerHTML=`<div class="card" style="margin-top:10px;overflow:auto"><p class="small"><b>Son 30 gün:</b> ${u.total.msgs} mesaj · ${(u.total.in_tok/1000).toFixed(0)}K giriş + ${(u.total.out_tok/1000).toFixed(0)}K çıkış token · <b>$${u.total.cost_usd.toFixed(3)}</b> (${esc(u.model)})</p>
+      <table class="small" style="width:100%;border-collapse:collapse"><tr style="text-align:left"><th>Kullanıcı</th><th>Plan</th><th>Mesaj</th><th>Gün</th><th>Maliyet</th></tr>${u.users.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.email||x.user_id)}</td><td>${esc(x.plan||'')}</td><td>${x.msgs}</td><td>${x.active_days}</td><td>$${x.cost_usd.toFixed(4)}</td></tr>`).join('')}</table></div>`; }).catch(e=>toast(e.message)); return; }
+  if(d.act==='coachClear'){ COACH.chat=[]; coachSave(); return renderCoach(); }
+  if(d.sugg){ const ta=$('coachIn'); if(ta){ ta.value=d.sugg; ta.focus(); } return; }
   if(d.act==='qcStart') return qcStart();
   if(d.act==='startToday'){ profile.startDate=TODAY; Store.set('profile',profile); Store.set('week',null); renderToday(); renderPlan(); toast('Program bugün başladı.'); return; }
   if(d.act==='pullToday'){ const w=weekState(); w.pull=dowIdx(); saveWeek(w); renderToday(); renderPlan();
@@ -3288,7 +3430,7 @@ document.addEventListener('input', e=>{
   if(e.target.closest && e.target.closest('#tab-today') && /^ci_/.test(e.target.id)) Store.set('draft', readDraft());
 });
 
-function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render(); loadPhotos(); }
+function renderAllTabs(){ renderToday(); renderPlan(); renderProfile(); A.render(); renderCoach(); loadPhotos(); }
 new MutationObserver(()=>loadPhotos()).observe(document.body,{childList:true,subtree:true});
 renderLanding();
 renderAllTabs();
@@ -3560,6 +3702,44 @@ details.more[open] summary::after{content:"–"}
 
 .lifts3 input::-webkit-outer-spin-button,.lifts3 input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .lifts3 input{-moz-appearance:textfield}
+
+/* AI koç sohbeti */
+#tab-coach{max-width:760px;margin:0 auto}
+.chead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:40vh;padding-bottom:8px}
+.msg{display:flex;flex-direction:column;max-width:86%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.msg.assistant{align-self:flex-start}
+.bub{padding:12px 16px;border-radius:20px;font-size:15.5px;line-height:1.5;background:#fff;border:1px solid var(--line)}
+.msg.user .bub{background:var(--ink);color:#fff;border-color:var(--ink);border-bottom-right-radius:6px}
+.msg.assistant .bub{border-bottom-left-radius:6px}
+.msg.err .bub{background:#FDEEEE;border-color:#F6C9CB;color:#9B1C27}
+.bub ul{margin:6px 0;padding-left:20px}.bub li{margin:2px 0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts span{font-size:13px;font-weight:650;padding:5px 10px;border-radius:999px;background:#E9F7EF;color:#0E7A3C}
+.typing{display:flex;gap:5px;align-items:center;min-height:22px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:fcDot 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes fcDot{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+.cempty{padding:20px 0}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sugg button{padding:10px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink2);text-align:left}
+.sugg button:hover{border-color:var(--gold);color:var(--gold)}
+.cin{position:sticky;bottom:calc(var(--sb) + 76px);display:flex;gap:8px;align-items:flex-end;padding:10px;background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 24px rgba(17,24,39,.08);margin-top:10px}
+@media(min-width:901px){.cin{bottom:16px}}
+.cin textarea{flex:1;border:0;resize:none;padding:10px 8px;font:inherit;font-size:16px;background:transparent;max-height:160px}
+.cin textarea:focus{box-shadow:none}
+.cin .btn{flex:none}
+/* rehberli antrenman: set geri bildirimi */
+.gpfb{margin-top:22px}
+.gpfb p{color:rgba(255,255,255,.7);font-size:14px;font-weight:600;margin:0 0 8px}
+.gpfb .row{justify-content:center;gap:8px}
+.gpfb button{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:650;font-size:14px}
+.gpfb button[aria-pressed=true]{background:var(--gold)}
+.gpadj{margin-top:10px;color:#9fe3b8;font-weight:650}
+
+nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+nav.tabs button{font-size:11.5px!important;padding-inline:2px!important;white-space:nowrap}
 </style>
 </body>
 </html>

@@ -80,3 +80,13 @@
 - ✅ Dinlenme gününde "Bugün antrenman yapmak istiyorum": haftadaki sıradaki seans bugüne alınır, yoksa ek seans eklenir. Yarın başlayacak kullanıcıya "Bugün başlamak istiyorum".
 - ✅ Eski profiller için tek seferlik geçiş: antrenman geçmişi yoksa program bugün başlar.
 - 🔜 Doğal dille yönetim ("bu hafta salı maçım var", "bugün yorgunum") AI koç ile gelecek.
+
+## 18 Aralık — AI koç (yazılı sohbet) ✅ #18
+- ✅ "Koç" sekmesi: kullanıcı yazıyla konuşur ("pazartesi işim var", "deadliftte arka bacağımda ağrı var", "yorgunum", başka uygulamadaki planı yapıştırma). Model: Claude Haiku 5.5 (Cloudflare değişkeni AI_MODEL ile değiştirilebilir).
+- ✅ Koç planı araçlarla gerçekten değiştirir: gün durumu (meşgul/maç/müsait/kaçırıldı/yapıldı, istenirse her hafta), bugünü hafiflet/toparlanma/dinlen, seansı bugüne al, ağrı bölgesi, set kaydı, kaldırış kilosu, yapılan antrenmanı kaydet, gün sayısı/seviye/ekipman/branş.
+- ✅ Kapsam: sadece antrenman/toparlanma/beslenme; konu dışına tek cümle ret; teşhis yok, ağrıda yönlendirme.
+- ✅ Bağlam: profil, hafta planı, check-in (14 gün), kaydedilen antrenmanlar ve set geri bildirimleri, sesli koç setleri, form testi. Strava verisi asla gönderilmez.
+- ✅ Sınır ve maliyet: günlük mesaj sınırı (ücretsiz 10, Pro 60; değişkenlerle ayarlanır), ai_usage tablosunda kullanıcı başı mesaj/token; yönetici (ADMIN_EMAIL) Profil'den maliyet raporunu görür.
+- ✅ KVKK: koç ilk açılışta ayrı açık rıza; Profil'den geri alınabilir; gizlilik politikasına AI bölümü eklendi; hesap silinince kullanım kayıtları da silinir.
+- ✅ Rehberli antrenmanda her setten sonra "Son set nasıldı?" (çok kolay / tam / çok zor / tamamlayamadım): sonraki setin kilosu anında ayarlanır, set kayıtları antrenmana ve koça gider, kilolar otomatik güncellenir.
+- ⏳ Kullanıcının yapacağı: Anthropic Console'dan API anahtarı → Cloudflare'de ANTHROPIC_API_KEY (Secret) ve ADMIN_EMAIL (Text) değişkenleri.
