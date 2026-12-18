@@ -25,6 +25,7 @@ function localISO(d=new Date()){
 function addDays(iso, n){ const [y,m,d]=iso.split('-').map(Number); const x=new Date(y,m-1,d+n); return localISO(x); }
 function dowIdx(d=new Date()){ return (d.getDay()+6)%7; } // Pzt=0
 const DAYS = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const DAYS_S = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 
 /* ---------- Koşu tempoları (Daniels–Gilbert VDOT yaklaşımı) ---------- */
 function parseTime(s){
@@ -94,7 +95,7 @@ function goalPhase(p){
   return {label:'Temel hazırlık', volMul:1, weeks};
 }
 
-function buildPlan(p, flags={}, rhrBase=null){
+function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const b = BRANCHES.find(x=>x.id===p.branch) || BRANCHES[0];
   const inj = new Set(p.injuries||[]);
   const phase = goalPhase(p);
@@ -122,45 +123,83 @@ function buildPlan(p, flags={}, rhrBase=null){
     return sid;
   };
 
-  const md = b.matchBased ? ({'6':5,'7':6}[p.ans.md] ?? null) : null;
-  if(md!=null){
-    week[md] = {sid:'MATCH'};
-    let placed = 1;
-    for(const sid of list){
-      if(placed>=n) break;
-      const off = b.sessions[sid].md ?? -5;
-      const d = ((md+off)%7+7)%7;
-      if(!week[d]){ week[d] = {sid:resolve(sid)}; placed++; }
-    }
-    c.notes.push('Hafta maç gününe göre kuruldu: ağır kuvvet maçtan 4 gün önce, hız 2 gün önce, aktivasyon 1 gün önce.');
-  } else if(b.fixedOrder){
-    PATTERNS[n].forEach((day,k)=>{ if(list[k]) week[day]={sid:resolve(list[k])}; });
-    if(n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
-  } else {
-    const insts = list.slice(0,n).map(sid=>({sid:resolve(sid)}));
-    const days = PATTERNS[n];
-    const isHard = i => b.sessions[i.sid].kind==='hard';
-    const hards = insts.filter(isHard), easies = insts.filter(i=>!isHard(i));
-    const free = new Set(days);
-    const longI = hards.find(i=>/LONG|END/.test(i.sid));
-    if(longI){ const wk=[...free].filter(d=>d>=5); const d = wk.length?wk[0]:days[days.length-1]; week[d]=longI; free.delete(d); hards.splice(hards.indexOf(longI),1); }
-    const hardAt = d => week[d] && b.sessions[week[d].sid].kind==='hard';
-    for(const h of hards){
-      const opts=[...free].sort((a,z)=>{
-        const adj = d => (hardAt((d+6)%7)?1:0)+(hardAt((d+1)%7)?1:0);
-        return adj(a)-adj(z) || a-z;
-      });
-      const d = opts[0]; week[d]=h; free.delete(d);
-      if(hardAt((d+6)%7)||hardAt((d+1)%7)) c.notes.push(`${DAYS[d]}: iki zorlu gün yan yana geldi. Mümkünse bir gün daha ekle ya da bu seansı hafiflet.`);
-    }
-    [...free].sort((a,z)=>a-z).forEach((d,i)=>{ if(easies[i]) week[d]=easies[i]; });
-    if(b.prepare) b.prepare(c, week.filter(Boolean));
+  /* ---------- Haftalık takvim: meşgul / maç günleri, geçmiş günler sabit, kaçırılanlar ---------- */
+  wk = wk || {};
+  const rec = p.recurring || {};
+  const busy = new Set([...(rec.busy||[]), ...(wk.busy||[])].map(Number));
+  const match = new Set([...(rec.match||[]), ...(wk.match||[])].map(Number));
+  (wk.free||[]).forEach(d=>{ busy.delete(+d); match.delete(+d); });
+  let mainMatch = null;
+  if(b.matchBased){ const md={'6':5,'7':6}[p.ans.md]; if(md!=null && !(wk.free||[]).map(Number).includes(md)){ match.add(md); mainMatch=md; } }
+  match.forEach(d=>busy.delete(d));
+  const today = wk.today ?? -1;                 // bu günden önceki günler sabit (geçmiş)
+  const locked = wk.locked || {};               // {gün: sid|null} geçmiş günlerin planı
+  const missed = new Set((wk.missed||[]).map(Number));
+  const S = sid => b.sessions[sid] || GENERIC[sid];
+  const hardLike = sid => { const s=S(sid); return s.kind==='hard' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };
+  const isHardDay = d => { d=(d+7)%7; return match.has(d) || (week[d] && week[d].sid && !week[d].missed && hardLike(week[d].sid)); };
+  match.forEach(d=>{ week[d] = {sid: b.sessions.MATCH ? 'MATCH' : 'EXT_MATCH'}; });
+
+  // Havuz: öncelik listesi; maç sporun parçası değilse her maç bir zorlu seansın yerini alır
+  let pool = list.map(resolve);
+  if(!b.matchBased && match.size){
+    for(let k=0;k<match.size;k++){ let i = pool.map(s=>S(s).kind==='hard' && !/LONG|END/.test(s)).lastIndexOf(true); if(i<1) i = pool.map(hardLike).lastIndexOf(true); if(i>0){ c.notes.push(`Maç/etkinlik günün zorlu bir seans yerine sayıldı: “${S(pool[i]).name}” bu hafta çıkarıldı.`); pool.splice(i,1); } }
   }
+  if(b.matchBased && !match.size) pool = pool.map(s=>s==='F_ACT'?'F_STR2':s);
+  // Geçmiş günler: yapılanlar sabit, kaçırılanlar havuza geri döner
+  let doneCount = 0; const missedNames=[];
+  Object.entries(locked).forEach(([d,sid])=>{
+    d=+d; if(d>=today || match.has(d)) return;
+    if(!sid || !S(sid) || sid==='MATCH' || sid==='EXT_MATCH') return;
+    const i = pool.indexOf(sid); if(i>=0) pool.splice(i,1);
+    if(missed.has(d)){ pool.splice(Math.min(i<0?0:i, pool.length),0,sid); missedNames.push(S(sid).name); week[d]={sid, missed:true}; }
+    else { week[d]={sid, locked:true}; doneCount++; }
+  });
+  if(today>=0 && missed.has(today) && locked[today] && S(locked[today]) && !['MATCH','EXT_MATCH'].includes(locked[today])) missedNames.push(S(locked[today]).name);
+  const daysAvail = [0,1,2,3,4,5,6].filter(d=>d>=Math.max(0,today) && !busy.has(d) && !match.has(d) && !week[d]);
+  const target = Math.max(0, Math.min(n - doneCount - match.size, daysAvail.length));  // maç günü de antrenman günü sayılır
+  if(n - doneCount - match.size > daysAvail.length && today<0) c.notes.push(`Bu hafta ${daysAvail.length} uygun günün var; ${n} gün yerine ${daysAvail.length} gün planlandı. Sıkıştırmadık: eksik günler gerileme değildir.`);
+
+  const score = (d, sid) => {
+    if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
+    const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    if(h){
+      if(match.has((d+1)%7)) return Infinity;            // maçtan önceki gün zorlu seans yok
+      if(match.has((d+6)%7)) return Infinity;            // maçtan sonraki gün toparlanma
+      sc += 4*((isHardDay(d-1)?1:0)+(isHardDay(d+1)?1:0));
+      if(s.cat==='strength' && match.has((d+2)%7)) sc += 3; // ağır kuvvet maça 2 gün kala ideal değil
+    } else {
+      if(s.cat==='recovery' && match.has((d+6)%7)) sc -= 5;
+      if(s.cat==='activation' && match.has((d+1)%7)) sc -= 5;
+    }
+    if(s.md!=null && match.size) (mainMatch!=null?[mainMatch]:[...match]).forEach(m=>{ if(((m+s.md)%7+7)%7===d) sc -= 6; });
+    if(/LONG|END/.test(sid) && d>=5) sc -= 3;
+    return sc;
+  };
+  const order = [...pool.keys()].sort((a,z)=> (hardLike(pool[z])?1:0)-(hardLike(pool[a])?1:0) || a-z);
+  let placed = 0; const dropped=[];
+  for(const k of order){
+    if(placed>=target) break;
+    const sid = pool[k];
+    const best = [0,1,2,3,4,5,6].map(d=>[d,score(d,sid)]).filter(x=>x[1]<Infinity).sort((a,z)=>a[1]-z[1])[0];
+    if(!best){ if(hardLike(sid)) dropped.push(S(sid).name); continue; }
+    // Kısıtlı haftada zorlu seanslar yan yana sıkıştırılmaz: yer yoksa bu hafta atlanır
+    const constrained = busy.size || match.size || missed.size;
+    if(constrained && hardLike(sid) && best[1]>=4 && placed>0 && b.id!=='strength'){ dropped.push(S(sid).name); continue; }
+    week[best[0]] = {sid}; placed++;
+    if(hardLike(sid) && (isHardDay(best[0]-1)||isHardDay(best[0]+1)) && b.id!=='strength') c.notes.push(`${DAYS[best[0]]}: zorlu bir gün başka bir zorlu günün yanına geldi; bu seansta efor RPE 7’yi geçmesin.`);
+  }
+  busy.forEach(d=>{ if(!week[d]) week[d]={busy:true}; });
+  if(match.size) c.notes.push('Maç gününe göre düzenlendi: maçtan önceki gün ve sonraki gün zorlu seans yok; ağır kuvvet maçtan en az 2–3 gün önce.');
+  if(b.fixedOrder && n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
+  c.coach = coachMessage(missedNames, dropped, busy.size, today);
+  if(b.prepare) b.prepare(c, week.filter(w=>w && w.sid && S(w.sid) && !w.busy));
 
   // Seansları oluştur + hareket düzeyinde kontroller
   const out = week.map((inst,d)=>{
     if(!inst) return {d, rest:true};
-    const s = b.sessions[inst.sid];
+    if(inst.busy) return {d, rest:true, busy:true};
+    const s = b.sessions[inst.sid] || GENERIC[inst.sid];
     const r = s.build(c, inst);
     const seen = new Set();
     r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean).filter(x=>{ if(seen.has(x.id)) return false; seen.add(x.id); return true; });
@@ -168,12 +207,27 @@ function buildPlan(p, flags={}, rhrBase=null){
     const rms = oneRMs(p);
     r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
-    return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, ...r};
+    return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
   });
   if(flags.landingRisk) c.notes.push('3D iniş testinde dizin içe kaçtığı görüldü: yüksek etkili sıçramalar iniş drilleriyle değiştirildi. Tekrar test ettiğinde kilit açılır.');
   if(out.some(s=>(s.ex||[]).some(x=>x.swapped && x.swapped.startsWith('seviye')))) c.notes.push('Başlangıç seviyesi: yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
   if(inj.size) c.notes.push('Ağrı bildirdiğin bölgeler için yüksek yüklü hareketler değiştirildi. Ağrı 2 haftadan uzun sürüyorsa ya da artıyorsa fizyoterapiste görün.');
   return {branch:b, c, week:out, notes:[...new Set(c.notes)]};
+}
+
+/* Branştan bağımsız oturumlar */
+const GENERIC = {
+  EXT_MATCH:{name:'Maç / etkinlik',kind:'hard',cat:'match',build:()=>({rpe:'8',lines:['Bugün yüksek yoğunluklu bir maç ya da etkinliğin var; bu da antrenman sayılır.','Öncesinde 15–20 dk dinamik ısınma, sonrasında sıvı ve karbonhidrat + protein.']})}
+};
+
+/* Koç mesajı: kaçırılan ya da sığmayan seanslar için sıkıştırmadan, sakin bir açıklama */
+function coachMessage(missed, dropped, busyCount, today){
+  const parts=[];
+  if(missed.length) parts.push(`${missed.length===1?'Bir seansı':missed.length+' seansı'} kaçırdın; sorun değil. Birkaç günlük ara formunu kaybettirmez; kuvvet ve kondisyonda kayda değer düşüş genellikle 2 haftayı aşan aralarda başlar.`);
+  if(dropped.length) parts.push(`${dropped.join(', ')} bu hafta sığmadı. Kalan günlere sıkıştırmadık: zorlu seansları art arda koymak sakatlık riskini artırır, kazancı artırmaz. Haftaya planına kaldığın yerden devam.`);
+  else if(missed.length) parts.push('Kaçırılan seansı uygun bir boş güne taşıdık; uygun gün yoksa haftaya kaldığın yerden devam.');
+  if(!parts.length && busyCount>=3) parts.push('Yoğun bir hafta. Az ama düzenli antrenman, sıkıştırılmış antrenmandan daha iyidir.');
+  return parts.join(' ');
 }
 
 /* Sıçrama seansının toplam yer temasını bütçeye sığdırır (set sayısını azaltarak) */

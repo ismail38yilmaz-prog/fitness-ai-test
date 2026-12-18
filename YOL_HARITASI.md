@@ -27,6 +27,7 @@
 | 21 | Rızayla ilerleme kaydı / hata videosu saklama | 🔜 | |
 | 22 | Mağaza uygulaması (Apple Health, Health Connect, iPhone'da Bluetooth) | 🔜 | |
 | 23 | Aydınlatma metni / gizlilik politikası uzman kontrolü | ⏳ | Taslak hazır: /gizlilik.html |
+| 24 | Maç / meşgul günlere göre antrenmanı yeniden düzenle; sıkıştırma; kaçırınca rahatlat (koç gibi) | ✅ | Plan → "Bu haftan", Bugün → "Yapamayacağım", kurulumda sabit haftalık program. Yazarak anlatma ("Salı maçım var") AI koç paneliyle gelecek 🔜 |
 
 ## 18 Aralık 2026 branş kontrolünde düzeltilenler
 - Koşu: düşük hacimde koşular eşit dağılıyor; uzun koşu oranı mesafeye göre (5K %25 → maraton %33); haftada ayrı kuvvet günü yoksa kuvvet kolay koşunun sonuna ekleniyor; başlangıçta 3 günün 3'ü de koşu.
