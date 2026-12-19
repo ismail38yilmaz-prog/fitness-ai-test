@@ -1125,7 +1125,7 @@ const A = {
         <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div><span class="pill">Yeni</span></div>
       <div class="row" style="margin-top:14px;gap:8px">${[['auto','Otomatik'],...Object.entries(COACH_EX).map(([k,x])=>[k,x.name])].map(([k,n])=>`<button class="btn sm" data-lcex="${k}" style="${k===LC.ex?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${n}</button>`).join('')}
         ${LC.ex==='auto'?'':`<span style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>${Object.entries(COACH_EX[LC.ex].views).map(([k,l])=>`<button class="btn sm" data-lcview="${k}" style="${k===LC.view?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}`}</div>
-      <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat, deadlift ya da bench press yaptığını ve çekim açısını kendim anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
+      <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat, deadlift, bench press ya da barbell row yaptığını ve çekim açısını kendim anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
       <button class="btn gold lg" data-act="lcStart" style="width:100%">Sesli koçu başlat</button>
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
@@ -1496,14 +1496,14 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     if(s.n){ const list=Store.get('coachSets',[]); list.unshift({date:TODAY, ex:this.ex, view:this.view, n:s.n, issues:s.issues, advice:s.advice&&s.advice.k}); Store.set('coachSets',list.slice(0,300)); }
   },
   /* Seti tekrar izle: video + kaydedilmiş iskelet, uyarı anlarına atlama, yavaş çekim */
-  SEG:{flare:[[11,13],[12,14],[11,23],[12,24]], fore:[[13,15],[14,16]], bounce:[[11,13],[13,15],[12,14],[14,16]], bar:[[11,13],[13,15],[12,14],[14,16],[15,27],[16,28]], back:[[11,23],[12,24]], hips:[[23,25],[24,26],[11,23],[12,24]], lock:[[23,25],[24,26],[11,23],[12,24]],
+  SEG:{upright:[[11,23],[12,24]], swing:[[11,23],[12,24],[23,25],[24,26]], rom:[[11,13],[13,15],[12,14],[14,16]], ecc:[[11,13],[13,15],[12,14],[14,16]], flare:[[11,13],[12,14],[11,23],[12,24]], fore:[[13,15],[14,16]], bounce:[[11,13],[13,15],[12,14],[14,16]], bar:[[11,13],[13,15],[12,14],[14,16],[15,27],[16,28]], back:[[11,23],[12,24]], hips:[[23,25],[24,26],[11,23],[12,24]], lock:[[23,25],[24,26],[11,23],[12,24]],
        grip:[[13,15],[14,16]], valgus:[[23,25],[25,27],[24,26],[26,28]], depth:[[23,25],[24,26]], trunk:[[11,23],[12,24]], heel:[[27,29],[28,30],[29,31],[30,32]], lunge:[[23,25],[24,26]]},
   replay(){
     const R=this.rec; if(!R) return;
     const cues=R.events.filter(e=>e.type==='cue' && e.key!=='good');
     const box=document.createElement('div'); box.id='lcRp';
     box.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
-    const SHORT={bar:'Bar uzak',back:'Sırt',hips:'Kalça',lock:'Kilit',grip:'Tutuş',valgus:'Diz içe',depth:'Derinlik',trunk:'Gövde',heel:'Topuk',flare:'Dirsek açık',fore:'Bilek',bounce:'Sektirme',lunge:'Tek bacak'};
+    const SHORT={upright:'Gövde dik',swing:'Salınım',rom:'Çekiş kısa',ecc:'Hızlı iniş',bar:'Bar uzak',back:'Sırt',hips:'Kalça',lock:'Kilit',grip:'Tutuş',valgus:'Diz içe',depth:'Derinlik',trunk:'Gövde',heel:'Topuk',flare:'Dirsek açık',fore:'Bilek',bounce:'Sektirme',lunge:'Tek bacak'};
     box.innerHTML=`<div class="gptop"><button class="gpx" data-act="lcRpClose" aria-label="Kapat">✕</button><b style="flex:1;white-space:nowrap">Tekrar izle</b><button class="btn sm" data-act="lcRpZoom" id="lcRpZoom">Yakın</button><button class="btn sm" data-act="lcRpSlow" id="lcRpSlow" style="margin-left:6px">Yavaş: kapalı</button></div>
       <div class="lcstage" style="background:#000"><div class="stage mirror" style="overflow:hidden"><div id="lcRpZw" style="position:absolute;inset:0;transform-origin:0 0;transition:transform .35s ease">${this.replayUrl?`<video id="lcRpVid" playsinline muted src="${this.replayUrl}"></video>`:'<div style="position:absolute;inset:0;display:grid;place-items:center;color:#aaa;padding:20px;text-align:center;transform:scaleX(-1)">Bu tarayıcı videoyu kaydedemedi; sadece iskelet hareketi gösteriliyor.</div>'}<canvas id="lcRpCan"></canvas></div></div></div>
       <div style="padding:12px 16px 4px;background:#0b0d10">

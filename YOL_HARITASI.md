@@ -137,3 +137,6 @@
 - ✅ Her tekrara 0–100 form puanı (bileşenler kademeli: kabul edilebilir aralıkta ceza yok, belirgin hatada tam ceza). Set sonunda ortalama puan + bant (çok iyi / iyi / kabul edilebilir / geliştirilmeli); yalnızca belirgin hatalar sayılır, küçükler "hafif" diye geçer.
 - ✅ Takip güveni (vücudun karedeki büyüklüğü + eklem görünürlüğü). Düşükse ince uyarılar susar, cezalar yarıya iner, bir kez "telefonu yaklaştır" denir, özet "ölçümler yaklaşık" der.
 - ✅ Bench eşikleri gevşetildi (bilek 36°, dirsek 88°, derinlik 110°).
+
+## Barbell / Pendlay row canlı koç
+- ✅ Yandan. Dirsek açısıyla tekrar; başlangıç gövde açısı (3D, yataydan; row ≤60°, Pendlay ≤30°), tekrar içi gövde salınımı (body english), barın karna gelmesi, kontrolsüz iniş; yüzdelik puan. İlk iki tekrarda gövde yere paralel ve bar yere iniyorsa Pendlay row'a geçer. Otomatik modda öne eğikken dirsek çekişi görülünce row algılanır.
