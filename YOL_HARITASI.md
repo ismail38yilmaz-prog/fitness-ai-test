@@ -132,3 +132,8 @@
 
 ## Bench press canlı koç
 - ✅ Yandan çekim. Dirsek açısıyla tekrar sayımı; göğse inmeme, dirseklerin fazla açılması (3D gövde–üst kol açısı >82°), bilek dirseğin üstünden kayması, kalça kalkması, göğüste sektirme, üstte kilitlememe. Otomatik modda yatar pozisyon görülünce kendiliğinden bench press'e geçer. Tekrar izle'de hatalı bölge kırmızı.
+
+## Yüzdelik form puanı ve kamera güveni
+- ✅ Her tekrara 0–100 form puanı (bileşenler kademeli: kabul edilebilir aralıkta ceza yok, belirgin hatada tam ceza). Set sonunda ortalama puan + bant (çok iyi / iyi / kabul edilebilir / geliştirilmeli); yalnızca belirgin hatalar sayılır, küçükler "hafif" diye geçer.
+- ✅ Takip güveni (vücudun karedeki büyüklüğü + eklem görünürlüğü). Düşükse ince uyarılar susar, cezalar yarıya iner, bir kez "telefonu yaklaştır" denir, özet "ölçümler yaklaşık" der.
+- ✅ Bench eşikleri gevşetildi (bilek 36°, dirsek 88°, derinlik 110°).

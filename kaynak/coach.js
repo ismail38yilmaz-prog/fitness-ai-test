@@ -39,7 +39,12 @@ function makeCoach(ex, view){
   const E = {ex, view, state:'wait', reps:0, log:[], visT:0, seen:false, cur:null, ema:{}, base:null, topMax:0, lastMoveT:0, events:[]};
   const sm = (k, v, a=0.45) => { if(v==null || !isFinite(v)) return E.ema[k] ?? null; E.ema[k] = E.ema[k]==null ? v : E.ema[k]*(1-a)+v*a; return E.ema[k]; };
   const vis = (lm,i) => (lm[i] && (lm[i].visibility ?? 1)) > 0.5;
-  const emit = (type, text, o={}) => { if(type==='cue' && E.cur && o.key){ E.cur.said=E.cur.said||{}; if(E.cur.said[o.key]) return; E.cur.said[o.key]=1; } E.events.push({type, text, ...o}); };
+  const FINE = ['fore','depth','flare','bar','trunk','valgus','heel','back','hips','bounce','lock','grip'];
+  const ramp = (v, ok, bad) => v==null||!isFinite(v) ? 0 : Math.max(0, Math.min(1, (v-ok)/(bad-ok)));
+  // Tekrar puanı: her bileşen 0 (iyi) … 1 (belirgin hata); takip güveni düşükse cezalar yarıya iner (ölçüm belirsiz)
+  const scoreRep = (rep, parts) => { const k = (E.conf??1) < 0.65 ? 0.5 : 1; rep.pen={}; let lost=0;
+    parts.forEach(([key,pen,w])=>{ rep.pen[key]=+(pen*k).toFixed(2); lost+=w*pen*k; }); rep.score=Math.round(Math.max(0,100-100*lost)); return rep; };
+  const emit = (type, text, o={}) => { if(type==='cue' && FINE.includes(o.key) && (E.conf??1) < 0.55) return; if(type==='cue' && E.cur && o.key){ E.cur.said=E.cur.said||{}; if(E.cur.said[o.key]) return; E.cur.said[o.key]=1; } E.events.push({type, text, ...o}); };
   const side = lm => ex==='bench' ? (((lm[11].visibility??1)+(lm[13].visibility??1)+(lm[15].visibility??1)) >= ((lm[12].visibility??1)+(lm[14].visibility??1)+(lm[16].visibility??1)) ? 'L' : 'R') : ((lm[23].visibility??1)+(lm[25].visibility??1)+(lm[27].visibility??1)) >= ((lm[24].visibility??1)+(lm[26].visibility??1)+(lm[28].visibility??1)) ? 'L' : 'R';
   const I = {L:{sh:11,el:13,wr:15,hip:23,knee:25,ank:27,heel:29,toe:31,ear:7}, R:{sh:12,el:14,wr:16,hip:24,knee:26,ank:28,heel:30,toe:32,ear:8}};
   const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
@@ -60,6 +65,11 @@ function makeCoach(ex, view){
     const s = I[side(lm)], o = I[side(lm)==='L'?'R':'L'];
     const leg = Math.max(1, dist(P(s.hip),P(s.ank)));
     const mid = {x:(P(23).x+P(24).x)/2, y:(P(23).y+P(24).y)/2};
+    // Takip güveni: vücudun karedeki büyüklüğü ve ilgili eklemlerin görünürlüğü
+    { const tor = dist(P(s.sh), P(s.hip))/H, js = ex==='bench' ? [s.sh,s.el,s.wr,s.hip] : [s.sh,s.hip,s.knee,s.ank];
+      const v = js.reduce((a,i)=>a+(lm[i].visibility??1),0)/js.length, size = Math.max(0, Math.min(1, (tor-0.07)/0.11));
+      const cf = Math.min(size, Math.max(0,(v-0.5)/0.45), 1); E.conf = E.conf==null ? cf : E.conf*0.95 + cf*0.05;
+      if(E.reps<2 && E.conf<0.55 && !E.farSaid && (E.farN=(E.farN||0)+1)>20){ E.farSaid=true; emit('cue','Seni uzaktan görüyorum, ince ayrıntıları ölçemem. Mümkünse telefonu biraz yaklaştır.',{key:'far',prio:2,cool:90000}); } }
     const shM = {x:(P(11).x+P(12).x)/2, y:(P(11).y+P(12).y)/2};
     const flex = sm('flex', ['L','R'].map(k=>{ const q=I[k]; return vis(lm,q.knee)&&vis(lm,q.ank) ? 180-angle(Wp(q.hip),Wp(q.knee),Wp(q.ank)) : null; }).filter(v=>v!=null).reduce((a,v,_,arr)=>a+v/arr.length,0) || null);
     const hipAng = sm('hip', angle(Wp(s.sh),Wp(s.hip),Wp(s.knee)));
@@ -96,9 +106,10 @@ function makeCoach(ex, view){
     if(flex<30){
       if(c.maxFlex<60){ E.state='up'; E.cur=null; return; } // yarım hareket, sayma
       const deepOk = c.maxDepth > -0.12 || c.maxFlex >= 105;
-      const rep = {n:++E.reps, conc:(t-(c.tBottom||c.t0))/1000, deepOk, valgus:c.valg>12, trunk:c.trunk>50, heel:c.heel>0.045};
+      const rep = scoreRep({n:++E.reps, conc:(t-(c.tBottom||c.t0))/1000, deepOk, valgus:c.valg>12, trunk:c.trunk>50, heel:c.heel>0.045},
+        [['depth', c.maxDepth>-0.12 ? 0 : ramp(105-c.maxFlex,0,25), .3], ['valgus', view==='front'?ramp(c.valg,8,18):0, .25], ['trunk', view==='side'?ramp(c.trunk,45,62):0, .25], ['heel', ramp(c.heel,0.03,0.07), .2]]);
       E.log.push(rep); E.state='up'; E.cur=null; E.lastMoveT=t;
-      emit('rep', String(rep.n), {prio:1});
+      emit('rep', String(rep.n), {prio:1, score:rep.score});
       if(!deepOk) emit('cue','Biraz daha derine in. Kalçan diz hizasına gelsin.',{key:'depth',prio:2,cool:4000});
       else if(!rep.valgus && !rep.trunk && !rep.heel && rep.n%3===0) emit('cue','Güzel, böyle devam.',{key:'good',prio:1,cool:9000});
     }
@@ -128,15 +139,17 @@ function makeCoach(ex, view){
       if(fl!=null) c.flare=Math.max(c.flare, fl);
       const fo = Math.atan2(Math.abs(wr.x-el.x), Math.max(1,Math.abs(wr.y-el.y)))*180/Math.PI;
       c.fore=Math.max(c.fore, fo);
-      if(fl>82) emit('cue','Dirseklerini biraz içeri al, gövdeyle kırk beş altmış derece olsun.',{key:'flare',prio:2,cool:7000});
-      if(fo>28) emit('cue','Bileklerini dirseklerinin tam üstünde tut.',{key:'fore',prio:2,cool:7000});
+      if(fl>88) emit('cue','Dirseklerini biraz içeri al, gövdeyle kırk beş altmış derece olsun.',{key:'flare',prio:2,cool:7000});
+      if(fo>36) emit('cue','Bileklerini dirseklerinin tam üstünde tut.',{key:'fore',prio:2,cool:7000});
     }
     if(E.hipB!=null && (E.hipB-hip.y)/tor > 0.08 && !c.hips){ c.hips=true; emit('cue','Kalçanı sehpada tut.',{key:'hips',prio:2,cool:7000}); }
     if(elb>150){
       if(c.minElb>118){ E.state='up'; E.cur=null; return; }   // yarım hareket/titreme
-      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, deepOk:c.minElb<=100, flare:c.flare>82, fore:c.fore>28, hips:c.hips, bounce:(c.tBottom-c.t0)<400};
+      const desc=c.tBottom-c.t0;
+      const rep=scoreRep({n:++E.reps, conc:(t-c.tBottom)/1000, deepOk:c.minElb<=110, flare:c.flare>88, fore:c.fore>36, hips:c.hips, bounce:desc<400},
+        [['depth', ramp(c.minElb,100,125), .3], ['flare', ramp(c.flare,80,100), .2], ['fore', ramp(c.fore,25,45), .2], ['hips', c.hips?1:0, .15], ['bounce', ramp(450-desc,0,250), .15]]);
       E.log.push(rep); E.state='up'; E.cur=null; E.topMax=elb; E.lastMoveT=t;
-      emit('rep', String(rep.n), {prio:1});
+      emit('rep', String(rep.n), {prio:1, score:rep.score});
       if(!rep.deepOk) emit('cue','Barı göğsüne kadar indir.',{key:'depth',prio:2,cool:6000});
       else if(rep.bounce) emit('cue','Kontrollü indir, göğüste sektirme.',{key:'bounce',prio:2,cool:8000});
       else if(!rep.flare && !rep.fore && !rep.hips && rep.n%3===0) emit('cue','Güzel, temiz tekrar.',{key:'good',prio:1,cool:9000});
@@ -185,15 +198,39 @@ function makeCoach(ex, view){
     }
     if(hipAng>160){
       if(c.minHip>125){ E.state='up'; E.cur=null; return; }
-      const rep={n:++E.reps, conc:(t-c.tBottom)/1000, bar:c.bar>0.27, hips:c.hips, back:c.back};
+      const rep=scoreRep({n:++E.reps, conc:(t-c.tBottom)/1000, bar:c.bar>0.27, hips:c.hips, back:c.back},
+        [['bar', ramp(c.bar,0.22,0.36), .35], ['hips', c.hips?1:0, .3], ['back', c.back?1:0, .35]]);
       E.log.push(rep); E.state='up'; E.cur=null; E.topMax=hipAng; E.lastMoveT=t;
-      emit('rep', String(rep.n), {prio:1});
+      emit('rep', String(rep.n), {prio:1, score:rep.score});
       if(!rep.bar && !rep.hips && !rep.back && rep.n%3===0) emit('cue','Güzel, temiz tekrar.',{key:'good',prio:1,cool:9000});
     }
   }
 
+  const NAMES = {depth: ex==='bench'?'bar göğse tam inmedi':'derinlik az kaldı', valgus:'dizler içe kaçtı', trunk:'gövde öne düştü', heel:'topuklar kalktı',
+    flare:'dirsekler açıldı', fore:'bilek-dirsek hizası kaydı', hips: ex==='bench'?'kalça kalktı':'kalça önden kalktı', bounce:'bar göğüste sekti', bar:'bar vücuttan uzaklaştı', back:'sırt düzlüğü bozuldu'};
+  function scoreSummary(L){
+    const n=L.length, sc=L.map(r=>r.score??100), avg=Math.round(sc.reduce((a,b)=>a+b,0)/n);
+    const band = avg>=90?'çok iyi':avg>=80?'iyi':avg>=70?'kabul edilebilir':'geliştirilmeli';
+    const keys = Object.keys(NAMES), issues=[], mild=[];
+    keys.forEach(k=>{ const big=L.filter(r=>r.pen&&r.pen[k]>=0.5).length, small=L.filter(r=>r.pen&&r.pen[k]>=0.2&&r.pen[k]<0.5).length;
+      if(big) issues.push({txt:NAMES[k], c:big}); else if(small>=Math.ceil(n/2)) mild.push(NAMES[k]); });
+    const third=Math.max(1,Math.floor(n/3)), early=sc.slice(0,third).reduce((a,b)=>a+b,0)/third, late=sc.slice(-third).reduce((a,b)=>a+b,0)/third;
+    const c0=L.slice(0,Math.min(2,n)).reduce((a,r)=>a+r.conc,0)/Math.min(2,n), slowed = n>=4 && L[n-1].conc > c0*1.6;
+    let advice;
+    if(n>=3 && early-late>=15) advice={k:'down', text:'Formun son tekrarlarda belirgin düştü. Bu ağırlık bugün için ağır; sonraki sette yüzde beş ile on azalt.'};
+    else if(avg>=85 && !slowed) advice={k:'up', text:'Form puanın yüksek ve tempon sabit. Sonraki sette ağırlığı biraz artırabilirsin.'};
+    else if(slowed) advice={k:'same', text:'Son tekrarlar yavaşladı; sete yakın bitirdin. Ağırlığı aynı tut.'};
+    else advice={k:'same', text: avg>=70 ? 'Ağırlık uygun. Küçük ayrıntıları oturtunca artırırız.' : 'Önce formu oturtalım: aynı ağırlıkla ya da biraz hafifleterek devam et.'};
+    const lowConf = (E.conf??1) < 0.65;
+    const text = `Set bitti. ${n} tekrar, form puanın yüzde ${avg}, ${band}.` +
+      (issues.length ? ' ' + issues.map(x=>`${x.c} tekrarda ${x.txt}`).join(', ') + '.' : '') +
+      (mild.length ? ` Hafif: ${mild.join(', ')}.` : '') +
+      (lowConf ? ' Kamera uzak olduğu için ölçümler yaklaşık.' : '');
+    return {n, text, advice, issues, slowed, score:avg, scores:sc};
+  }
   E.summary = () => {
     const L=E.log, n=L.length; if(!n) return {n:0, text:'Tekrar algılanmadı. Tüm vücudunun göründüğünden emin ol.', advice:null, issues:[]};
+    if(L.some(r=>r.score!=null)) return scoreSummary(L);
     const keys = ex==='squat' ? [['deepOk',false,'derinlik yetersizdi'],['valgus',true,'dizler içe kaçtı'],['trunk',true,'gövde öne düştü'],['heel',true,'topuklar kalktı']]
                : ex==='bench' ? [['deepOk',false,'bar göğse inmedi'],['flare',true,'dirsekler fazla açıldı'],['fore',true,'bilek dirseğin üstünden kaydı'],['hips',true,'kalça kalktı'],['bounce',true,'bar göğüste sekti']]
                               : [['bar',true,'bar vücuttan uzaklaştı'],['hips',true,'kalça önden kalktı'],['back',true,'sırt düzlüğü bozuldu']];

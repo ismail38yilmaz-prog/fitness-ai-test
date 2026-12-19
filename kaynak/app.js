@@ -1480,9 +1480,9 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     });
   },
   handle(ev, t){
-    if(this.rec && !this.sum && (ev.type==='cue'||ev.type==='rep') && !['seen','frame','unk'].includes(ev.key)) this.rec.events.push({t:(t-this.rec.t0)/1000, type:ev.type, text:ev.text, key:ev.key||'', rep:(this.coach&&this.coach.reps)||0});
+    if(this.rec && !this.sum && (ev.type==='cue'||ev.type==='rep') && !['seen','frame','unk','far'].includes(ev.key)) this.rec.events.push({t:(t-this.rec.t0)/1000, type:ev.type, text:ev.text, key:ev.key||'', rep:(this.coach&&this.coach.reps)||0, score:ev.score});
     if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent=ev.ex==='bench'?'0':'1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
-    if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
+    if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; if(ev.score!=null && $('lcCue')){ $('lcCue').textContent=`${ev.text}. tekrar · form %${ev.score}`; } const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
     else { $('lcCue').textContent=ev.text; Voice.say(ev.text,{key:ev.key,prio:ev.prio||2,cool:ev.cool||6000}); }
   },
   endSet(){
