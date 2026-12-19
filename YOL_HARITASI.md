@@ -140,3 +140,6 @@
 
 ## Barbell / Pendlay row canlı koç
 - ✅ Yandan. Dirsek açısıyla tekrar; başlangıç gövde açısı (3D, yataydan; row ≤60°, Pendlay ≤30°), tekrar içi gövde salınımı (body english), barın karna gelmesi, kontrolsüz iniş; yüzdelik puan. İlk iki tekrarda gövde yere paralel ve bar yere iniyorsa Pendlay row'a geçer. Otomatik modda öne eğikken dirsek çekişi görülünce row algılanır.
+
+## Diz dışa açılması (varus)
+- ✅ Sıçrama inişi (önden/arkadan), koşu basışı ve tek bacak squat'ta dizin dışa açılması ölçülüyor (>10° hafif, >15° belirgin). Yeni düzeltici blok "Diz hizası": Copenhagen adduktor plank, split squat (diz 2. parmak hizasında), tek bacak denge, kısa ayak.

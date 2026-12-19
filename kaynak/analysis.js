@@ -124,7 +124,7 @@ const REC = {
   valgus:['latwalk','snap','split'], stiff:['snap','stick','squat'], trunk:['ankle','squat'], heel:['ankle','calf'],
   depth:['hip9090','ankle','squat'], pelvic:['sideplank','latwalk','slrdl'], shift:['split','latwalk'],
   head:['chintuck','tspine','row'], tilt:['row','sideplank','tspine'],
-  pron:['shortfoot','calf','slbal'], cross:['latwalk','slbal']
+  pron:['shortfoot','calf','slbal'], varus:['copen','split','slbal','shortfoot'], cross:['latwalk','slbal']
 };
 
 function finding(o){ return {status:'ok', rec:[], seg:[], frame:-1, ...o}; }
@@ -161,6 +161,16 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
     return {range, top, bot, idx: valid.filter(i=>y[i]>=top+0.75*range)};
   }
   function reps(series, hiT, loT){ let n=0, down=false; series.forEach(v=>{ if(v==null) return; if(!down && v>hiT){down=true;} else if(down && v<loT){down=false;n++;} }); return n; }
+  /* Diz dışa açılması (varus): valgus serisinin negatif tarafı. Sadece belirginse bulgu olarak eklenir. */
+  function varusCheck(side, idx, phase){
+    const v=valgusSeries(side), s=LMK[side]; let i=-1, mn=0;
+    idx.forEach(j=>{ if(v[j]!=null && v[j]<mn){ mn=v[j]; i=j; } });
+    const pk=-mn; if(i<0 || pk<10) return null;
+    res.findings.push(finding({key:'varus'+side, title:`Diz dışa açılması (${sideTR(side)}, ${phase})`, value:pk, unit:'°', status:statusBy(pk,10,15), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.varus,
+      text: pk>15 ? 'Diz ayak ucunun belirgin dışına kaçıyor (dinamik varus). Yük dizin dış tarafına ve ayak bileğinin dış bağlarına biner; IT band ve ayak bileği burkulmasıyla ilişkili. Dizi ikinci parmak hizasında tutmayı ve ayağı üç noktadan (topuk, başparmak kökü, serçe parmak kökü) basmayı çalış.'
+                  : 'Diz hafifçe dışa açılıyor. Dizi ikinci parmak hizasında tutmaya odaklan; ayağın dış kenarına yüklenme.'}));
+    res.flags.varus = true; return pk;
+  }
   function valgusSeries(side){ const s=LMK[side]; return medFilt(frames.map((f,i)=>valid.includes(i)? valgusAt(P(f,s.hip),P(f,s.knee),P(f,s.ank),{x:(P(f,23).x+P(f,24).x)/2,y:(P(f,23).y+P(f,24).y)/2}) : null)); }
   function flexSeries(side){ const s=LMK[side]; return medFilt(frames.map((f,i)=>{ if(!valid.includes(i)) return null; const a = f.wl? ang(Wl(f,s.hip),Wl(f,s.knee),Wl(f,s.ank)) : ang(P(f,s.hip),P(f,s.knee),P(f,s.ank)); return a==null?null:180-a; })); }
   /* Arka ayak (topuk) açısı, arkadan çekim: baldır çizgisi (diz→ayak bileği) ile topuk çizgisi (ayak bileği→topuk) arasındaki açı.
@@ -207,6 +217,7 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
       if(pk==null) return;
       res.findings.push(finding({key:'valgus'+side, title:`Basışta diz içe kaçışı (${sideTR(side)})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,8,12), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
         text: pk>8?'Ayak yerdeyken diz içe kaçıyor. Koşucularda diz önü ağrısı ve IT band sorunlarıyla ilişkili; kalça kuvveti ve tek bacak kontrolü çalış.':'Basışta diz hizası iyi.'})); });
+    ['L','R'].forEach(side=>varusCheck(side, side==='L'?sL.idx:sR.idx, 'basış'));
     // pelvis düşüşü: destek bacağının karşı kalçası
     let pd=-99, pj=-1;
     ['L','R'].forEach(side=>{ const st=side==='L'?sL:sR, s=LMK[side], o=LMK[side==='L'?'R':'L'];
@@ -289,6 +300,7 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
       ['L','R'].forEach(side=>{ const v=valgusSeries(side), i=argmax(v,win), pk=v[i], s=LMK[side]; worst=Math.max(worst,pk||0);
         res.findings.push(finding({key:'lv'+side, title:`İnişte diz içe kaçışı (${sideTR(side)})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,8,12), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
           text: pk>12?'İnişte diz belirgin içe kaçıyor; ön çapraz bağ ve diz önü sorunlarıyla ilişkili bir örüntü.': pk>8?'İnişte hafif içe kaçış.':'İnişte diz hizası iyi.'})); });
+      ['L','R'].forEach(side=>varusCheck(side, win, 'iniş'));
       const pr=['L','R'].map(side=>pronFinding(side, win, 'iniş')).filter(v=>v!=null);
       res.flags.landingRisk = worst>12; res.flags.pronation = pr.some(v=>v>12);
     } else if(view==='front'){
@@ -298,6 +310,7 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
         res.findings.push(finding({key:'lv'+side, title:`İnişte diz içe kaçışı (${sideTR(side)})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,8,12), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
           text: pk>12?'İnişte diz belirgin şekilde içe kaçıyor. Bu, ön çapraz bağ ve diz önü sorunlarıyla ilişkili bir hareket örüntüsüdür. Yüksek etkili sıçramalar düzelene kadar programdan çıkarıldı.': pk>8?'İnişte hafif içe kaçış. İniş drillerine devam.':'İniş hizası iyi.'}));
       });
+      ['L','R'].forEach(side=>varusCheck(side, win, 'iniş'));
       res.flags.landingRisk = worst>12;
     } else {
       const side=bestSide(), flex=flexSeries(side), s=LMK[side];
@@ -317,6 +330,7 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
     const dpf = deepFrames(y);
     if(dpf.range < 0.06*legLen){ res.findings.push(finding({key:'move',title:'Hareket algılanamadı',status:'info',text:'Tek bacak squat derinliği çok az ya da kişi kadrajda değil.'})); return; }
     res.metrics.stance=st;
+    varusCheck(st, dpf.idx, 'tek bacak');
     const v=valgusSeries(st), i=argmax(v,dpf.idx), pk=v[i];
     res.findings.push(finding({key:'slsv', title:`Diz içe kaçışı (${sideTR(st)} bacak, tek bacak)`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,10,16), frame:i, seg:[[s.hip,s.knee],[s.knee,s.ank]], rec:REC.valgus,
       text: pk>16?'Tek bacakta diz belirgin içe kaçıyor: koşucularda diz önü ağrısı ve IT band sorunlarıyla ilişkili bir örüntü.': pk>10?'Hafif içe kaçış.':'Diz kontrolü iyi.'}));
