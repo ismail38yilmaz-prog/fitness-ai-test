@@ -1503,12 +1503,14 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     const cues=R.events.filter(e=>e.type==='cue' && e.key!=='good');
     const box=document.createElement('div'); box.id='lcRp';
     box.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
-    box.innerHTML=`<div class="gptop"><button class="gpx" data-act="lcRpClose" aria-label="Kapat">✕</button><b style="flex:1">Seti tekrar izle</b><button class="btn sm" data-act="lcRpSlow" id="lcRpSlow">Yavaş: kapalı</button></div>
-      <div class="lcstage"><div class="stage mirror">${this.replayUrl?`<video id="lcRpVid" playsinline muted src="${this.replayUrl}"></video>`:'<div style="position:absolute;inset:0;display:grid;place-items:center;color:#aaa;padding:20px;text-align:center">Bu tarayıcı videoyu kaydedemedi; sadece iskelet hareketi gösteriliyor.</div>'}<canvas id="lcRpCan"></canvas></div>
-        <div class="lchud" style="flex-direction:column;align-items:stretch;gap:10px"><div class="lccue" id="lcRpCue" style="padding:0">${cues.length?'Uyarı anına dokun, o tekrara atlasın.':'Bu sette form uyarısı yok.'}</div>
-        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${cues.map((e,i)=>`<button class="btn sm" data-rpi="${i}" style="flex:none;background:rgba(255,77,94,.22);color:#fff;border-color:rgba(255,77,94,.5)">${e.rep?e.rep+'. tekrar: ':''}${esc(e.text)}</button>`).join('')}</div>
-        <input id="lcRpSeek" type="range" min="0" max="1000" value="0" style="width:100%;accent-color:var(--gold)"></div></div>
-      <div class="lcbar"><button class="btn lg" data-act="lcRpBack">‹ 2 sn</button><button class="btn gold lg" data-act="lcRpPlay" id="lcRpPlay">Oynat</button></div>`;
+    const SHORT={bar:'Bar uzak',back:'Sırt',hips:'Kalça',lock:'Kilit',grip:'Tutuş',valgus:'Diz içe',depth:'Derinlik',trunk:'Gövde',heel:'Topuk',flare:'Dirsek açık',fore:'Bilek',bounce:'Sektirme',lunge:'Tek bacak'};
+    box.innerHTML=`<div class="gptop"><button class="gpx" data-act="lcRpClose" aria-label="Kapat">✕</button><b style="flex:1;white-space:nowrap">Tekrar izle</b><button class="btn sm" data-act="lcRpZoom" id="lcRpZoom">Yakın</button><button class="btn sm" data-act="lcRpSlow" id="lcRpSlow" style="margin-left:6px">Yavaş: kapalı</button></div>
+      <div class="lcstage" style="background:#000"><div class="stage mirror" style="overflow:hidden"><div id="lcRpZw" style="position:absolute;inset:0;transform-origin:0 0;transition:transform .35s ease">${this.replayUrl?`<video id="lcRpVid" playsinline muted src="${this.replayUrl}"></video>`:'<div style="position:absolute;inset:0;display:grid;place-items:center;color:#aaa;padding:20px;text-align:center;transform:scaleX(-1)">Bu tarayıcı videoyu kaydedemedi; sadece iskelet hareketi gösteriliyor.</div>'}<canvas id="lcRpCan"></canvas></div></div></div>
+      <div style="padding:12px 16px 4px;background:#0b0d10">
+        <div id="lcRpCue" style="font-size:16px;font-weight:600;min-height:22px">${cues.length?'Uyarı anına dokun, o tekrara yavaş çekimde gitsin.':'Bu sette form uyarısı yok.'}</div>
+        ${cues.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${cues.map((e,i)=>`<button class="btn sm" data-rpi="${i}" title="${esc(e.text)}" style="background:rgba(255,77,94,.2);color:#fff;border-color:rgba(255,77,94,.55)">${e.rep?e.rep+'. tekrar · ':''}${esc(SHORT[e.key]||e.text)}</button>`).join('')}</div>`:''}
+        <input id="lcRpSeek" type="range" min="0" max="1000" value="0" aria-label="Video konumu" style="width:100%;accent-color:var(--gold);margin-top:12px"></div>
+      <div class="lcbar" style="background:#0b0d10"><button class="btn lg" data-act="lcRpBack">‹ 2 sn</button><button class="btn gold lg" data-act="lcRpPlay" id="lcRpPlay">Oynat</button></div>`;
     $('lc').appendChild(box);
     const v=$('lcRpVid'), can=$('lcRpCan'), ctx=can.getContext('2d');
     const dur=()=> v&&isFinite(v.duration)&&v.duration>0 ? v.duration : (R.frames.length?R.frames[R.frames.length-1].t:1);
@@ -1521,7 +1523,7 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
       if(!v && playing){ const n=performance.now(); clock=Math.min(dur(), clock+(n-last)/1000*(this.rpSlow?0.5:1)); last=n; if(clock>=dur()) playing=false; }
       const t=now(), f=frameAt(t), hit=cues.find(e=>Math.abs(e.t-t)<0.7);
       drawPose(ctx, f&&f.lm, W, H, hit?(this.SEG[hit.key]||[]):[]);
-      $('lcRpCue').textContent = hit ? `${hit.rep?hit.rep+'. tekrar · ':''}${hit.text}` : (cues.length?'Uyarı anına dokun, o tekrara atlasın.':'Bu sette form uyarısı yok.');
+      $('lcRpCue').textContent = hit ? `${hit.rep?hit.rep+'. tekrar · ':''}${hit.text}` : (cues.length?'Uyarı anına dokun, o tekrara yavaş çekimde gitsin.':'Bu sette form uyarısı yok.');
       const sk=$('lcRpSeek'); if(sk && !this.rpDrag) sk.value=Math.round(1000*t/dur());
       $('lcRpPlay').textContent = (v? !v.paused : playing) ? 'Durdur' : 'Oynat';
       requestAnimationFrame(draw);
@@ -1533,6 +1535,22 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
     if(v){ v.addEventListener('loadedmetadata',()=>{ if(!isFinite(v.duration)){ v.currentTime=1e6; v.addEventListener('timeupdate',function f(){ v.removeEventListener('timeupdate',f); v.currentTime=0; }); } }); }
     $('lcRpSeek').addEventListener('input',e=>{ this.rpDrag=true; this.rp.seek(+e.target.value/1000*dur()); });
     $('lcRpSeek').addEventListener('change',()=>{ this.rpDrag=false; });
+    // Sporcuya yakınlaştır: setteki tüm iskelet noktalarının sınır kutusu
+    const zoomFit=()=>{
+      const zw=$('lcRpZw'), st=zw&&zw.parentElement; if(!zw||!st) return;
+      if(!this.rpZoom){ zw.style.transform='none'; $('lcRpZoom').textContent='Yakın'; return; }
+      let x0=1,y0=1,x1=0,y1=0; R.frames.forEach(f=>{ if(!f.lm) return; f.lm.forEach((p,i)=>{ if(i<11||(p.visibility??1)<0.5) return; x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }); });
+      if(x1<=x0||y1<=y0) return;
+      const Vw=(v&&v.videoWidth)||can.width||720, Vh=(v&&v.videoHeight)||can.height||960, Cw=st.clientWidth, Ch=st.clientHeight;
+      const sc=Math.max(Cw/Vw, Ch/Vh), ox=(Vw*sc-Cw)/2, oy=(Vh*sc-Ch)/2, px=0.12;
+      const bx0=(x0-px)*Vw*sc-ox, bx1=(x1+px)*Vw*sc-ox, by0=(y0-px)*Vh*sc-oy, by1=(y1+px)*Vh*sc-oy;
+      const z=Math.max(1, Math.min(3.2, Cw/(bx1-bx0), Ch/(by1-by0)));
+      const cx=(bx0+bx1)/2, cy=(by0+by1)/2;
+      let tx=Cw/2-cx*z, ty=Ch/2-cy*z; tx=Math.min(0,Math.max(Cw-Cw*z,tx)); ty=Math.min(0,Math.max(Ch-Ch*z,ty));
+      zw.style.transform=`translate(${tx}px,${ty}px) scale(${z})`; $('lcRpZoom').textContent='Tüm kare';
+    };
+    this.rpZoom = this.rpZoom!==false; this.rp.zoom=()=>{ this.rpZoom=!this.rpZoom; zoomFit(); };
+    if(v) v.addEventListener('loadeddata', zoomFit, {once:true}); setTimeout(zoomFit, 300);
     draw();
     if(cues.length) Voice.say(`${cues.length} uyarı anı var. Birine dokun, o tekrara yavaş çekimde gideyim.`,{key:'rp'+Date.now(),prio:3,cool:0});
   },
@@ -1712,6 +1730,7 @@ document.addEventListener('click', e=>{
     if(d.act==='lcReplay') return LC.replay();
     if(d.act==='lcRpClose') return LC.closeReplay();
     if(d.act==='lcRpPlay') return LC.rp&&LC.rp.toggle();
+    if(d.act==='lcRpZoom') return LC.rp&&LC.rp.zoom();
     if(d.act==='lcRpBack') return LC.rp&&LC.rp.seek((LC.rp.v?LC.rp.v.currentTime:0)-2);
     if(d.act==='lcRpSlow'){ LC.rpSlow=!LC.rpSlow; if(LC.rp&&LC.rp.v) LC.rp.v.playbackRate=LC.rpSlow?0.5:1; t.textContent='Yavaş: '+(LC.rpSlow?'açık':'kapalı'); return; }
     if(d.rpi!=null) return LC.rp&&LC.rp.jump(+d.rpi);
