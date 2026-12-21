@@ -170,11 +170,12 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const isStr = sid => { const s=S(sid); return !!s && ['strength','power'].includes(s.cat); };
   const isIntense = sid => { const s=S(sid); return !!s && s.kind==='hard' && !['strength','power','plyo','match'].includes(s.cat); };
   const at = d => { d=(d+7)%7; return week[d] && week[d].sid; };
+  let useCoord = true;
+  const coordPen = (d, sid) => !useCoord ? 0 : (isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1)) ? 40 : 0) + (isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1)) ? 40 : 0);
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
-    if(isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1))) sc += 40;
-    if(isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1))) sc += 40;
+    sc += coordPen(d, sid);
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
@@ -194,7 +195,10 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(start && b.id!=='strength'){ // ilk (yarım) hafta: yumuşak giriş — kolay seanslar önce, en fazla 1 zorlu seans
     let hc=0; order = [...pool.keys()].sort((a,z)=> (S(pool[a]).kind==='hard')-(S(pool[z]).kind==='hard') || a-z).filter(k=> S(pool[k]).kind!=='hard' || hc++<1);
   }
-  let placed = 0; const dropped=[];
+  const week0 = week.slice(), notes0 = c.notes.length;
+  let placed = 0; let dropped=[];
+  for(let pass=0; pass<2; pass++){
+  if(pass){ for(let q=0;q<7;q++) week[q]=week0[q]; c.notes.length=notes0; placed=0; dropped=[]; useCoord=false; }
   for(const k of order){
     if(placed>=target) break;
     const sid = pool[k];
@@ -202,9 +206,13 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(!best){ if(hardLike(sid)) dropped.push(S(sid).name); continue; }
     // Kısıtlı haftada zorlu seanslar yan yana sıkıştırılmaz: yer yoksa bu hafta atlanır
     const constrained = busy.size || match.size || missed.size;
-    if(constrained && hardLike(sid) && best[1]>=4 && placed>0 && b.id!=='strength'){ dropped.push(S(sid).name); continue; }
+    const cp = coordPen(best[0], sid);
+    if(constrained && hardLike(sid) && best[1]-cp>=4 && placed>0 && b.id!=='strength'){ dropped.push(S(sid).name); continue; }
+    if(cp) c.notes.push(`${DAYS[best[0]]}: haftan dolu olduğu için zorlu seans kuvvet gününe bitişik geldi; bu seansı RPE 6–7'de tut.`);
     week[best[0]] = {sid}; placed++;
     if(hardLike(sid) && (isHardDay(best[0]-1)||isHardDay(best[0]+1)) && b.id!=='strength') c.notes.push(`${DAYS[best[0]]}: zorlu bir gün başka bir zorlu günün yanına geldi; bu seansta efor RPE 7’yi geçmesin.`);
+  }
+  if(placed>=target || !useCoord) break;
   }
   if(pull!=null && !week[pull] && !busy.has(pull) && !match.has(pull)){   // istenen gün boş kaldıysa ek seans
     const cand = list.map(resolve).filter(sid=>S(sid));
