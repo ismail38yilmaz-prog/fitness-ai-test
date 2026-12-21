@@ -283,7 +283,7 @@ details.more[open] summary::after{content:"–"}
 .gpfb button[aria-pressed=true]{background:var(--gold)}
 .gpadj{margin-top:10px;color:#9fe3b8;font-weight:650}
 
-nav.tabs .in{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 nav.tabs button{font-size:11.5px!important;padding-inline:2px!important;white-space:nowrap}
 
 /* ===== v3: sade tipografi ve ferah yerleşim ===== */
