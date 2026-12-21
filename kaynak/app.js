@@ -264,6 +264,7 @@ function obRender(){
     const first=P.week.find(s=>!s.rest&&s.d>=dowIdx());
     h=`<div class="slide" style="min-height:auto;padding:28px"><div class="photo" data-photo="${b.id}"></div><div><div class="small" style="color:var(--gold);font-weight:800">Hazır</div><h2 class="disp">İlk haftan hazır.</h2>
       <p style="color:#d6d8de;margin:0 0 14px;font-size:17px">${esc(b.name)} · ${d.days} gün · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[d.level]} · ${hard} zorlu seans</p>
+      <p style="color:#b9e6c9;margin:-6px 0 14px;font-size:14px">✓ Hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlendi.</p>
       ${first?`<div class="banner gold">İlk antrenmanın ${first.d===dowIdx()?'bugün':first.d===dowIdx()+1?'yarın':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
       <p class="q" style="margin:18px 0 8px;font-weight:650;color:var(--ink)">İlk antrenmanın ne zaman olsun?</p>
       <div class="opts two">${[[TODAY,'Bugün başlayayım'],[addDays(TODAY,1),'Yarın başlayayım']].map(([v,l])=>`<button class="opt" data-obstart="${v}" aria-pressed="${d.startDate===v}"><div><b>${l}</b></div></button>`).join('')}</div>
@@ -424,7 +425,7 @@ function welcomeHTML(){
     .bpt div{position:relative;z-index:1;padding:12px 14px}
     .bpt b{display:block;font-size:17px}.bpt span{display:block;font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.3;margin-top:2px}
   </style>
-  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve sana göre antrenman planı.</p>
+  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve bilimsel çalışmalarda test edilmiş yöntemlerden derlenen, sana göre antrenman planı.</p>
   <div class="bpg">${BRANCHES.map(b=>`<button class="bpt" data-pickbr="${b.id}" aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div></div>`;
 }
 /* Branşa göre önerilen analizler */
@@ -774,6 +775,7 @@ function renderPlan(){
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+  ${evidenceHTML(branch().id)}
   <details class="more" style="margin-top:18px"><summary>Programın ayrıntıları: tempolar, nabız bölgeleri, mantığı</summary><div style="margin-top:12px">
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:0">
     ${goal?`<div class="card"><h4 style="font-size:17px;font-weight:900;margin-bottom:6px">Hedef ve tempolar</h4>${goal}</div>`:''}
@@ -931,6 +933,12 @@ async function acAuth(kind){
 }
 
 /* ---------- FORM TESTİ ---------- */
+function evidenceHTML(bid){
+  const ks=BRANCH_EVIDENCE[bid]||[];
+  return `<div class="card" style="margin-top:16px"><div class="row" style="gap:12px;align-items:flex-start"><span class="bpd" style="background:#12A1501f;color:#12A150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+    <div style="flex:1"><h3 style="font-size:17px;margin:0">Bilimsel dayanak</h3><p class="small" style="margin:4px 0 0">${esc(EVIDENCE_NOTE)}</p></div></div>
+    ${ks.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#1D3BB8">Kaynak çalışmalar (${ks.length})</summary><ul style="margin:10px 0 0;padding-left:18px">${ks.map(k=>{ const e=EVIDENCE_SRC[k]; return `<li style="margin:8px 0"><span>${esc(e[0])}</span><br><span class="tiny mute">${esc(e[1])}</span></li>`; }).join('')}</ul></details>`:''}</div>`;
+}
 function renderBody(){
   $('tab-body').innerHTML = hero({id:'strength', kick:'Kamera + mezura · cihazında', title:'Vücut ve beslenme', text:'Yağ oranını tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori ve makro hedefini hesaplar.'}) + BD.html();
 }

@@ -166,3 +166,7 @@
 - ✅ Ekipman adımı: yapay görünen ev illüstrasyonu yerine renkli ikonlu kartlar (salon mavi, ev yeşil, ekipmansız turuncu).
 - ✅ Renk: sayfa başlıkları branş renginde degrade bant, kart başlıkları koyu mavi, bugünün antrenmanı kartı mavi tonlu, analiz satırlarında renkli ikonlar.
 - ✅ Geri tuşu: üst barda ‹ (uygulama içi geçmiş) + iPhone kaydırarak geri / tarayıcı geri.
+
+## Bilimsel dayanak bildirimi
+- ✅ Plan sekmesinde "Bilimsel dayanak" kartı: "hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenmiştir…" + branşa göre kaynak çalışmalar (yazar, yıl, dergi). Kurulum sonu ve branş seçimi ekranında da kısa ifade.
+- ⚠️ İfade bilinçli olarak "yöntemler test edildi" diyor; FormCoach programının kendisi klinik çalışmada test edilmedi. Uzman onayı alınınca "uzman onaylı" ibaresi eklenecek.

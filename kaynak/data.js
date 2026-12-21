@@ -504,3 +504,27 @@ const CORRECTIVE = [
     ev:'Fotoğraftaki seviye farkı duruş alışkanlığından da kaynaklanabilir; tek taraflı gövde ve sırt çalışması dengeyi destekler. Belirgin farkta fizyoterapist değerlendirmesi önerilir.',
     ex:[['sideplank',2,'30 sn/yön'],['row',2,'10/kol (tek kol)'],['birddog',2,'8/taraf']]}
 ];
+
+
+/* Programların bilimsel dayanağı: hakemli çalışmalarda test edilmiş yöntemler.
+   Not: bu çalışmalar yöntemi test etti; FormCoach programının kendisi ayrı bir klinik çalışmada test edilmedi. */
+const EVIDENCE_SRC = {
+  storen:   ['Maksimal kuvvet antrenmanı (yarım squat 4×4) uzun mesafe koşucularında koşu ekonomisini iyileştirdi.','Støren ve ark., 2008 · Medicine & Science in Sports & Exercise'],
+  ronnestad:['Ağır kuvvet antrenmanı antrenmanlı bisikletçilerde performans belirleyicilerini ve performansı iyileştirdi.','Rønnestad ve ark., 2010 · European Journal of Applied Physiology'],
+  rmreview: ['Dayanıklılık sporcularında kuvvet antrenmanının nasıl planlanacağına dair derleme (yükler, sıklık, periyotlama).','Rønnestad ve Mujika, 2014 · Scandinavian Journal of Medicine & Science in Sports'],
+  seitz:    ['Ağır kuvvet sonrası sıçrama ve sprint performansının artışı (kontrast antrenman); dinlenme süresinin etkisi.','Seitz ve Haff, 2016 · Sports Medicine (meta-analiz)'],
+  petersen: ['Nordic hamstring egzersizi futbolcularda hamstring yaralanmalarını azalttı.','Petersen ve ark., 2011 · American Journal of Sports Medicine'],
+  fifa11:   ['Yapılandırılmış ısınma programı (FIFA 11+) genç futbolcularda yaralanmaları azalttı.','Soligard ve ark., 2008 · BMJ'],
+  hewett:   ['Nöromüsküler antrenman (iniş tekniği, sıçrama) kadın sporcularda diz bağı yaralanmalarını azalttı.','Hewett ve ark., 1999 · American Journal of Sports Medicine'],
+  haroy:    ['Copenhagen adduktor egzersizi futbolcularda kasık sorunlarını azalttı.','Harøy ve ark., 2019 · British Journal of Sports Medicine'],
+  ferber:   ['Kalça ve core kuvvetlendirme koşucularda diz önü ağrısını azalttı, kalça kuvvetini artırdı.','Ferber ve ark., 2015 · Journal of Athletic Training'],
+  mulligan: ['Kısa ayak egzersizi ayak kemeri çökmesini (naviküler düşme) azalttı.','Mulligan ve Cook, 2013 · Manual Therapy'],
+  falatic:  ['Kettlebell snatch protokolü 4 haftada maksimal oksijen tüketimini (VO2max) artırdı.','Falatic ve ark., 2015 · Journal of Strength and Conditioning Research'],
+  schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
+};
+const BRANCH_EVIDENCE = {
+  running:['storen','rmreview','ferber','mulligan'], triathlon:['storen','ronnestad','rmreview','ferber'], cycling:['ronnestad','rmreview'],
+  football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
+  swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
+};
+const EVIDENCE_NOTE = 'Bu program, hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenmiştir; seviyene, ekipmanına, saat verine ve analiz sonuçlarına göre FormCoach tarafından uyarlanır. Program tıbbi bir tedavi değildir.';
