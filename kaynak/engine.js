@@ -226,7 +226,10 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     let nm = s.name;
     if(inst.withStr){ nm = s.name + ' + kuvvet';
       if(inst.sid!=='R_EASY'){ r.lines.push('Koşudan sonra 25–30 dk kuvvet bloğu: haftanın kuvvet dozu bu güne eklendi.');
-        const add=[{id:'split',sets:3,reps:'6–8/bacak',rest:'90 sn'},{id:'rdl',sets:3,reps:'6–8',rest:'90 sn'},{id:'calf',sets:3,reps:'10/bacak',rest:'60 sn'},{id:'sideplank',sets:2,reps:'30 sn/yön',rest:'30 sn'}]
+        // Koşucu kuvvet çekirdeği (STR_RUN ile aynı mantık, kısaltılmış): ağır ana hareket + tek bacak + ağır baldır.
+        // Ağır direnç antrenmanı koşu ekonomisini pliometriden fazla iyileştirdi (Sports Med Open 2022); yeni başlayanda orta yük.
+        const heavy = p.level!=='beg' && p.equip==='gym';
+        const add=[heavy?{id:'squat',sets:3,reps:'4–6 (RIR 2)',rest:'2–3 dk'}:{id:'split',sets:3,reps:'6–8/bacak',rest:'90 sn'},{id:'slrdl',sets:3,reps:'6–8/bacak',rest:'90 sn'},{id:'calf',sets:3,reps:heavy?'8–10/bacak (ağır)':'10–12/bacak',rest:'60 sn'},{id:'sideplank',sets:2,reps:'30 sn/yön',rest:'30 sn'}]
           .map(row=>checkExercise(row,p,inj,flags)).filter(Boolean).filter(x=>!r.ex.some(y=>y.id===x.id));
         add.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else x.load=null; });
         r.ex = r.ex.concat(add); } }
