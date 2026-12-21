@@ -2,31 +2,78 @@
    Kamera + poz tahmini → tekrar sayma, anlık form komutları (sesli), set sonu ağırlık önerisi.
    Not: tek kamerayla bel/sırt yuvarlanması kesin ölçülemez; dolaylı işaretler kullanılır. */
 
+const NUM_TR = ['sıfır','Bir','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On','On bir','On iki','On üç','On dört','On beş','On altı','On yedi','On sekiz','On dokuz','Yirmi'];
+const vhash = t => { t=String(t).trim(); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))>>>0; return 'v'+h.toString(36); };
+/* Koç sesi: kayıtlı ses klibi varsa onu çalar (uygulamayla gelen ya da kullanıcının kaydettiği), yoksa cihazın konuşma sesini kullanır.
+   say() bir metin ya da parça dizisi alır; parçalar sırayla çalınır. Sayılar ("5") "Beş" klibiyle eşlenir. */
 const Voice = {
-  on: true, voice: null, busyUntil: 0, last: {}, curPrio: 0,
+  on: true, voice: null, busyUntil: 0, last: {}, curPrio: 0, clips: {}, useClips: true, audio: null, q: [], qId: 0, rate: 1.0,
   init(){
-    if(!('speechSynthesis' in window)) return;
-    const pick = () => { const vs = speechSynthesis.getVoices(); this.voice = vs.find(v=>/^tr/i.test(v.lang) && /yelda|female|kadın|google/i.test(v.name)) || vs.find(v=>/^tr/i.test(v.lang)) || null; };
-    pick(); speechSynthesis.onvoiceschanged = pick;
+    try{ const st=JSON.parse(localStorage.getItem('fc.voicePref')||'{}'); if(st.useClips===false) this.useClips=false; if(st.rate) this.rate=+st.rate; this.prefName=st.name||''; }catch(e){}
+    if('speechSynthesis' in window){
+      const pick = () => { const vs = speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang)); this.voices=vs;
+        const score = v => (this.prefName && v.name===this.prefName ? 100 : 0) + (/enhanced|premium|gelişmiş|yüksek|neural|natural/i.test(v.name)?20:0) + (/yelda/i.test(v.name)?8:0) + (/google/i.test(v.name)?6:0) + (v.localService?1:0);
+        this.voice = vs.slice().sort((a,b)=>score(b)-score(a))[0] || null; };
+      pick(); speechSynthesis.onvoiceschanged = pick;
+    }
+    if(!this.audio && typeof Audio!=='undefined'){ this.audio=new Audio(); this.audio.preload='auto'; }
+    if(!this._loaded){ this._loaded=true; this.loadClips(); }
   },
-  supported(){ return 'speechSynthesis' in window; },
-  // iOS: ilk konuşma bir dokunuşun içinde başlamalı
-  unlock(){ if(!this.supported()) return; this.init(); try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} },
-  say(text, {key=text, prio=1, cool=6000}={}){
-    if(!this.on || !this.supported() || !text) return false;
-    const now = Date.now();
+  async loadClips(){
+    try{ const r=await fetch('voice/manifest.json',{cache:'no-cache'}); if(r.ok){ const m=await r.json(); Object.entries(m).forEach(([id,f])=>{ if(!this.clips[id]) this.clips[id]='voice/'+f; }); } }catch(e){}
+    try{ const all=await VoiceDB.all(); all.forEach(c=>{ this.clips[c.id]=URL.createObjectURL(c.blob); }); }catch(e){}
+  },
+  clipFor(part){ const t=String(part).trim(); const n=/^\d+$/.test(t)?+t:null; const txt = n!=null && n<=20 ? NUM_TR[n] : t; return this.useClips ? (this.clips[vhash(txt)]||null) : null; },
+  supported(){ return 'speechSynthesis' in window || !!this.audio; },
+  unlock(){ this.init(); try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); } }catch(e){}
+    try{ if(this.audio){ this.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const p=this.audio.play(); p&&p.catch(()=>{}); } }catch(e){} },
+  say(text, {key, prio=1, cool=6000}={}){
+    const parts=(Array.isArray(text)?text:[text]).filter(x=>x!=null&&String(x).trim()); if(!this.on || !parts.length) return false;
+    key = key || parts.join(' ');
+    const now=Date.now();
     if(this.last[key] && now-this.last[key] < cool) return false;
-    const speaking = speechSynthesis.speaking && now < this.busyUntil;
+    const speaking = now < this.busyUntil;
     if(speaking && prio <= this.curPrio) return false;
-    if(speaking) speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'tr-TR'; if(this.voice) u.voice = this.voice; u.rate = 1.08; u.pitch = 1;
-    speechSynthesis.speak(u);
-    this.last[key] = now; this.curPrio = prio; this.busyUntil = now + 450 + text.length*65;
-    return true;
+    this.stop();
+    this.last[key]=now; this.curPrio=prio;
+    const id=++this.qId, total=parts.join(' ').length;
+    this.busyUntil = now + 450 + total*70;
+    const next = i => { if(id!==this.qId || i>=parts.length){ if(id===this.qId) this.busyUntil=Date.now()+150; return; }
+      const p=parts[i], url=this.clipFor(p);
+      if(url && this.audio){ this.audio.onended=()=>next(i+1); this.audio.onerror=()=>{ this.tts(p,()=>next(i+1)); }; this.audio.src=url; const pr=this.audio.play(); pr&&pr.catch(()=>this.tts(p,()=>next(i+1))); }
+      else this.tts(p,()=>next(i+1));
+    };
+    next(0); return true;
   },
-  stop(){ try{ speechSynthesis.cancel(); }catch(e){} }
+  tts(text, done){
+    if(!('speechSynthesis' in window)){ done&&done(); return; }
+    const t=String(text).trim(), n=/^\d+$/.test(t)?+t:null;
+    const u=new SpeechSynthesisUtterance(n!=null&&n<=20?NUM_TR[n]:t); u.lang='tr-TR'; if(this.voice) u.voice=this.voice; u.rate=this.rate; u.pitch=1;
+    let fired=false; const fin=()=>{ if(!fired){ fired=true; done&&done(); } }; u.onend=fin; u.onerror=fin; setTimeout(fin, 900+t.length*110);
+    speechSynthesis.speak(u);
+  },
+  stop(){ this.qId++; try{ speechSynthesis.cancel(); }catch(e){} try{ if(this.audio){ this.audio.onended=null; this.audio.pause(); } }catch(e){} this.busyUntil=0; },
+  savePref(o){ try{ const st=JSON.parse(localStorage.getItem('fc.voicePref')||'{}'); localStorage.setItem('fc.voicePref', JSON.stringify({...st,...o})); }catch(e){} }
 };
+/* Kullanıcının kendi kaydettiği klipler (cihazda, IndexedDB) */
+const VoiceDB = {
+  db(){ return this._db || (this._db = new Promise((res,rej)=>{ const r=indexedDB.open('fcvoice',1); r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async tx(mode, fn){ const db=await this.db(); return new Promise((res,rej)=>{ const t=db.transaction('clips',mode), st=t.objectStore('clips'); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); }); },
+  put(c){ return this.tx('readwrite', st=>st.put(c)); },
+  del(id){ return this.tx('readwrite', st=>st.delete(id)); },
+  all(){ return this.tx('readonly', st=>st.getAll()); }
+};
+/* Kaydedilecek sabit koç cümleleri (sayılar + uyarılar + set özeti parçaları) */
+const VOICE_PHRASES = [
+  ['Sayılar', NUM_TR.slice(1)],
+  ['Başlangıç', ['Kamera açılıyor. Telefonu karşına yerleştir.','Seni görüyorum. Hazır olduğunda başla.','Tüm vücudun kadrajda olsun.','Tüm vücudun kadrajda olsun. Biraz geri çekil.','Seni uzaktan görüyorum, ince ayrıntıları ölçemem. Mümkünse telefonu biraz yaklaştır.','Yeni set. Hazır olduğunda başla.','Squat algıladım.','Deadlift algıladım.','Bench press algıladım.','Barbell row algıladım.','Hazır olduğunda başla.']],
+  ['Squat', ['Biraz daha derine in. Kalçan diz hizasına gelsin.','Dizlerini dışarı it.','Göğsünü kaldır, sırtını dik tut.','Topuklarını yere bas.']],
+  ['Deadlift', ['Barı bacaklarına yakın tut.','Sırtını düz tut, göğsünü öne çıkar.','Kalçan önden kalkıyor. Göğsünü ve kalçanı birlikte kaldır.','Üstte kalçanı tam kilitle, kalçanı sık.','Tutuşu biraz aç, omuz genişliğinde tut.','Tutuşu biraz daralt.']],
+  ['Bench press', ['Barı göğsüne kadar indir.','Dirseklerini biraz içeri al, gövdeyle kırk beş altmış derece olsun.','Bileklerini dirseklerinin tam üstünde tut.','Kalçanı sehpada tut.','Kontrollü indir, göğüste sektirme.','Üstte kollarını tam kilitle.']],
+  ['Barbell row', ['Gövdeni sallama, sadece kollarınla çek.','Gövdeni biraz daha öne eğ.','Gövdeni yere paralel tut.','Barı karnına kadar çek, kürek kemiklerini sık.','Barı kontrollü indir.','Pendlay row: her tekrarda barı yere bırakıp patlayıcı çek.']],
+  ['Övgü ve set sonu', ['Güzel, temiz tekrar.','Güzel, böyle devam.','Set bitti.','tekrar.','Formun çok iyi.','Formun iyi.','Formun kabul edilebilir.','Formunu biraz geliştirmeliyiz.',
+    'Formun son tekrarlarda belirgin düştü. Bu ağırlık bugün için ağır; sonraki sette yüzde beş ile on azalt.','Form puanın yüksek ve tempon sabit. Sonraki sette ağırlığı biraz artırabilirsin.','Son tekrarlar yavaşladı; sete yakın bitirdin. Ağırlığı aynı tut.','Ağırlık uygun. Küçük ayrıntıları oturtunca artırırız.','Önce formu oturtalım: aynı ağırlıkla ya da biraz hafifleterek devam et.']]
+];
 
 const COACH_EX = {
   squat:   {name:'Squat', views:{front:'Önden', side:'Yandan'}, how:{front:'Telefonu 2–3 m önüne, kalça yüksekliğine koy. Baştan ayağa görün.', side:'Telefonu 2–3 m yanına, kalça yüksekliğine koy. Baştan ayağa görün.'}},
@@ -271,7 +318,8 @@ function makeCoach(ex, view){
       (issues.length ? ' ' + issues.map(x=>`${x.c} tekrarda ${x.txt}`).join(', ') + '.' : '') +
       (mild.length ? ` Hafif: ${mild.join(', ')}.` : '') +
       (lowConf ? ' Kamera uzak olduğu için ölçümler yaklaşık.' : '');
-    return {n, text, advice, issues, slowed, score:avg, scores:sc};
+    const bandSay = avg>=90?'Formun çok iyi.':avg>=80?'Formun iyi.':avg>=70?'Formun kabul edilebilir.':'Formunu biraz geliştirmeliyiz.';
+    return {n, text, advice, issues, slowed, score:avg, scores:sc, bandSay};
   }
   E.summary = () => {
     const L=E.log, n=L.length; if(!n) return {n:0, text:'Tekrar algılanmadı. Tüm vücudunun göründüğünden emin ol.', advice:null, issues:[]};

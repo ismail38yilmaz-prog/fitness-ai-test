@@ -942,6 +942,7 @@ const DRAWER = [
     ['week','Bu haftayı düzenle','Maç, meşgul ve boş günler','<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
     ['a:fileImport','Antrenman dosyası yükle','Strava/Garmin GPX veya TCX','<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>']]],
   ['Bağlantılar', [
+    ['voice','Koç sesi','Kendi sesinle kaydet, cihaz sesini seç','<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',1],
     ['a:wearSheet','Saat bağla','Garmin, Apple Watch, nabız bandı','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'],
     ['priv','Gizlilik politikası','Verilerin nerede, nasıl tutulur','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
 ];
@@ -962,10 +963,81 @@ function drawerGo(k){
   if(k.startsWith('a:')){ const b=document.createElement('button'); b.dataset.act=k.slice(2); b.style.display='none'; document.body.appendChild(b); b.click(); b.remove(); return; }
   if(k.startsWith('t:')){ go('analyze'); A.stopLive(); A.test=k.slice(2); A.view=Object.keys(TESTS[A.test].views)[0]; A.render(); return scrollTo('#tab-analyze .tests'); }
   if(k==='body'){ renderBody(); return go('body'); }
+  if(k==='voice'){ Voice.init(); renderVoice(); return go('voice'); }
   if(k==='lc'){ go('analyze'); return scrollTo('.lccard'); }
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
   if(k==='priv'){ location.href='gizlilik.html'; }
+}
+
+/* Ses stüdyosu: koç cümlelerini kendi sesinle kaydet. Klipler cihazda kalır; "Kayıtları indir" ile tek dosya (.zip) alınır,
+   uygulamaya eklenince herkes bu sesi duyar. */
+const VS = {
+  rec:null, cur:null, chunks:[],
+  html(){
+    const all=VOICE_PHRASES.flatMap(g=>g[1]), have=all.filter(t=>Voice.clips[vhash(t)]).length;
+    const vs=(Voice.voices||[]);
+    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="font-size:18px;margin:0">Koç sesi</h3><span class="pill">${have}/${all.length} kayıtlı</span></div>
+      <p class="small mute" style="margin:6px 0 10px">Cümleleri kendi sesinle kaydet: canlı koç robot sesi yerine gerçek bir antrenör sesiyle konuşur. Kayıtlar telefonunda kalır. Bitince "Kayıtları indir" ile dosyayı al; uygulamaya eklendiğinde tüm kullanıcılar bu sesi duyar.</p>
+      <label class="row" style="gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="vsUse" ${Voice.useClips?'checked':''} style="width:22px;height:22px"> <span>Kayıtlı sesi kullan (yoksa cihaz sesi)</span></label>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+        <label style="flex:1;min-width:200px"><span class="tiny mute" style="display:block;margin-bottom:4px">Cihaz sesi (kayıt olmayan cümleler için)</span>
+          <select id="vsVoice">${vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${Voice.voice&&Voice.voice.name===v.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option>Türkçe ses bulunamadı</option>'}</select></label>
+        <label style="width:140px"><span class="tiny mute" style="display:block;margin-bottom:4px">Hız</span><select id="vsRate">${[0.9,0.95,1,1.05,1.1].map(r=>`<option value="${r}" ${Voice.rate==r?'selected':''}>${r===1?'Normal':r}</option>`).join('')}</select></label>
+      </div>
+      <p class="tiny mute" style="margin:8px 0 0">iPhone'da daha doğal cihaz sesi için: Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › Türkçe › "Yelda (Gelişmiş)" indir.</p>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-act="vsTest">Örnek dinle</button><button class="btn gold" data-act="vsZip" ${have?'':'disabled'}>Kayıtları indir</button></div>
+    </div>
+    ${VOICE_PHRASES.map(([g,list])=>`<div class="card" style="margin-top:12px"><h3 style="font-size:16px;margin:0 0 8px">${esc(g)}</h3>${list.map(t=>{ const id=vhash(t), has=!!Voice.clips[id], on=this.cur===id;
+      return `<div class="row" style="align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;font-size:15px${has?';font-weight:600':''}">${has?'<span class="ok">✓ </span>':''}${esc(t)}</span>
+        <button class="btn sm" data-vsplay="${id}" aria-label="Dinle">▶</button><button class="btn sm ${on?'':'gold'}" data-vsrec="${id}" style="${on?'background:var(--risk);color:#fff;border-color:var(--risk)':''}">${on?'■ Bitir':(has?'Yeniden':'● Kaydet')}</button>${has?`<button class="btn sm" data-vsdel="${id}" aria-label="Kaydı sil">✕</button>`:''}</div>`; }).join('')}</div>`).join('')}`;
+  },
+  textOf(id){ for(const [,l] of VOICE_PHRASES) for(const t of l) if(vhash(t)===id) return t; return ''; },
+  async toggle(id){
+    if(this.rec && this.cur===id){ this.rec.stop(); return; }
+    if(this.rec){ try{ this.rec.stop(); }catch(e){} }
+    try{
+      this.stream = this.stream || await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+      const mr=new MediaRecorder(this.stream, mime?{mimeType:mime}:undefined); this.chunks=[]; this.cur=id; this.rec=mr;
+      mr.ondataavailable=e=>{ if(e.data&&e.data.size) this.chunks.push(e.data); };
+      mr.onstop=async()=>{ const blob=new Blob(this.chunks,{type:mr.mimeType||mime||'audio/mp4'}); this.rec=null; this.cur=null;
+        if(blob.size>800){ await VoiceDB.put({id, text:this.textOf(id), blob, type:blob.type, at:Date.now()}); Voice.clips[id]=URL.createObjectURL(blob); Voice.say(this.textOf(id),{key:'vs'+Date.now(),prio:5,cool:0}); }
+        renderVoice(); };
+      mr.start(); renderVoice();
+    }catch(e){ toast('Mikrofon açılamadı. Tarayıcıda mikrofon izni ver.'); }
+  },
+  async zip(){
+    const all=await VoiceDB.all(); if(!all.length) return toast('Henüz kayıt yok.');
+    const files=[], man={};
+    for(const c of all){ const ext=/mp4|aac|m4a/.test(c.type)?'m4a':'webm'; const name=c.id+'.'+ext; man[c.id]=name; files.push([name,new Uint8Array(await c.blob.arrayBuffer())]); }
+    const txt=all.map(c=>`${c.id}\t${c.text||''}`).join('\n');
+    files.push(['manifest.json', new TextEncoder().encode(JSON.stringify(man,null,1))], ['cumleler.txt', new TextEncoder().encode(txt)]);
+    const blob=makeZip(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='formcoach-koc-sesi.zip'; document.body.appendChild(a); a.click(); a.remove();
+    toast('Dosya indirildi. Bana gönder, uygulamaya ekleyeyim.');
+  }
+};
+/* Sıkıştırmasız (store) ZIP üretici */
+function makeZip(files){
+  const T=new Uint32Array(256).map((_,n)=>{ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; return c>>>0; });
+  const crc=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  const parts=[], cen=[]; let off=0;
+  const u16=v=>[v&255,(v>>8)&255], u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  files.forEach(([name,data])=>{ const nm=new TextEncoder().encode(name), c=crc(data);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)]);
+    parts.push(lh,nm,data);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]), nm);
+    off+=lh.length+nm.length+data.length; });
+  const cs=cen.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end],{type:'application/zip'});
+}
+function renderVoice(){
+  const el=$('tab-voice'); if(!el) return;
+  el.innerHTML = hero({id:'strength', kick:'Ayarlar · canlı sesli koç', title:'Koç sesi', text:'Kendi sesinle kaydet ya da cihazın en doğal Türkçe sesini seç.'}) + VS.html();
+  const u=$('vsUse'); u&&u.addEventListener('change',()=>{ Voice.useClips=u.checked; Voice.savePref({useClips:u.checked}); });
+  const v=$('vsVoice'); v&&v.addEventListener('change',()=>{ const x=(Voice.voices||[]).find(z=>z.name===v.value); if(x){ Voice.voice=x; Voice.prefName=x.name; Voice.savePref({name:x.name}); } });
+  const r=$('vsRate'); r&&r.addEventListener('change',()=>{ Voice.rate=+r.value; Voice.savePref({rate:+r.value}); });
 }
 
 /* Vücut analizi ve beslenme kartı */
@@ -1496,14 +1568,14 @@ const LC = { ex:'auto', view:'front', on:false, stream:null, coach:null, lastRep
   },
   handle(ev, t){
     if(this.rec && !this.sum && (ev.type==='cue'||ev.type==='rep') && !['seen','frame','unk','far'].includes(ev.key)) this.rec.events.push({t:(t-this.rec.t0)/1000, type:ev.type, text:ev.text, key:ev.key||'', rep:(this.coach&&this.coach.reps)||0, score:ev.score});
-    if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent=ev.ex==='bench'?'0':'1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say(ev.text,{key:'det'+t,prio:3,cool:0}); return; }
+    if(ev.type==='detect'){ this.lastRepT=t; $('lcRep').textContent=ev.ex==='bench'?'0':'1'; $('lcCue').textContent=ev.text; if($('lcTitle')) $('lcTitle').textContent=`${COACH_EX[ev.ex].name} · ${COACH_EX[ev.ex].views[ev.view]} (otomatik)`; Voice.say([`${COACH_EX[ev.ex].name} algıladım.`, ev.ex==='bench'?'Hazır olduğunda başla.':'1'],{key:'det'+t,prio:3,cool:0}); return; }
     if(ev.type==='rep'){ this.lastRepT=t; $('lcRep').textContent=ev.text; if(ev.score!=null && $('lcCue')){ $('lcCue').textContent=`${ev.text}. tekrar · form %${ev.score}`; } const ok=Voice.say(ev.text,{key:'rep'+ev.text,prio:1,cool:0}); }
     else { $('lcCue').textContent=ev.text; Voice.say(ev.text,{key:ev.key,prio:ev.prio||2,cool:ev.cool||6000}); }
   },
   endSet(){
     if(!this.coach || this.sum) return;
     const s=this.sum=this.coach.summary();
-    const say=[s.text, s.advice&&s.advice.text].filter(Boolean).join(' ');
+    const say = s.bandSay ? ['Set bitti.', String(s.n), 'tekrar.', s.bandSay, s.advice&&s.advice.text] : [s.text, s.advice&&s.advice.text];
     Voice.say(say,{key:'sum'+Date.now(),prio:4,cool:0});
     $('lcCue').innerHTML=`<b>${esc(s.text)}</b>${s.advice?`<br>${esc(s.advice.text)}`:''}`;
     $('lcBar').innerHTML='<button class="btn lg" data-act="lcClose">Bitir</button><button class="btn lg" data-act="lcReplay" id="lcReplayBtn" disabled>Tekrar izle</button><button class="btn gold lg" data-act="lcNew">Yeni set</button>';
@@ -1851,6 +1923,11 @@ document.addEventListener('click', e=>{
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
   if(d.act==='obBegin') return obStart(true);
+  if(d.vsrec){ Voice.unlock(); return VS.toggle(d.vsrec); }
+  if(d.vsplay){ Voice.unlock(); return Voice.say(VS.textOf(d.vsplay),{key:'vp'+Date.now(),prio:5,cool:0}); }
+  if(d.vsdel){ VoiceDB.del(d.vsdel).then(()=>{ delete Voice.clips[d.vsdel]; Voice._loaded=false; Voice.clips={}; Voice.init(); setTimeout(renderVoice,300); }); return; }
+  if(d.act==='vsTest'){ Voice.unlock(); return Voice.say(['Seni görüyorum. Hazır olduğunda başla.','1','2','3','Dizlerini dışarı it.'],{key:'vt'+Date.now(),prio:5,cool:0}); }
+  if(d.act==='vsZip') return VS.zip();
   if(d.pickbr) return obStart(true, d.pickbr);
   if(d.act==='drawerOpen') return drawer(true);
   if(d.act==='drawerClose') return drawer(false);
@@ -1904,7 +1981,8 @@ Cloud.init().then(async changed=>{
   if(Cloud.user){ await Wear.load(); autofillFromWear(); renderToday(); }
 });
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
-enter(last || 'today');   // tanıtım sayfası yok: ilk açılışta kurulum, sonra doğrudan uygulama (mobil uygulama davranışı)
+try{ Voice.init(); }catch(e){}
+  enter(last || 'today');   // tanıtım sayfası yok: ilk açılışta kurulum, sonra doğrudan uygulama (mobil uygulama davranışı)
 }
 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });

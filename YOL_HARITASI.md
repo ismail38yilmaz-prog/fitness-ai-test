@@ -153,3 +153,10 @@
 - ✅ İlk açılış: "Branşını seç" fotoğraflı branş kartları (10 branş). Karta dokununca o branşın kısa soruları başlar (branş adımı atlanır).
 - ✅ Bugün ekranı branş merkezi: üstte "<Branş> analizleri" (branşa uygun testler: koşu/triatlon → koşu adımı; takım sporları → sıçrama ve iniş; kuvvet → canlı sesli koç…), altında bugünün antrenmanı, yanında saat verisi ve hazırlık. "Branşı değiştir" Profil'e götürür.
 - ✅ Profil yeniden branş kartlarıyla. 4 hedef yapısı kaldırıldı.
+
+## Koç sesi (21 Aralık)
+- ✅ Voice yeniden yazıldı: önce kayıtlı ses klibi (uygulamayla gelen voice/manifest.json ya da kullanıcının cihazda kaydettiği), yoksa cihaz sesi. Cümleler parça parça çalınır; sayılar "Bir, İki…" klibiyle.
+- ✅ Cihaz sesi seçimi: en kaliteli Türkçe ses otomatik seçilir (Gelişmiş/Premium/Yelda), elle seçilebilir, hız ayarı; hız 1,08 → 1,0.
+- ✅ Menüde "Koç sesi" sayfası: 66 sabit cümle (sayılar, kurulum, squat, deadlift, bench, row, set sonu) tek tek kaydedilir, dinlenir, silinir. "Kayıtları indir" tek .zip verir (m4a + manifest.json). Zip voice/ klasörüne konunca tüm kullanıcılar bu sesi duyar.
+- ✅ Set sonu konuşması parçalı: "Set bitti. Beş tekrar. Formun iyi. <öneri>" (puan ekranda).
+- 🔜 Kullanıcının kayıtlarını voice/ klasörüne ekle.
