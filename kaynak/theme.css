@@ -410,3 +410,12 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .bpd svg{width:24px;height:24px}
 #backBtn:not(.hidden) + .brand span{display:none}
 #backBtn{margin-right:-6px}
+.proP{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.proO{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 14px 14px;border:2px solid #E3E6EE;border-radius:16px;cursor:pointer;background:#fff}
+.proO input{position:absolute;opacity:0;pointer-events:none}
+.proO.on{border-color:#2F55FF;background:#F3F6FF}
+.proO b{font-size:15px}.proV{font-size:22px;font-weight:900;color:#1D3BB8}
+.proB{position:absolute;top:-10px;right:10px;background:#16A34A;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px}
+.proF{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.proF li{display:grid;gap:1px;padding-left:26px;position:relative}
+.proF li:before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:#2F55FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l4 4 10-10'/%3E%3C/svg%3E") center/10px no-repeat}

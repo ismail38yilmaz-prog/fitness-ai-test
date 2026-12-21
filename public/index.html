@@ -2612,7 +2612,7 @@ function anaLeft(){ const u=Store.get('anaUse',{}); return (!FREE_PER_DAY || (is
 function anaUse(){ const u=Store.get('anaUse',{}); Store.set('anaUse',{date:TODAY, n:(u.date===TODAY?u.n:0)+1}); }
 function anaGate(fn){
   if(anaLeft()>0) return fn();
-  dialog(`<h3 style="font-size:19px;font-weight:700;margin-bottom:6px">Bugünkü ücretsiz analiz hakların doldu</h3><p class="small">Ücretsiz planda günde ${FREE_PER_DAY} analiz yapabilirsin; yarın yenilenir. Pro ile sınırsız analiz ve bulduğumuz hatalara göre düzeltici program.</p>`, null, 'Tamam', '');
+  dialog(`<h3 style="font-size:19px;font-weight:700;margin-bottom:6px">Bugünkü ücretsiz analiz hakların doldu</h3><p class="small">Ücretsiz planda günde ${FREE_PER_DAY} analiz yapabilirsin; yarın yenilenir. Pro ile sınırsız analiz ve bulduğumuz hatalara göre düzeltici program.</p>`, ()=>openPro(), 'Pro\'yu incele', 'Tamam');
 }
 const isPro = () => !Cloud.enabled || (Cloud.user && Cloud.user.plan!=='free');   // önizlemede açık (demo)
 function correctiveBlocks(){
@@ -2665,7 +2665,7 @@ function correctiveCardHTML(){
   const retest = addDays(blocks[0].date, 21), due = retest<=TODAY;
   if(!isPro()) return `<div class="card corrcard"><h4 style="font-size:20px;font-weight:900">Düzeltici program <span class="pill" style="color:var(--gold)">Pro</span></h4>
     <p class="small" style="margin:6px 0 10px">3D testinde şunları bulduk: <b>${blocks.map(b=>esc(b.why)).join(', ')}</b>. Pro ile bunları düzelten hedefli çalışmalar haftalık planına otomatik eklenir ve 3 hafta sonra ilerlemen ölçülür.</p>
-    <div class="row" style="gap:6px">${blocks.map(b=>`<span class="pill">${esc(b.name)}</span>`).join('')}</div></div>`;
+    <div class="row" style="gap:6px">${blocks.map(b=>`<span class="pill">${esc(b.name)}</span>`).join('')}</div><button class="btn sm gold" style="margin-top:12px" data-act="pro">Pro'yu incele</button></div>`;
   return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program aktif</h4>
       <div class="small mute">3D testi (${esc(blocks[0].date)}): ${blocks.map(b=>esc(b.why)).join(', ')}. Haftada 3 gün, ısınmada 10–12 dakika.</div></div>
       ${due?`<button class="btn sm gold" data-go="analyze">Yeniden test zamanı</button>`:`<span class="pill">Yeniden test: ${esc(retest)}</span>`}</div>
@@ -3491,6 +3491,7 @@ function accountHTML(){
   const q=Cloud.user.quota||{};
   return `<div class="card" style="max-width:620px">
     <div class="row" style="justify-content:space-between"><div><div class="tiny mute">Hesap</div><b>${esc(Cloud.user.email)}</b></div><span class="pill" style="color:var(--gold)">${planTxt[Cloud.user.plan]||esc(Cloud.user.plan)}</span></div>
+    ${Cloud.user.plan==='free'?`<button class="btn sm gold" style="margin-top:12px" data-act="pro">Pro'ya geç · ${PRICE.trial} gün ücretsiz</button>`:''}
     ${q.limit?`<p class="small" style="margin:12px 0 0">Bu ay kaydedilen analiz: <b>${q.used}/${q.limit}</b>. Pro ile sınırsız analiz geçmişi.</p>`:''}
     <p class="tiny mute" style="margin:8px 0 0">Veriler otomatik senkronlanıyor${Cloud.lastError?` · <span class="risk">Son hata: ${esc(Cloud.lastError)}</span>`:''}.</p>
     <div class="row" style="margin-top:14px"><a class="btn sm" href="/api/export" download>Verilerimi indir (JSON)</a><button class="btn sm" data-act="acLogout">Çıkış yap</button><button class="btn sm" data-act="acDelete" style="color:var(--risk)">Hesabı sil</button></div></div>`;
@@ -3538,6 +3539,7 @@ const DRAWER = [
     ['week','Bu haftayı düzenle','Maç, meşgul ve boş günler','<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
     ['a:fileImport','Antrenman dosyası yükle','Strava/Garmin GPX veya TCX','<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>']]],
   ['Bağlantılar', [
+    ['a:pro','FormCoach Pro','Sınırsız analiz, düzeltici program, Koça sor','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',1],
     ['voice','Koç sesi','Kendi sesinle kaydet, cihaz sesini seç','<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',1],
     ['a:wearSheet','Saat bağla','Garmin, Apple Watch, nabız bandı','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'],
     ['priv','Gizlilik politikası','Verilerin nerede, nasıl tutulur','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
@@ -4525,6 +4527,7 @@ document.addEventListener('click', e=>{
   if(d.act==='acLogin') return acAuth('login');
   if(d.act==='acRegister') return acAuth('register');
   if(d.act==='acLogout'){ Cloud.logout().then(()=>{ renderProfile(); toast('Çıkış yapıldı. Bu cihazdaki veriler duruyor.'); }); return; }
+  if(d.act==='pro') return openPro();
   if(d.act==='kvkk') return dialog(`<h3 style="font-size:20px;font-weight:900;margin-bottom:8px">Aydınlatma metni (özet)</h3><div class="small" style="max-height:50vh;overflow:auto">
     <p><b>Hangi veriler:</b> e-posta, şifrenin geri çevrilemez özeti, profil (yaş, kilo, branş, ağrı bölgeleri, sağlık ön kontrol cevapları), günlük check-in (uyku, HRV, nabız, kas ağrısı, stres) ve form testi sayısal sonuçları.</p>
     <p><b>Hangi veriler alınmaz:</b> video ve fotoğraflar. Analiz cihazında yapılır, görüntü sunucuya gönderilmez.</p>
@@ -4609,6 +4612,34 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && 
   document.addEventListener('focusin', e=>{ if(isTime(e.target)){ e.target.setAttribute('inputmode','numeric'); e.target.setAttribute('autocomplete','off'); } });
   document.addEventListener('input', e=>{ const el=e.target; if(!isTime(el)) return; const v=fmt(el.value); if(v!==el.value){ el.value=v; try{ el.setSelectionRange(v.length,v.length); }catch(_){} } });
 })();
+
+
+/* ---------- PRO ---------- */
+const PRICE = { month:249, year:1790, trial:7, aiFree:3, aiPro:15 };
+const trNum = n => n.toLocaleString('tr-TR');
+function proHTML(){
+  const perMonth = Math.round(PRICE.year/12), save = Math.round((1-PRICE.year/(PRICE.month*12))*100);
+  const F = [
+    ['Sınırsız analiz','Video form testi ve canlı sesli koç, günlük sınır yok'],
+    ['Düzeltici program','Testte bulunan hatalara göre hedefli çalışmalar planına eklenir, 3 haftada bir yeniden ölçülür'],
+    ['Koça sor', `Günde ${PRICE.aiPro} mesaj (ücretsizde ${PRICE.aiFree}). İşin, yorgunluğun, ağrın olduğunda planın anında yeniden düzenlenir`],
+    ['Analiz geçmişi','Tüm testlerin saklanır, gelişimini görürsün']];
+  return `<div class="proD">
+    <h3 style="font-size:24px;font-weight:900;margin:0 0 4px">FormCoach Pro</h3>
+    <p class="small mute" style="margin:0 0 14px">İlk ${PRICE.trial} gün ücretsiz. İstediğin zaman iptal edebilirsin.</p>
+    <div class="proP">
+      <label class="proO on"><input type="radio" name="proPlan" value="year" checked><span class="proB">%${save} tasarruf</span><b>Yıllık</b><span class="proV">${trNum(PRICE.year)} TL</span><span class="tiny mute">ayda ~${perMonth} TL</span></label>
+      <label class="proO"><input type="radio" name="proPlan" value="month"><b>Aylık</b><span class="proV">${PRICE.month} TL</span><span class="tiny mute">her ay</span></label>
+    </div>
+    <ul class="proF">${F.map(([t,d])=>`<li><b>${t}</b><span class="small mute">${d}</span></li>`).join('')}</ul>
+    <p class="tiny mute" style="margin:10px 0 0">Ödeme Apple hesabından alınır. Deneme bitmeden iptal edersen ücret alınmaz. Abonelik, iptal edilmedikçe dönem sonunda yenilenir.</p>
+  </div>`;
+}
+function openPro(){
+  if(Cloud.user && Cloud.user.plan && Cloud.user.plan!=='free'){ toast('Pro üyeliğin aktif.'); return; }
+  dialog(proHTML(), ()=>{ toast('Satın alma, uygulamanın App Store sürümünde açılacak.'); }, `${PRICE.trial} gün ücretsiz dene`, 'Şimdi değil');
+  document.querySelectorAll('.proO input').forEach(r=>r.addEventListener('change',()=>document.querySelectorAll('.proO').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked))));
+}
 
 </script>
 <style id="theme">/* ===== FormCoach tema v2 — ferah, açık zemin; fotoğraf yüzeyleri koyu ===== */
@@ -5023,6 +5054,15 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .bpd svg{width:24px;height:24px}
 #backBtn:not(.hidden) + .brand span{display:none}
 #backBtn{margin-right:-6px}
+.proP{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.proO{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 14px 14px;border:2px solid #E3E6EE;border-radius:16px;cursor:pointer;background:#fff}
+.proO input{position:absolute;opacity:0;pointer-events:none}
+.proO.on{border-color:#2F55FF;background:#F3F6FF}
+.proO b{font-size:15px}.proV{font-size:22px;font-weight:900;color:#1D3BB8}
+.proB{position:absolute;top:-10px;right:10px;background:#16A34A;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px}
+.proF{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.proF li{display:grid;gap:1px;padding-left:26px;position:relative}
+.proF li:before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:#2F55FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l4 4 10-10'/%3E%3C/svg%3E") center/10px no-repeat}
 </style>
 </body>
 </html>

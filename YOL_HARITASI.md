@@ -174,3 +174,5 @@
 ## Ağırlık verisi ve kuvvet–dayanıklılık koordinasyonu
 - ✅ Kurulumda ağırlık sorusu kaldırıldı. İlk antrenmanda deneme ağırlığı (vücut ağırlığına göre) verilir; rehberli antrenmanda her setten sonra "Bu sette ne yaptın? kg / tekrar" girilir. Girilen veriyle aynı seansın sonraki seti ve sonraki antrenmanların yükleri (Epley tahmini maksimum) güncellenir.
 - ✅ Tüm branşlar: ağır kuvvet gününün ertesi gün interval/eşik/uzun seans planlanmaz; kuvvet bloğu yalnız kolay seansa eklenir (aynı gün zorlu seans + kuvvet yok). 3 günlük koşuda interval yerine "kolay koşu + kuvvet". 450 kombinasyonda ihlal 0.
+
+- 2026-12-21: Pro teklif ekranı (249 TL/ay, 1.790 TL/yıl, 7 gün deneme); AI limitleri ücretsiz 3, Pro 15 mesaj/gün. Satın alma App Store sürümünde (StoreKit) bağlanacak.
