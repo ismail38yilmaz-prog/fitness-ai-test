@@ -148,3 +148,8 @@
 - ✅ 10 branş yerine 4 hedef: Kuvvet ve kas, Koşu, Genel fitness, Duruş. (Eski branş programları kodda duruyor; menüden kalktı, eski kullanıcıların planı bozulmaz.)
 - ✅ Kurulum 8 adım: hedef, 2–3 kısa soru, seviye, gün, ekipman, ağırlıklar (yalnız ekipmanlıysa), yaş-kilo, saat. Branş ve takvim ve yarış hedefi adımları kalktı. Hedef önceden seçili gelmez.
 - ✅ Alt menü 4 sekme: Bugün, Plan, Form testi, Profil. AI koç sekmesi ve vücut analizi menüden kaldırıldı (kod duruyor). Saat bağlantısı + hazırlık skoru ve video form testleri kaldı. Açılış ekranı Bugün.
+
+## Branş-önce yapı (21 Aralık, ikinci tur)
+- ✅ İlk açılış: "Branşını seç" fotoğraflı branş kartları (10 branş). Karta dokununca o branşın kısa soruları başlar (branş adımı atlanır).
+- ✅ Bugün ekranı branş merkezi: üstte "<Branş> analizleri" (branşa uygun testler: koşu/triatlon → koşu adımı; takım sporları → sıçrama ve iniş; kuvvet → canlı sesli koç…), altında bugünün antrenmanı, yanında saat verisi ve hazırlık. "Branşı değiştir" Profil'e götürür.
+- ✅ Profil yeniden branş kartlarıyla. 4 hedef yapısı kaldırıldı.

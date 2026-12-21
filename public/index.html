@@ -2644,12 +2644,13 @@ const OB_GOALS = [
 const goalOf = p => p.branch==='running' ? 'run' : p.branch==='posture' ? 'post' : p.branch==='strength' ? ((p.ans||{}).goal==='gen' ? 'fit' : 'str') : null;
 function applyGoal(d, g){ const G=OB_GOALS.find(x=>x[0]===g); if(!G) return; d.obGoal=g; d.branch=G[4]; d.ans={...(d.ans||{}), ...G[5]};
   if(g==='str' && (!d.ans.goal || d.ans.goal==='gen')) d.ans.goal='hyp'; }
-const OB_STEPS = ['intro','goal','intake','level','days','equip','lifts','body','watch','done'];
-function obStart(skipIntro){
+const OB_STEPS = ['intro','branch','intake','level','days','equip','lifts','body','watch','done'];
+function obStart(skipIntro, br){
   OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
   $('splash').classList.add('hidden'); $('shell').classList.add('hidden'); $('onb').classList.remove('hidden');
   obRender();
+  if(br){ OB.d.branch=br; OB.d.branch_set=1; OB.i=OB_STEPS.indexOf('intake'); if(BRANCHES.find(x=>x.id===br) && OB.d.ans && OB.d._br!==br){ OB.d.ans={}; } OB.d._br=br; obRender(); }
 }
 function obRender(){
   const step=OB_STEPS[OB.i], d=OB.d, b=BRANCHES.find(x=>x.id===d.branch)||BRANCHES[0];
@@ -2666,7 +2667,7 @@ function obRender(){
     const S=[
       ['hero','Formunu ölç.','Telefon kamerasıyla squat, sıçrama ve duruşunu analiz et. Hatalı an kırmızıyla işaretlenir; video cihazından çıkmaz.'],
       ['running','Planın her sabah uyarlanır.','Uyku, kas ağrısı, HRV ve nabzına göre zorlu seans gerekirse kendiliğinden hafifler.'],
-      ['strength','Hedefine göre basit bir plan.','Analizin bulduğu eksikleri düzelten, seviyene ve ekipmanına göre kurulan haftalık antrenman. Şimdi seni tanıyalım: 1 dakika.']
+      ['basketball','Branşına özel program.','Analizin bulduğu eksikleri düzelten, saat verine ve seviyene göre kurulan haftalık antrenman. Şimdi seni tanıyalım: 1 dakika.']
     ][OB.slide];
     h=`<div class="slide"><div class="photo" data-photo="${S[0]}"></div><div><div class="small" style="color:var(--gold);font-weight:800">FormCoach</div><h2 class="disp">${S[1]}</h2><p style="color:#d6d8de;margin:0;font-size:17px">${S[2]}</p></div></div>
       <div class="dots">${[0,1,2].map(k=>`<i class="${k===OB.slide?'on':''}"></i>`).join('')}</div>`;
@@ -2674,11 +2675,11 @@ function obRender(){
   }
   if(step==='goal') h=`<h2 class="disp">Hedefin ne?</h2><p class="q">Programını buna göre şekillendireceğiz.</p><div class="opts">${OB_GOALS.map(g=>opt('obgoal',g[0],d.obGoal,g[1],g[2],g[3])).join('')}</div>`;
   if(step==='branch'){
-    const list = d.obGoal==='fit'?['strength','cycling','posture']: d.obGoal==='post'||d.obGoal==='health'?['posture','strength','running','cycling']: BRANCHES.map(x=>x.id).filter(x=>x!=='posture');
+    const list = BRANCHES.map(x=>x.id);
     h=`<h2 class="disp">Hangi branş?</h2><p class="q">Sonradan Profil’den değiştirebilirsin.</p><div class="obgrid">${list.map(id=>{const x=BRANCHES.find(y=>y.id===id);return `<button class="obb" data-obbranch="${id}" aria-pressed="${d.branch===id}" style="--bc:${BCOL[id]}"><div class="photo" data-photo="${id}"></div>${figureSVG(id,{small:true})}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`;}).join('')}</div>`;
   }
   if(step==='intake'){
-    h=`<h2 class="disp">${esc((OB_GOALS.find(x=>x[0]===d.obGoal)||[0,b.name])[1])} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.filter(q=>!(d.obGoal==='fit' && q.k==='goal')).map(q=>{
+    h=`<h2 class="disp">${esc(b.name)} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.filter(q=>!(d.obGoal==='fit' && q.k==='goal')).map(q=>{
       if(d.obGoal==='str' && q.k==='goal') q={...q,o:q.o.filter(o=>o[0]!=='gen')};
       const v=d.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
       if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(lab(q.l,d.ans))}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
@@ -2741,7 +2742,7 @@ function obCollect(){
 }
 function obValid(){
   const s=OB_STEPS[OB.i], d=OB.d;
-  if(s==='goal' && !d.obGoal) return 'Bir hedef seç.';
+  if(s==='branch' && !d.branch_set) return 'Bir branş seç.';
   if(s==='body' && (!(+d.age>=13) || !(+d.weight>=30))) return 'Yaş ve kilonu gir.';
   return null;
 }
@@ -2765,7 +2766,7 @@ function obClick(t){
     if(s==='goal'){ applyGoal(d, d.obGoal || goalOf(d) || 'str'); }
     OB.i++; return obRender();
   }
-  if(ds.ob==='back'){ obCollect(); if(OB.fromApp && OB.i<=1){ $('onb').classList.add('hidden'); $('shell').classList.remove('hidden'); return go(tab||'today'); } if(OB_STEPS[OB.i]==='intro'&&OB.slide>0){OB.slide--;return obRender();} if(OB.i>0){ OB.i--; if(OB_STEPS[OB.i]==='intro') OB.slide=2; } return obRender(); }
+  if(ds.ob==='back'){ obCollect(); if(OB.fromApp && (OB.i<=1 || (OB.d.branch_set && OB.i<=OB_STEPS.indexOf('intake') && OB.d._br))){ $('onb').classList.add('hidden'); $('shell').classList.remove('hidden'); return go(tab||'today'); } if(OB_STEPS[OB.i]==='intro'&&OB.slide>0){OB.slide--;return obRender();} if(OB.i>0){ OB.i--; if(OB_STEPS[OB.i]==='intro') OB.slide=2; } return obRender(); }
   if(ds.ob==='skip'){ obCollect(); if(OB_STEPS[OB.i]==='intro'){ OB.i=1; return obRender(); } OB.i++; return obRender(); }
   if(ds.ob==='dminus'){ d.days=Math.max(2,d.days-1); return obRender(); }
   if(ds.ob==='dplus'){ d.days=Math.min(6,d.days+1); return obRender(); }
@@ -2830,7 +2831,7 @@ function renderLanding(){
 }
 function renderSide(){
   const e=todayEntry(), r=e?readiness(e,hist):null, b=branch();
-  $('sideMini').innerHTML = `<div class="tiny mute">Hedef</div><div style="font-weight:800;margin-bottom:10px;color:${BCOL[b.id]}">${esc(b.name)}</div>
+  $('sideMini').innerHTML = `<div class="tiny mute">Branş</div><div style="font-weight:800;margin-bottom:10px;color:${BCOL[b.id]}">${esc(b.name)}</div>
     <div class="tiny mute">Bugünkü hazırlık</div><div class="disp" style="font-size:34px;${r&&r.zone!=='ill'?`color:var(--${zoneTxt[r.zone][1]})`:''}">${r?(r.zone==='ill'?'Hasta':r.score):'—'}</div>
     ${r?'':`<button class="btn sm gold" style="margin-top:8px;width:100%" data-go="today">Check-in yap</button>`}`;
 }
@@ -2871,29 +2872,39 @@ function draft(){ return Store.get('draft',null) || {sleep:7.5,sq:3,sore:2,stres
 /* Henüz plan kurulmadıysa: zorla soru sormak yerine davet eden bir banner */
 function welcomeHTML(){
   return `<style>
-    .wb{position:relative;border-radius:24px;overflow:hidden;min-height:420px;display:flex;align-items:flex-end;background:#0F1216;color:#fff;cursor:pointer;width:100%;text-align:left}
-    .wb .photo{position:absolute;inset:0;background-size:cover;background-position:center 30%;opacity:0;transition:opacity .4s}
-    .wb .photo.on{opacity:1}
-    .wb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 28%,rgba(15,18,22,.62) 52%,rgba(15,18,22,.9) 82%)}
-    .wb .in{position:relative;z-index:1;padding:22px}
-    .wb .k{font-size:13px;font-weight:600;color:#9DB0FF}
-    .wb h2{font-size:28px;line-height:1.12;font-weight:750;margin:6px 0 8px;letter-spacing:-.01em}
-    .wb p{font-size:15px;color:rgba(255,255,255,.82);margin:0 0 16px;max-width:460px}
-    .wb .go{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#fff;border-radius:999px;padding:13px 22px;font-weight:700;font-size:16px}
-    .wsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
-    .wsteps div{background:var(--card);border-radius:16px;padding:12px}
-    .wsteps b{display:block;font-size:14px}.wsteps span{font-size:12.5px;color:var(--mute);line-height:1.35;display:block;margin-top:2px}
-    .wtry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:10px}
-    .wtry b{font-size:16px}.wtry .small{margin-top:2px}
+    .bp h2{font-size:28px;font-weight:750;line-height:1.12;margin:4px 0 6px;letter-spacing:-.01em}
+    .bp p{color:var(--mute);margin:0 0 16px}
+    .bpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(min-width:700px){.bpg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .bpt{position:relative;border-radius:20px;overflow:hidden;min-height:150px;background:#0F1216;color:#fff;text-align:left;display:flex;align-items:flex-end;padding:0}
+    .bpt .photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .4s}.bpt .photo.on{opacity:1}
+    .bpt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 35%,rgba(15,18,22,.85) 100%)}
+    .bpt div{position:relative;z-index:1;padding:12px 14px}
+    .bpt b{display:block;font-size:17px}.bpt span{display:block;font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.3;margin-top:2px}
   </style>
-  <button class="wb" data-act="obBegin" aria-label="Hedefine uygun antrenman planını oluştur"><div class="photo" data-photo="running"></div>
-    <div class="in"><div class="k">2 dakika · ücretsiz</div><h2>Hedefine uygun antrenman planı</h2>
-      <p>Hedefini ve haftada kaç gün çalışacağını söyle. Kamera analizinin bulduğu eksikleri de düzelten basit bir haftalık plan kuralım.</p>
-      <span class="go">Planımı oluştur</span></div></button>
-  <div class="wsteps"><div><b>Hedefini seç</b><span>Kuvvet, koşu, fitness ya da duruş</span></div><div><b>Formunu ölç</b><span>Kamerayla hareket ve vücut analizi</span></div><div><b>Planın hazır</b><span>Her sabah hazırlığına göre güncellenir</span></div></div>
-  <button class="wtry" data-dm="lc"><div style="flex:1"><b>Önce kamerayı dene</b><div class="small mute">Canlı sesli koç: squat ya da deadlift yap, formunu anında söylesin</div></div><span style="color:var(--gold);font-weight:700">Dene</span></button>
-`;
+  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve sana göre antrenman planı.</p>
+  <div class="bpg">${BRANCHES.map(b=>`<button class="bpt" data-pickbr="${b.id}" aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div></div>`;
 }
+/* Branşa göre önerilen analizler */
+const BR_TESTS = {
+  running:   [['t:run','Koşu adımı analizi','Arkadan: ayak içe basma, diz, kalça düşüşü, kadans'],['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:jump','Sıçrama ve iniş','Reaktif güç, iniş kontrolü']],
+  triathlon: [['t:run','Koşu adımı analizi','Arkadan: ayak basışı ve kadans'],['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:posture','Duruş analizi','Bisiklet ve yüzme için omuz-baş hizası']],
+  football:  [['t:jump','Sıçrama ve iniş','Sıçrama yüksekliği (cm), inişte diz'],['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:run','Koşu adımı analizi','Ayak basışı ve diz']],
+  basketball:[['t:jump','Sıçrama ve iniş','Sıçrama yüksekliği (cm), inişte diz ve ayak'],['t:sls','Tek bacak squat','Diz kontrolü']],
+  volleyball:[['t:jump','Sıçrama ve iniş','Smaç sıçraması, iniş kontrolü'],['t:sls','Tek bacak squat','Diz kontrolü']],
+  tennis:    [['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:jump','Sıçrama ve iniş','İlk adım gücü, iniş']],
+  cycling:   [['t:sls','Tek bacak squat','Pedal kuvveti için kalça-diz hizası'],['t:posture','Duruş analizi','Sele pozisyonu için omuz-baş hizası']],
+  swimming:  [['t:posture','Duruş analizi','Omuz ve baş hizası'],['t:sls','Tek bacak squat','Kara antrenmanı için kontrol']],
+  strength:  [['lc','Canlı sesli koç','Squat, deadlift, bench, row: tekrar ve form puanı'],['t:squat','Squat video testi','Derinlik, diz, gövde açısı']],
+  posture:   [['t:posture','Duruş analizi','Omuz, kalça, baş pozisyonu'],['t:squat','Squat testi','Günlük hareket kalitesi']]
+};
+function branchAnalysisHTML(){
+  const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
+    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub])=>`<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`).join('')}</div>
+    <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
+}
+
 function renderToday(){
   if(!profile.onboarded){ $('hdrScore').innerHTML='Hazırlık: —'; $('tab-today').innerHTML = welcomeHTML(); return; }
   autofillFromSessions();
@@ -2947,6 +2958,7 @@ function renderToday(){
       stats:[[r?(r.zone==='ill'?'—':r.score):'—','hazırlık'],[tr,'gün / hafta'],[hard,'zorlu seans']]});})()}
   ${profile.redflags&&profile.redflags.length?`<div class="banner risk" style="margin-bottom:12px"><b>Önce bir doktora görün.</b> Profilinde işaretlediğin belirtiler egzersizden önce tıbbi değerlendirme gerektirebilir.</div>`:''}
   ${!profile.saved?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Program şu an varsayılan ayarlarla. Branşını, seviyeni ve hedefini gir.</span><button class="btn sm gold" data-go="profile">Profili oluştur</button></div>`:''}
+  ${branchAnalysisHTML()}
   <div class="two">
     <div class="grid">
       ${todayCardHTML(ad, sess, dow)}
@@ -3265,11 +3277,11 @@ function renderProfile(){
     .pf label .l{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:5px}
     .blk{margin-top:28px}.blk h3{font-family:var(--disp);font-style:italic;font-size:30px;font-weight:800;margin-bottom:12px}
   </style>
-  ${hero({id:b.id, kick:'Program bu bilgilere göre kurulur', title:'Profil', text:'Hedefini seç, seviyeni ve haftalık zamanını gir. Her değişiklik otomatik kaydedilir ve planın anında güncellenir.',
-    stats:[[esc((OB_GOALS.find(g=>g[0]===goalOf(p))||[0,b.name])[1]),'hedef'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
+  ${hero({id:b.id, kick:'Program bu bilgilere göre kurulur', title:'Profil', text:'Branşını seç, seviyeni ve haftalık zamanını gir. Her değişiklik otomatik kaydedilir ve planın anında güncellenir.',
+    stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
-  <div class="blk" style="margin-top:0"><h3>Hedef</h3>
-    <div class="bgrid">${OB_GOALS.map(g=>{ const on=goalOf(p)===g[0]; return `<button data-goal4="${g[0]}" aria-pressed="${on}" style="--bc:${BCOL[g[4]]}"><div class="photo" data-photo="${g[0]==='fit'?'hero':g[4]}"></div><div class="bt"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></div>${on?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`; }).join('')}</div></div>
+  <div class="blk" style="margin-top:0"><h3>Branş</h3>
+    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
@@ -4304,6 +4316,7 @@ document.addEventListener('click', e=>{
   if(d.test){ A.stopLive(); A.test=d.test; A.view=Object.keys(TESTS[d.test].views)[0]; return A.render(); }
   if(d.view){ A.stopLive(); A.view=d.view; return A.render(); }
   if(d.act==='obBegin') return obStart(true);
+  if(d.pickbr) return obStart(true, d.pickbr);
   if(d.act==='drawerOpen') return drawer(true);
   if(d.act==='drawerClose') return drawer(false);
   if(d.dm) return drawerGo(d.dm);
