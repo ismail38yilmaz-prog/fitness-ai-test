@@ -4602,6 +4602,14 @@ try{ Voice.init(); }catch(e){}
 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
 
+/* Süre alanları: kullanıcı ":" yazmak zorunda kalmasın. Rakamlar yazıldıkça biçimlenir: 2333 → 23:33, 23333 → 2:33:33 */
+(function(){
+  const isTime = el => el && el.tagName==='INPUT' && (el.dataset.time!=null || /örn\.\s*\d{1,2}:\d{2}/.test(el.placeholder||''));
+  const fmt = v => { const d=String(v).replace(/\D/g,'').slice(0,6); if(d.length<=2) return d; if(d.length<=4) return d.slice(0,-2)+':'+d.slice(-2); return d.slice(0,-4)+':'+d.slice(-4,-2)+':'+d.slice(-2); };
+  document.addEventListener('focusin', e=>{ if(isTime(e.target)){ e.target.setAttribute('inputmode','numeric'); e.target.setAttribute('autocomplete','off'); } });
+  document.addEventListener('input', e=>{ const el=e.target; if(!isTime(el)) return; const v=fmt(el.value); if(v!==el.value){ el.value=v; try{ el.setSelectionRange(v.length,v.length); }catch(_){} } });
+})();
+
 </script>
 <style id="theme">/* ===== FormCoach tema v2 — ferah, açık zemin; fotoğraf yüzeyleri koyu ===== */
 html,body{background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
