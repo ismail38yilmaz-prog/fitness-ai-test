@@ -143,3 +143,8 @@
 
 ## Diz dışa açılması (varus)
 - ✅ Sıçrama inişi (önden/arkadan), koşu basışı ve tek bacak squat'ta dizin dışa açılması ölçülüyor (>10° hafif, >15° belirgin). Yeni düzeltici blok "Diz hizası": Copenhagen adduktor plank, split squat (diz 2. parmak hizasında), tek bacak denge, kısa ayak.
+
+## Sadeleştirme (21 Aralık)
+- ✅ 10 branş yerine 4 hedef: Kuvvet ve kas, Koşu, Genel fitness, Duruş. (Eski branş programları kodda duruyor; menüden kalktı, eski kullanıcıların planı bozulmaz.)
+- ✅ Kurulum 8 adım: hedef, 2–3 kısa soru, seviye, gün, ekipman, ağırlıklar (yalnız ekipmanlıysa), yaş-kilo, saat. Branş ve takvim ve yarış hedefi adımları kalktı. Hedef önceden seçili gelmez.
+- ✅ Alt menü 4 sekme: Bugün, Plan, Form testi, Profil. AI koç sekmesi ve vücut analizi menüden kaldırıldı (kod duruyor). Saat bağlantısı + hazırlık skoru ve video form testleri kaldı. Açılış ekranı Bugün.

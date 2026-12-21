@@ -169,13 +169,17 @@ const IC = {
   post: ICO('<circle cx="12" cy="4" r="2"/><path d="M12 6.5v8"/><path d="M8.5 21 12 14.5 15.5 21"/><path d="M7 10h10"/>'),
   health: ICO('<path d="M3 12h4l2-5 4 10 2-5h6"/>')
 };
+/* Sade sürüm: 4 hedef. Her hedef bir program şablonuna bağlanır (eski branşlar kodda duruyor, menüden kalktı). */
 const OB_GOALS = [
-  ['perf','Branşımda daha iyi olmak','Koşu, futbol, basketbol, yüzme…',IC.perf],
-  ['fit','Kuvvet, kas ya da form','Salon, ev ya da ekipmansız',IC.fit],
-  ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için',IC.post],
-  ['health','Genel sağlık ve hareket','Düzenli, sürdürülebilir bir rutin',IC.health]
+  ['str','Kuvvet ve kas','Salon, ev ya da ekipmansız',IC.fit,'strength',{}],
+  ['run','Koşu','5K’dan maratona, ilk koşudan yarışa',IC.perf,'running',{}],
+  ['fit','Genel fitness','Kondisyon, yağ kaybı, düzenli bir rutin',IC.health,'strength',{goal:'gen'}],
+  ['post','Duruş ve ağrısız günlük yaşam','Masa başı çalışanlar için',IC.post,'posture',{}]
 ];
-const OB_STEPS = ['intro','goal','branch','intake','level','days','schedule','equip','lifts','body','target','watch','done'];
+const goalOf = p => p.branch==='running' ? 'run' : p.branch==='posture' ? 'post' : p.branch==='strength' ? ((p.ans||{}).goal==='gen' ? 'fit' : 'str') : null;
+function applyGoal(d, g){ const G=OB_GOALS.find(x=>x[0]===g); if(!G) return; d.obGoal=g; d.branch=G[4]; d.ans={...(d.ans||{}), ...G[5]};
+  if(g==='str' && (!d.ans.goal || d.ans.goal==='gen')) d.ans.goal='hyp'; }
+const OB_STEPS = ['intro','goal','intake','level','days','equip','lifts','body','watch','done'];
 function obStart(skipIntro){
   OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
@@ -197,7 +201,7 @@ function obRender(){
     const S=[
       ['hero','Formunu ölç.','Telefon kamerasıyla squat, sıçrama ve duruşunu analiz et. Hatalı an kırmızıyla işaretlenir; video cihazından çıkmaz.'],
       ['running','Planın her sabah uyarlanır.','Uyku, kas ağrısı, HRV ve nabzına göre zorlu seans gerekirse kendiliğinden hafifler.'],
-      ['basketball','Branşına özel program.','9 branş, seviyene, zamanına ve ekipmanına göre kurulan haftalık plan. Şimdi seni tanıyalım: 2 dakika.']
+      ['strength','Hedefine göre basit bir plan.','Analizin bulduğu eksikleri düzelten, seviyene ve ekipmanına göre kurulan haftalık antrenman. Şimdi seni tanıyalım: 1 dakika.']
     ][OB.slide];
     h=`<div class="slide"><div class="photo" data-photo="${S[0]}"></div><div><div class="small" style="color:var(--gold);font-weight:800">FormCoach</div><h2 class="disp">${S[1]}</h2><p style="color:#d6d8de;margin:0;font-size:17px">${S[2]}</p></div></div>
       <div class="dots">${[0,1,2].map(k=>`<i class="${k===OB.slide?'on':''}"></i>`).join('')}</div>`;
@@ -209,7 +213,8 @@ function obRender(){
     h=`<h2 class="disp">Hangi branş?</h2><p class="q">Sonradan Profil’den değiştirebilirsin.</p><div class="obgrid">${list.map(id=>{const x=BRANCHES.find(y=>y.id===id);return `<button class="obb" data-obbranch="${id}" aria-pressed="${d.branch===id}" style="--bc:${BCOL[id]}"><div class="photo" data-photo="${id}"></div>${figureSVG(id,{small:true})}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`;}).join('')}</div>`;
   }
   if(step==='intake'){
-    h=`<h2 class="disp">${esc(b.name)} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.map(q=>{
+    h=`<h2 class="disp">${esc((OB_GOALS.find(x=>x[0]===d.obGoal)||[0,b.name])[1])} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.filter(q=>!(d.obGoal==='fit' && q.k==='goal')).map(q=>{
+      if(d.obGoal==='str' && q.k==='goal') q={...q,o:q.o.filter(o=>o[0]!=='gen')};
       const v=d.ans[q.k] ?? q.d ?? (q.o?q.o[0][0]:'');
       if(q.o) return `<div><div style="font-weight:800;margin-bottom:8px">${esc(lab(q.l,d.ans))}</div><div class="opts">${q.o.map(o=>`<button class="opt" style="min-height:52px;padding:12px 16px" data-obans="${q.k}" data-v="${esc(o[0])}" aria-pressed="${String(v)===String(o[0])}"><div><b style="font-size:16px">${esc(o[1])}</b></div></button>`).join('')}</div></div>`;
       return `<label><span style="font-weight:800;display:block;margin-bottom:8px">${esc(lab(q.l,d.ans))}</span><input data-obin="${q.k}" ${q.t==='num'?`type="number" inputmode="decimal" min="${q.min}" max="${q.max}"`:'type="text"'} placeholder="${esc(lab(q.ph,d.ans))}" value="${esc(v)}"></label>
@@ -292,7 +297,7 @@ function obClick(t){
     const s=OB_STEPS[OB.i];
     if(s==='intro' && OB.slide<2){ OB.slide++; return obRender(); }
     if(s==='done') return obFinish('today');
-    if(s==='goal' && !d.branch_set){ d.branch = d.obGoal==='fit'?'strength': d.obGoal==='post'||d.obGoal==='health'?'posture': (BRANCHES.some(x=>x.id===d.branch)&&d.branch!=='posture'?d.branch:'running'); }
+    if(s==='goal'){ applyGoal(d, d.obGoal || goalOf(d) || 'str'); }
     OB.i++; return obRender();
   }
   if(ds.ob==='back'){ obCollect(); if(OB.fromApp && OB.i<=1){ $('onb').classList.add('hidden'); $('shell').classList.remove('hidden'); return go(tab||'today'); } if(OB_STEPS[OB.i]==='intro'&&OB.slide>0){OB.slide--;return obRender();} if(OB.i>0){ OB.i--; if(OB_STEPS[OB.i]==='intro') OB.slide=2; } return obRender(); }
@@ -302,7 +307,7 @@ function obClick(t){
   if(ds.ob==='ble'){ HR.connect().then(()=>{ obRender(); toast('Bağlandı: '+HR.name); }).catch(err=>{ if(err.name!=='NotFoundError') toast(err.message); }); return; }
   if(ds.ob==='nowatch'){ Store.set('wearPref',{mode:'manual',asked:TODAY},true); OB.i++; return obRender(); }
   const pick=(k,v)=>{ obCollect(); d[k]=v; obRender(); };
-  if(ds.obgoal) return pick('obGoal', ds.obgoal);
+  if(ds.obgoal){ obCollect(); applyGoal(d, ds.obgoal); return obRender(); }
   if(ds.obbranch){ d.branch_set=1; return pick('branch', ds.obbranch); }
   if(ds.oblevel) return pick('level', ds.oblevel);
   if(ds.obsched!=null){ const k=+ds.obsched, r=d.recurring=d.recurring||{busy:[],match:[]}; r.busy=r.busy||[]; r.match=r.match||[];
@@ -360,7 +365,7 @@ function renderLanding(){
 }
 function renderSide(){
   const e=todayEntry(), r=e?readiness(e,hist):null, b=branch();
-  $('sideMini').innerHTML = `<div class="tiny mute">Branş</div><div style="font-weight:800;margin-bottom:10px;color:${BCOL[b.id]}">${esc(b.name)}</div>
+  $('sideMini').innerHTML = `<div class="tiny mute">Hedef</div><div style="font-weight:800;margin-bottom:10px;color:${BCOL[b.id]}">${esc(b.name)}</div>
     <div class="tiny mute">Bugünkü hazırlık</div><div class="disp" style="font-size:34px;${r&&r.zone!=='ill'?`color:var(--${zoneTxt[r.zone][1]})`:''}">${r?(r.zone==='ill'?'Hasta':r.score):'—'}</div>
     ${r?'':`<button class="btn sm gold" style="margin-top:8px;width:100%" data-go="today">Check-in yap</button>`}`;
 }
@@ -418,11 +423,11 @@ function welcomeHTML(){
   </style>
   <button class="wb" data-act="obBegin" aria-label="Hedefine uygun antrenman planını oluştur"><div class="photo" data-photo="running"></div>
     <div class="in"><div class="k">2 dakika · ücretsiz</div><h2>Hedefine uygun antrenman planı</h2>
-      <p>Branşını, seviyeni ve hedefini söyle. Form analizi ve bilimsel yöntemlerle haftalık planını kuralım; her gün durumuna göre uyarlansın.</p>
+      <p>Hedefini ve haftada kaç gün çalışacağını söyle. Kamera analizinin bulduğu eksikleri de düzelten basit bir haftalık plan kuralım.</p>
       <span class="go">Planımı oluştur</span></div></button>
-  <div class="wsteps"><div><b>Hedefini seç</b><span>Branş, seviye, haftada kaç gün</span></div><div><b>Formunu ölç</b><span>Kamerayla hareket ve vücut analizi</span></div><div><b>Planın hazır</b><span>Her sabah hazırlığına göre güncellenir</span></div></div>
+  <div class="wsteps"><div><b>Hedefini seç</b><span>Kuvvet, koşu, fitness ya da duruş</span></div><div><b>Formunu ölç</b><span>Kamerayla hareket ve vücut analizi</span></div><div><b>Planın hazır</b><span>Her sabah hazırlığına göre güncellenir</span></div></div>
   <button class="wtry" data-dm="lc"><div style="flex:1"><b>Önce kamerayı dene</b><div class="small mute">Canlı sesli koç: squat ya da deadlift yap, formunu anında söylesin</div></div><span style="color:var(--gold);font-weight:700">Dene</span></button>
-  <button class="wtry" data-dm="body"><div style="flex:1"><b>Vücut analizi ve beslenme</b><div class="small mute">Yağ oranı tahmini, günlük kalori ve makrolar</div></div><span style="color:var(--gold);font-weight:700">Aç</span></button>`;
+`;
 }
 function renderToday(){
   if(!profile.onboarded){ $('hdrScore').innerHTML='Hazırlık: —'; $('tab-today').innerHTML = welcomeHTML(); return; }
@@ -795,11 +800,11 @@ function renderProfile(){
     .pf label .l{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:5px}
     .blk{margin-top:28px}.blk h3{font-family:var(--disp);font-style:italic;font-size:30px;font-weight:800;margin-bottom:12px}
   </style>
-  ${hero({id:b.id, kick:'Program bu bilgilere göre kurulur', title:'Sporcu<br>profili', text:'Branşını seç, seviyeni ve haftalık zamanını gir. Her değişiklik otomatik kaydedilir ve planın anında güncellenir.',
-    stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
+  ${hero({id:b.id, kick:'Program bu bilgilere göre kurulur', title:'Profil', text:'Hedefini seç, seviyeni ve haftalık zamanını gir. Her değişiklik otomatik kaydedilir ve planın anında güncellenir.',
+    stats:[[esc((OB_GOALS.find(g=>g[0]===goalOf(p))||[0,b.name])[1]),'hedef'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
-  <div class="blk" style="margin-top:0"><h3>Branş</h3>
-    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bf">${figureSVG(x.id,{small:true})}</div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
+  <div class="blk" style="margin-top:0"><h3>Hedef</h3>
+    <div class="bgrid">${OB_GOALS.map(g=>{ const on=goalOf(p)===g[0]; return `<button data-goal4="${g[0]}" aria-pressed="${on}" style="--bc:${BCOL[g[4]]}"><div class="photo" data-photo="${g[0]==='fit'?'hero':g[4]}"></div><div class="bt"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></div>${on?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`; }).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
@@ -913,7 +918,6 @@ function renderBody(){
 /* Soldan açılan menü: ek araçlar */
 const DRAWER = [
   ['Analiz', [
-    ['body','Vücut analizi ve beslenme','Yağ oranı, kalori ve makrolar','<circle cx="12" cy="5" r="2.2"/><path d="M8 21l1-7-3-3 2-3h8l2 3-3 3 1 7"/>',1],
     ['lc','Canlı sesli koç','Kamera karşısında tekrar sayar, formu düzeltir','<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>'],
     ['t:run','Koşu adımı analizi','Arkadan: ayak içe basıyor mu, kadans','<path d="M13 4a2 2 0 1 0 0 .1M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>',1],
     ['t:jump','Sıçrama ve iniş','Sıçrama yüksekliği (cm), inişte diz ve ayak','<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>'],
@@ -1130,7 +1134,6 @@ const A = {
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
-    <button class="card" data-dm="body" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:14px 16px"><div style="flex:1"><b style="font-size:16px">Vücut analizi ve beslenme</b><div class="small mute">Yağ oranı tahmini, günlük kalori ve makrolar</div></div><span style="color:var(--gold);font-weight:700">Aç</span></button>
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',run:'running',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
@@ -1758,6 +1761,7 @@ document.addEventListener('click', e=>{
   if(d.act==='loadDemo'){ hist = hist.filter(h=>!h.demo).concat(demoHistory().filter(x=>!hist.some(h=>h.date===x.date))); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.act==='clearDemo'){ hist = hist.filter(h=>!h.demo); Store.set('checkins',hist); renderToday(); renderPlan(); return; }
   if(d.branch){ readProfile(); profile.branch=d.branch; return saveProfile(true); }
+  if(d.goal4){ readProfile(); const x={branch:profile.branch, ans:{...(profile.ans||{})}}; applyGoal(x, d.goal4); profile.branch=x.branch; profile.ans=x.ans; return saveProfile(true); }
   if(d.set){ readProfile(); profile[d.set] = d.set==='days' ? +d.v : d.v; return saveProfile(true); }
   if(d.ws){
     const close=()=>$('dlg').classList.add('hidden');

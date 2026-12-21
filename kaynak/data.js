@@ -390,7 +390,7 @@ const BRANCHES = [
   }
 },
 {
-  id:'strength', name:'Fitness & kuvvet', sub:'Salon, ev, ekipmansız',
+  id:'strength', name:'Kuvvet ve fitness', sub:'Salon, ev, ekipmansız',
   needs:'Hedefe göre maksimal kuvvet, kas kütlesi ya da genel kondisyon; ilerleyici yüklenme.',
   intake:[
     {k:'goal',l:'Ana hedef',o:[['str','Kuvvet'],['hyp','Kas kütlesi'],['gen','Genel fitness / yağ kaybı']]},
@@ -442,7 +442,7 @@ const BRANCHES = [
   })()
 },
 {
-  id:'posture', name:'Postür & günlük yaşam', sub:'Masa başı, sedanter',
+  id:'posture', name:'Duruş ve günlük yaşam', sub:'Masa başı, sedanter',
   needs:'Hareket çeşitliliği, genel kuvvet, kardiyovasküler sağlık. Postür ile ağrı arasındaki ilişki zayıftır; en etkili yol düzenli hareket ve kuvvettir.',
   intake:[
     {k:'sit',l:'Günlük oturma süresi',o:[['6','4–6 saat'],['8','6–8 saat'],['10','8+ saat']]},
