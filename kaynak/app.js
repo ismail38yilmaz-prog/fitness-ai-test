@@ -1511,7 +1511,7 @@ const COACH_SUGG = ['Bugün yorgunum, ne yapayım?','Salı günü işim var, gid
 function renderCoach(){
   const el=$('tab-coach'); if(!el) return;
   const consent = Store.get('aiConsent',false);
-  const head = `<div class="chead"><div><h2 class="disp" style="font-size:clamp(30px,5vw,44px)">Koçun</h2><p class="small mute" style="margin:4px 0 0">Ne olduğunu yaz: işin var, yorgunsun, ağrın var, setin nasıl geçti. Planını buna göre değiştiririm.</p></div>${COACH.chat.length?'<button class="btn sm" data-act="coachClear" style="white-space:nowrap">Temizle</button>':''}</div>`;
+  const head = `<div class="chead"><div><h2 class="disp" style="font-size:clamp(30px,5vw,44px)">Koça sor</h2><p class="small mute" style="margin:4px 0 0">Ne olduğunu yaz: işin var, yorgunsun, ağrın var, setin nasıl geçti. Planını buna göre değiştiririm.</p></div>${COACH.chat.length?'<button class="btn sm" data-act="coachClear" style="white-space:nowrap">Temizle</button>':''}</div>`;
   if(!Cloud.enabled){ el.innerHTML = head+`<div class="card"><b>AI koç canlı sitede çalışır.</b><p class="small mute">Bu önizlemede sunucu yok. Uygulamanın kendi adresinde hesabına giriş yapınca koçunla yazışabilirsin.</p></div>`; return; }
   if(!Cloud.user){ el.innerHTML = head+`<div class="card"><b>Koçunla yazışmak için giriş yap.</b><p class="small mute">Konuşmaların ve planın hesabına bağlı kalır.</p><button class="btn gold" data-go="profile">Giriş yap / hesap aç</button></div>`; return; }
   if(Cloud.user.ai===false){ el.innerHTML = head+`<div class="card"><b>AI koç henüz etkin değil.</b><p class="small mute">Sunucuya yapay zekâ anahtarı eklendiğinde burası açılacak.</p></div>`; return; }
