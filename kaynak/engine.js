@@ -223,7 +223,14 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const rms = oneRMs(p);
     r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
-    return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
+    let nm = s.name;
+    if(inst.withStr){ nm = s.name + ' + kuvvet';
+      if(inst.sid!=='R_EASY'){ r.lines.push('Koşudan sonra 25–30 dk kuvvet bloğu: haftanın kuvvet dozu bu güne eklendi.');
+        const add=[{id:'split',sets:3,reps:'6–8/bacak',rest:'90 sn'},{id:'rdl',sets:3,reps:'6–8',rest:'90 sn'},{id:'calf',sets:3,reps:'10/bacak',rest:'60 sn'},{id:'sideplank',sets:2,reps:'30 sn/yön',rest:'30 sn'}]
+          .map(row=>checkExercise(row,p,inj,flags)).filter(Boolean).filter(x=>!r.ex.some(y=>y.id===x.id));
+        add.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else x.load=null; });
+        r.ex = r.ex.concat(add); } }
+    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
   });
   // Pro düzeltici program: 3D test bulgularına göre ısınma blokları (en fazla 3 gün, gün başına 3 hareket)
   const corr = flags.corrective || [];

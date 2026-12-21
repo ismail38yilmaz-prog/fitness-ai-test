@@ -212,6 +212,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
   <nav id="drawer" aria-label="Tüm araçlar" aria-hidden="true"></nav>
   <div class="topbar">
     <button class="menubtn" data-act="drawerOpen" aria-label="Menüyü aç" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <button class="menubtn hidden" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="brand" id="homeBtn2" aria-label="Ana sayfa"><div class="logo" style="width:32px;height:32px;font-size:12px">FC</div><span style="font-size:14px">FORMCOACH</span></button>
     <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="pill" data-act="wearSheet" id="hdrWear">Saat</button><div id="hdrScore" class="pill">Hazırlık: —</div></div>
   </div>
@@ -603,7 +604,10 @@ const BRANCHES = [
     let fixed = 0;
     const longPct = ({'5':0.25,'10':0.27,'21.1':0.30,'42.2':0.33})[c.p.ans.dist||'5'] || 0.28;
     // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
-    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    // Koşucuya haftada en az 1, 5+ günde 2 kuvvet dozu (ağır kuvvet koşu ekonomisini iyileştirir).
+    // Ayrı kuvvet günü yoksa kuvvet bloğu kolay koşuya, kolay koşu yoksa kalite gününe eklenir ("zor gün zor, kolay gün kolay").
+    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY')||insts.find(i=>i.sid==='R_THR')||insts.find(i=>i.sid==='R_FART')||insts.find(i=>i.sid==='R_INT'); if(e) e.withStr=true; }
+    else if(insts.length>=5){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);
@@ -1193,7 +1197,14 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const rms = oneRMs(p);
     r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
-    return {d, sid:inst.sid, name:s.name, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
+    let nm = s.name;
+    if(inst.withStr){ nm = s.name + ' + kuvvet';
+      if(inst.sid!=='R_EASY'){ r.lines.push('Koşudan sonra 25–30 dk kuvvet bloğu: haftanın kuvvet dozu bu güne eklendi.');
+        const add=[{id:'split',sets:3,reps:'6–8/bacak',rest:'90 sn'},{id:'rdl',sets:3,reps:'6–8',rest:'90 sn'},{id:'calf',sets:3,reps:'10/bacak',rest:'60 sn'},{id:'sideplank',sets:2,reps:'30 sn/yön',rest:'30 sn'}]
+          .map(row=>checkExercise(row,p,inj,flags)).filter(Boolean).filter(x=>!r.ex.some(y=>y.id===x.id));
+        add.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else x.load=null; });
+        r.ex = r.ex.concat(add); } }
+    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
   });
   // Pro düzeltici program: 3D test bulgularına göre ısınma blokları (en fazla 3 gün, gün başına 3 hareket)
   const corr = flags.corrective || [];
@@ -2629,8 +2640,14 @@ function weekEditorHTML(P){
 const zoneTxt = {green:['Yüksek hazırlık','ok'],amber:['Orta hazırlık','warn'],red:['Düşük hazırlık','risk'],ill:['Hastalık belirtisi','risk']};
 
 /* ---------- Gezinme ---------- */
-function go(t){
-  tab=t;
+/* Geri: uygulama içi geçmiş + tarayıcı/iOS geri hareketi */
+const NAV = {stack:[]};
+function goBack(){ if(NAV.stack.length){ const t=NAV.stack.pop(); go(t,{back:true}); } else if(tab!=='today') go('today',{back:true}); }
+function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', tab==='today' && !NAV.stack.length); }
+window.addEventListener('popstate', ()=>{ if(!$('drawer')||!$('drawer').classList.contains('open')) goBack(); else drawer(false); });
+function go(t, o={}){
+  if(tab && tab!==t && !o.back){ NAV.stack.push(tab); if(NAV.stack.length>20) NAV.stack.shift(); try{ history.pushState({fc:1},'',location.pathname+location.search); }catch(e){} }
+  tab=t; setTimeout(updBack,0);
   document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+t));
   document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current', b.dataset.nav===t?'page':'false'));
   if(t!=='analyze'){ A.stopLive(); if(LC.on) LC.stop(); }
@@ -2744,7 +2761,8 @@ function obRender(){
       <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
-  if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','strength'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','home'],['none','Ekipmansız','Sadece vücut ağırlığı','posture']].map(o=>`<button class="opt ph" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}"><span class="phimg"><span class="photo" data-photo="${o[3]}"></span></span><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span></div></button>`).join('')}</div>`;
+  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#2B50FF','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
+    h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span style="flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:${o[3]}1f;color:${o[3]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${o[4]}</svg></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
   if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
     <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
@@ -2950,7 +2968,8 @@ const BR_TESTS = {
 function branchAnalysisHTML(){
   const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
-    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub])=>`<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`).join('')}</div>
+    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#2B50FF','#12A150','#E07A1F'][i%3], ic={lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
+      return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
 
@@ -4301,6 +4320,7 @@ document.addEventListener('click', e=>{
   if(t.id==='enterBtn') return enter();
   if(d.pick){ profile.branch=d.pick; profile.saved=true; Store.set('profile',profile); renderAllTabs(); return $('splash').classList.contains('hidden') ? go('plan') : enter('plan'); }
   if(t.id==='homeBtn'||t.id==='homeBtn2'){ return go('today'); }
+  if(t.id==='backBtn'){ if(history.state&&history.state.fc){ history.back(); } else goBack(); return; }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
   if(d.nav) return go(d.nav);
   if(t.closest('#gp')){ if(!GP) return;
@@ -4894,6 +4914,26 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 #drawer .di small{display:block;font-size:13px;color:var(--mute);margin-top:1px;line-height:1.3}
 #drawer .di .new{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;color:var(--gold);background:rgba(43,80,255,.1);border-radius:99px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+
+/* ---------- Renk geçişi (v4): branş renkli başlık bandı, renkli kart başlıkları ---------- */
+.phead{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px;margin:4px 0 16px;color:#fff;
+  background:linear-gradient(135deg, var(--bc,#2B50FF) 0%, color-mix(in srgb, var(--bc,#2B50FF) 62%, #0F1216) 100%)}
+.phead::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.phead .pk{color:rgba(255,255,255,.85);font-weight:600}
+.phead .pt{color:#fff}
+.phead .pp{color:rgba(255,255,255,.88)}
+.phead .pp b{color:#fff}
+.phead .pst span{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.88)}
+.phead .pst b{color:#fff}
+.phead .btn{background:#fff;color:var(--ink);border-color:#fff}
+.card h3, .blk h3{color:#1D3BB8}
+.tcard{background:linear-gradient(180deg, rgba(43,80,255,.10) 0%, #fff 140px)}
+.tcard .tlab{color:#1D3BB8;font-weight:700}
+.tcard .tname{color:var(--ink)}
+.bpd{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+.bpd svg{width:24px;height:24px}
+#backBtn:not(.hidden) + .brand span{display:none}
+#backBtn{margin-right:-6px}
 </style>
 </body>
 </html>

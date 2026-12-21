@@ -160,3 +160,9 @@
 - ✅ Menüde "Koç sesi" sayfası: 66 sabit cümle (sayılar, kurulum, squat, deadlift, bench, row, set sonu) tek tek kaydedilir, dinlenir, silinir. "Kayıtları indir" tek .zip verir (m4a + manifest.json). Zip voice/ klasörüne konunca tüm kullanıcılar bu sesi duyar.
 - ✅ Set sonu konuşması parçalı: "Set bitti. Beş tekrar. Formun iyi. <öneri>" (puan ekranda).
 - 🔜 Kullanıcının kayıtlarını voice/ klasörüne ekle.
+
+## Kullanıcı geri bildirimi düzeltmeleri (21 Aralık gece)
+- ✅ Koşu: her planda kuvvet var. Ayrı kuvvet günü yoksa (3 gün) kuvvet bloğu kolay koşuya, yoksa kalite gününe eklenir ("+ kuvvet"); 5+ günde ikinci doz kolay koşuya.
+- ✅ Ekipman adımı: yapay görünen ev illüstrasyonu yerine renkli ikonlu kartlar (salon mavi, ev yeşil, ekipmansız turuncu).
+- ✅ Renk: sayfa başlıkları branş renginde degrade bant, kart başlıkları koyu mavi, bugünün antrenmanı kartı mavi tonlu, analiz satırlarında renkli ikonlar.
+- ✅ Geri tuşu: üst barda ‹ (uygulama içi geçmiş) + iPhone kaydırarak geri / tarayıcı geri.

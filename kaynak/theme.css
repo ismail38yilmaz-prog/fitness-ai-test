@@ -390,3 +390,23 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 #drawer .di small{display:block;font-size:13px;color:var(--mute);margin-top:1px;line-height:1.3}
 #drawer .di .new{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;color:var(--gold);background:rgba(43,80,255,.1);border-radius:99px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+
+/* ---------- Renk geçişi (v4): branş renkli başlık bandı, renkli kart başlıkları ---------- */
+.phead{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px;margin:4px 0 16px;color:#fff;
+  background:linear-gradient(135deg, var(--bc,#2B50FF) 0%, color-mix(in srgb, var(--bc,#2B50FF) 62%, #0F1216) 100%)}
+.phead::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.phead .pk{color:rgba(255,255,255,.85);font-weight:600}
+.phead .pt{color:#fff}
+.phead .pp{color:rgba(255,255,255,.88)}
+.phead .pp b{color:#fff}
+.phead .pst span{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.88)}
+.phead .pst b{color:#fff}
+.phead .btn{background:#fff;color:var(--ink);border-color:#fff}
+.card h3, .blk h3{color:#1D3BB8}
+.tcard{background:linear-gradient(180deg, rgba(43,80,255,.10) 0%, #fff 140px)}
+.tcard .tlab{color:#1D3BB8;font-weight:700}
+.tcard .tname{color:var(--ink)}
+.bpd{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+.bpd svg{width:24px;height:24px}
+#backBtn:not(.hidden) + .brand span{display:none}
+#backBtn{margin-right:-6px}

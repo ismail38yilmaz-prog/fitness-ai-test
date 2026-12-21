@@ -115,8 +115,14 @@ function weekEditorHTML(P){
 const zoneTxt = {green:['Yüksek hazırlık','ok'],amber:['Orta hazırlık','warn'],red:['Düşük hazırlık','risk'],ill:['Hastalık belirtisi','risk']};
 
 /* ---------- Gezinme ---------- */
-function go(t){
-  tab=t;
+/* Geri: uygulama içi geçmiş + tarayıcı/iOS geri hareketi */
+const NAV = {stack:[]};
+function goBack(){ if(NAV.stack.length){ const t=NAV.stack.pop(); go(t,{back:true}); } else if(tab!=='today') go('today',{back:true}); }
+function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', tab==='today' && !NAV.stack.length); }
+window.addEventListener('popstate', ()=>{ if(!$('drawer')||!$('drawer').classList.contains('open')) goBack(); else drawer(false); });
+function go(t, o={}){
+  if(tab && tab!==t && !o.back){ NAV.stack.push(tab); if(NAV.stack.length>20) NAV.stack.shift(); try{ history.pushState({fc:1},'',location.pathname+location.search); }catch(e){} }
+  tab=t; setTimeout(updBack,0);
   document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+t));
   document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current', b.dataset.nav===t?'page':'false'));
   if(t!=='analyze'){ A.stopLive(); if(LC.on) LC.stop(); }
@@ -230,7 +236,8 @@ function obRender(){
       <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
-  if(step==='equip') h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="opts">${[['gym','Spor salonu','Barbell, makineler, kablolar','strength'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','home'],['none','Ekipmansız','Sadece vücut ağırlığı','posture']].map(o=>`<button class="opt ph" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}"><span class="phimg"><span class="photo" data-photo="${o[3]}"></span></span><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span></div></button>`).join('')}</div>`;
+  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#2B50FF','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
+    h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span style="flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:${o[3]}1f;color:${o[3]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${o[4]}</svg></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
   if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
     <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
@@ -436,7 +443,8 @@ const BR_TESTS = {
 function branchAnalysisHTML(){
   const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
-    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub])=>`<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`).join('')}</div>
+    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#2B50FF','#12A150','#E07A1F'][i%3], ic={lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
+      return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
 
@@ -1787,6 +1795,7 @@ document.addEventListener('click', e=>{
   if(t.id==='enterBtn') return enter();
   if(d.pick){ profile.branch=d.pick; profile.saved=true; Store.set('profile',profile); renderAllTabs(); return $('splash').classList.contains('hidden') ? go('plan') : enter('plan'); }
   if(t.id==='homeBtn'||t.id==='homeBtn2'){ return go('today'); }
+  if(t.id==='backBtn'){ if(history.state&&history.state.fc){ history.back(); } else goBack(); return; }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
   if(d.nav) return go(d.nav);
   if(t.closest('#gp')){ if(!GP) return;

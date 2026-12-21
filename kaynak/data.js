@@ -139,7 +139,10 @@ const BRANCHES = [
     let fixed = 0;
     const longPct = ({'5':0.25,'10':0.27,'21.1':0.30,'42.2':0.33})[c.p.ans.dist||'5'] || 0.28;
     // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
-    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    // Koşucuya haftada en az 1, 5+ günde 2 kuvvet dozu (ağır kuvvet koşu ekonomisini iyileştirir).
+    // Ayrı kuvvet günü yoksa kuvvet bloğu kolay koşuya, kolay koşu yoksa kalite gününe eklenir ("zor gün zor, kolay gün kolay").
+    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY')||insts.find(i=>i.sid==='R_THR')||insts.find(i=>i.sid==='R_FART')||insts.find(i=>i.sid==='R_INT'); if(e) e.withStr=true; }
+    else if(insts.length>=5){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);
