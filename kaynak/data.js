@@ -132,7 +132,7 @@ const BRANCHES = [
     int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
     adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
-  prepare(c,insts){
+  prepare(c,insts,week){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
     const runs = insts.filter(i=>i.sid.startsWith('R_'));
@@ -141,8 +141,18 @@ const BRANCHES = [
     // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
     // Koşucuya haftada en az 1, 5+ günde 2 kuvvet dozu (ağır kuvvet koşu ekonomisini iyileştirir).
     // Ayrı kuvvet günü yoksa kuvvet bloğu kolay koşuya, kolay koşu yoksa kalite gününe eklenir ("zor gün zor, kolay gün kolay").
-    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY')||insts.find(i=>i.sid==='R_THR')||insts.find(i=>i.sid==='R_FART')||insts.find(i=>i.sid==='R_INT'); if(e) e.withStr=true; }
-    else if(insts.length>=5){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    // Kuvvet yalnız kolay koşu gününe eklenir; ertesi gün interval/eşik/uzun koşu olmamalı.
+    const dayOf = i => week ? week.indexOf(i) : -1;
+    const nextHard = i => { const d=dayOf(i); if(d<0||d>=6) return false; const n=week[d+1]; return !!(n && n.sid && ['R_THR','R_INT','R_LONG','R_FART'].includes(n.sid)); };
+    const easyFor = () => insts.filter(i=>i.sid==='R_EASY' && !i.withStr).sort((a,b)=>nextHard(a)-nextHard(b))[0];
+    if(!insts.some(i=>i.sid==='STR_RUN')){
+      let e = easyFor();
+      if(!e || nextHard(e)){ // kolay koşu yoksa: interval/fartlek gününü "kolay koşu + kuvvet"e çevir (eşik ve uzun koşu kalır)
+        const q = insts.filter(i=>['R_INT','R_FART'].includes(i.sid)).sort((a,b)=>nextHard(a)-nextHard(b))[0];
+        if(q && (!e || !nextHard(q))){ q.sid='R_EASY'; e=q; c.notes.push('Haftada 3 gün: interval yerine kolay koşu + kuvvet konuldu; kuvvet günü ertesinde zorlu koşu yok.'); }
+      }
+      if(e) e.withStr=true;
+    } else if(insts.length>=5){ const e=easyFor(); if(e && !nextHard(e)) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);

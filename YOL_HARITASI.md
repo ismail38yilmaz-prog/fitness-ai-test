@@ -170,3 +170,7 @@
 ## Bilimsel dayanak bildirimi
 - ✅ Plan sekmesinde "Bilimsel dayanak" kartı: "hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenmiştir…" + branşa göre kaynak çalışmalar (yazar, yıl, dergi). Kurulum sonu ve branş seçimi ekranında da kısa ifade.
 - ⚠️ İfade bilinçli olarak "yöntemler test edildi" diyor; FormCoach programının kendisi klinik çalışmada test edilmedi. Uzman onayı alınınca "uzman onaylı" ibaresi eklenecek.
+
+## Ağırlık verisi ve kuvvet–dayanıklılık koordinasyonu
+- ✅ Kurulumda ağırlık sorusu kaldırıldı. İlk antrenmanda deneme ağırlığı (vücut ağırlığına göre) verilir; rehberli antrenmanda her setten sonra "Bu sette ne yaptın? kg / tekrar" girilir. Girilen veriyle aynı seansın sonraki seti ve sonraki antrenmanların yükleri (Epley tahmini maksimum) güncellenir.
+- ✅ Tüm branşlar: ağır kuvvet gününün ertesi gün interval/eşik/uzun seans planlanmaz; kuvvet bloğu yalnız kolay seansa eklenir (aynı gün zorlu seans + kuvvet yok). 3 günlük koşuda interval yerine "kolay koşu + kuvvet". 450 kombinasyonda ihlal 0.

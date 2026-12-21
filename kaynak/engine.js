@@ -165,9 +165,16 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(start) c.notes.push(`İlk haftan: kalan ${7-start} günde ${Math.min(nWeek,daysAvail.length)} seans planladık. Tam program (${n} gün) önümüzdeki pazartesi başlıyor.`);  // maç günü de antrenman günü sayılır
   if(n - doneCount - match.size > daysAvail.length && today<0) c.notes.push(`Bu hafta ${daysAvail.length} uygun günün var; ${n} gün yerine ${daysAvail.length} gün planlandı. Sıkıştırmadık: eksik günler gerileme değildir.`);
 
+  // Kuvvet–dayanıklılık koordinasyonu (tüm branşlar): ağır kuvvet gününün ertesi gün interval/eşik/uzun seans yok,
+  // aynı gün de yok (gün başına tek seans + kuvvet bloğu yalnız kolay seansa eklenir).
+  const isStr = sid => { const s=S(sid); return !!s && ['strength','power'].includes(s.cat); };
+  const isIntense = sid => { const s=S(sid); return !!s && s.kind==='hard' && !['strength','power','plyo','match'].includes(s.cat); };
+  const at = d => { d=(d+7)%7; return week[d] && week[d].sid; };
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    if(isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1))) sc += 40;
+    if(isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1))) sc += 40;
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
@@ -208,7 +215,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(match.size) c.notes.push('Maç gününe göre düzenlendi: maçtan önceki gün ve sonraki gün zorlu seans yok; ağır kuvvet maçtan en az 2–3 gün önce.');
   if(b.fixedOrder && n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
   c.coach = coachMessage(missedNames, dropped, busy.size, today);
-  if(b.prepare) b.prepare(c, week.filter(w=>w && w.sid && S(w.sid) && !w.busy));
+  if(b.prepare) b.prepare(c, week.filter(w=>w && w.sid && S(w.sid) && !w.busy), week);
 
   // Seansları oluştur + hareket düzeyinde kontroller
   const out = week.map((inst,d)=>{

@@ -597,7 +597,7 @@ const BRANCHES = [
     int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
     adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
-  prepare(c,insts){
+  prepare(c,insts,week){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
     const runs = insts.filter(i=>i.sid.startsWith('R_'));
@@ -606,8 +606,18 @@ const BRANCHES = [
     // Ayrı kuvvet günü yoksa kuvvet, ilk kolay koşunun sonuna kısa blok olarak eklenir
     // Koşucuya haftada en az 1, 5+ günde 2 kuvvet dozu (ağır kuvvet koşu ekonomisini iyileştirir).
     // Ayrı kuvvet günü yoksa kuvvet bloğu kolay koşuya, kolay koşu yoksa kalite gününe eklenir ("zor gün zor, kolay gün kolay").
-    if(!insts.some(i=>i.sid==='STR_RUN')){ const e=insts.find(i=>i.sid==='R_EASY')||insts.find(i=>i.sid==='R_THR')||insts.find(i=>i.sid==='R_FART')||insts.find(i=>i.sid==='R_INT'); if(e) e.withStr=true; }
-    else if(insts.length>=5){ const e=insts.find(i=>i.sid==='R_EASY'); if(e) e.withStr=true; }
+    // Kuvvet yalnız kolay koşu gününe eklenir; ertesi gün interval/eşik/uzun koşu olmamalı.
+    const dayOf = i => week ? week.indexOf(i) : -1;
+    const nextHard = i => { const d=dayOf(i); if(d<0||d>=6) return false; const n=week[d+1]; return !!(n && n.sid && ['R_THR','R_INT','R_LONG','R_FART'].includes(n.sid)); };
+    const easyFor = () => insts.filter(i=>i.sid==='R_EASY' && !i.withStr).sort((a,b)=>nextHard(a)-nextHard(b))[0];
+    if(!insts.some(i=>i.sid==='STR_RUN')){
+      let e = easyFor();
+      if(!e || nextHard(e)){ // kolay koşu yoksa: interval/fartlek gününü "kolay koşu + kuvvet"e çevir (eşik ve uzun koşu kalır)
+        const q = insts.filter(i=>['R_INT','R_FART'].includes(i.sid)).sort((a,b)=>nextHard(a)-nextHard(b))[0];
+        if(q && (!e || !nextHard(q))){ q.sid='R_EASY'; e=q; c.notes.push('Haftada 3 gün: interval yerine kolay koşu + kuvvet konuldu; kuvvet günü ertesinde zorlu koşu yok.'); }
+      }
+      if(e) e.withStr=true;
+    } else if(insts.length>=5){ const e=easyFor(); if(e && !nextHard(e)) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
     const easies = runs.filter(i=>i.km==null);
     const rest = Math.max(0, km-fixed);
@@ -1163,9 +1173,16 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(start) c.notes.push(`İlk haftan: kalan ${7-start} günde ${Math.min(nWeek,daysAvail.length)} seans planladık. Tam program (${n} gün) önümüzdeki pazartesi başlıyor.`);  // maç günü de antrenman günü sayılır
   if(n - doneCount - match.size > daysAvail.length && today<0) c.notes.push(`Bu hafta ${daysAvail.length} uygun günün var; ${n} gün yerine ${daysAvail.length} gün planlandı. Sıkıştırmadık: eksik günler gerileme değildir.`);
 
+  // Kuvvet–dayanıklılık koordinasyonu (tüm branşlar): ağır kuvvet gününün ertesi gün interval/eşik/uzun seans yok,
+  // aynı gün de yok (gün başına tek seans + kuvvet bloğu yalnız kolay seansa eklenir).
+  const isStr = sid => { const s=S(sid); return !!s && ['strength','power'].includes(s.cat); };
+  const isIntense = sid => { const s=S(sid); return !!s && s.kind==='hard' && !['strength','power','plyo','match'].includes(s.cat); };
+  const at = d => { d=(d+7)%7; return week[d] && week[d].sid; };
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    if(isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1))) sc += 40;
+    if(isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1))) sc += 40;
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
@@ -1206,7 +1223,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(match.size) c.notes.push('Maç gününe göre düzenlendi: maçtan önceki gün ve sonraki gün zorlu seans yok; ağır kuvvet maçtan en az 2–3 gün önce.');
   if(b.fixedOrder && n>=4) c.notes.push('Alt ve üst gövde günleri dönüşümlü: art arda iki gün çalışsan da aynı kas grubu dinlenir.');
   c.coach = coachMessage(missedNames, dropped, busy.size, today);
-  if(b.prepare) b.prepare(c, week.filter(w=>w && w.sid && S(w.sid) && !w.busy));
+  if(b.prepare) b.prepare(c, week.filter(w=>w && w.sid && S(w.sid) && !w.busy), week);
 
   // Seansları oluştur + hareket düzeyinde kontroller
   const out = week.map((inst,d)=>{
@@ -2737,7 +2754,7 @@ const OB_GOALS = [
 const goalOf = p => p.branch==='running' ? 'run' : p.branch==='posture' ? 'post' : p.branch==='strength' ? ((p.ans||{}).goal==='gen' ? 'fit' : 'str') : null;
 function applyGoal(d, g){ const G=OB_GOALS.find(x=>x[0]===g); if(!G) return; d.obGoal=g; d.branch=G[4]; d.ans={...(d.ans||{}), ...G[5]};
   if(g==='str' && (!d.ans.goal || d.ans.goal==='gen')) d.ans.goal='hyp'; }
-const OB_STEPS = ['intro','branch','intake','level','days','equip','lifts','body','watch','done'];
+const OB_STEPS = ['intro','branch','intake','level','days','equip','body','watch','done'];
 function obStart(skipIntro, br){
   OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
@@ -2817,6 +2834,7 @@ function obRender(){
     h=`<div class="slide" style="min-height:auto;padding:28px"><div class="photo" data-photo="${b.id}"></div><div><div class="small" style="color:var(--gold);font-weight:800">Hazır</div><h2 class="disp">İlk haftan hazır.</h2>
       <p style="color:#d6d8de;margin:0 0 14px;font-size:17px">${esc(b.name)} · ${d.days} gün · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[d.level]} · ${hard} zorlu seans</p>
       <p style="color:#b9e6c9;margin:-6px 0 14px;font-size:14px">✓ Hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlendi.</p>
+      ${d.equip!=='none'?`<p style="color:#d6d8de;margin:-6px 0 14px;font-size:14px">Ağırlıkları sormadık: ilk antrenmanda planlanan setleri yap, her setten sonra kaç kilo ve kaç tekrar yaptığını gir. Sonraki antrenmanları senin verine göre planlarım.</p>`:''}
       ${first?`<div class="banner gold">İlk antrenmanın ${first.d===dowIdx()?'bugün':first.d===dowIdx()+1?'yarın':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
       <p class="q" style="margin:18px 0 8px;font-weight:650;color:var(--ink)">İlk antrenmanın ne zaman olsun?</p>
       <div class="opts two">${[[TODAY,'Bugün başlayayım'],[addDays(TODAY,1),'Yarın başlayayım']].map(([v,l])=>`<button class="opt" data-obstart="${v}" aria-pressed="${d.startDate===v}"><div><b>${l}</b></div></button>`).join('')}</div>
@@ -4249,7 +4267,11 @@ function gpTimer(){
 function gpNextAfterRest(){ GP.phase='work'; gpRender(); }
 function gpAdvance(){ // setten sonra
   const x=GP.ex[GP.i];
-  GP.doneSets++; GP.last={i:GP.i, set:GP.set, ex:x.name, id:x.id, load:x.load?String(x.load).replace(/\s*\*$/,''):null, reps:x.reps, rir:null}; GP.log.push(GP.last);
+  GP.doneSets++; GP.last={i:GP.i, set:GP.set, ex:x.name, id:x.id, load:x.load?String(x.load).replace(/\s*\*$/,''):null, reps:x.reps, rir:null};
+  { const map=(LOADMAP[profile.equip]||{})[x.id]; if(map && x.load && !/sn/.test(String(x.reps))){ GP.last.base=map[0]; GP.last.ratio=map[1]; GP.last.unit=map[2];
+      const m=String(x.load).match(/(\d+(?:[.,]\d+)?)\s*kg/g), nums=(m||[]).map(t=>parseFloat(t.replace(',','.'))); GP.last.kgDone = nums.length?nums[nums.length-1]:null;
+      GP.last.repsDone = rangeMax(x.reps)||null; } }
+  GP.log.push(GP.last);
   if(GP.k<GP.steps.length-1){ GP.k++; const nx=GP.steps[GP.k]; GP.i=nx.i; GP.set=nx.set;
     if(GP.circuit) return gpRest(nx.set!==GP.last.set ? 105 : 25);   // istasyon geçişi 25 sn, tur sonu ~1:45
     return gpRest(Math.max(30,restSec(x.rest,x))); }
@@ -4268,7 +4290,7 @@ function gpRender(){
     body=`<div class="gpk">Hareket ${GP.i+1} / ${GP.ex.length}</div>
       <h2 class="disp gpname">${esc(x.name)}</h2>
       ${x.cue?`<p class="gpcue">${esc(x.cue)}</p>`:''}
-      <div class="gpbig">${x.load?`<div><b>${esc(String(x.load).replace(/\s*\*$/,''))}</b><span>ağırlık${x.loadEst?' (tahmini)':''}</span></div>`:''}<div><b>${esc(x.reps)}</b><span>tekrar / süre</span></div></div>
+      <div class="gpbig">${x.load?`<div><b>${esc(String(x.load).replace(/\s*\*$/,''))}</b><span>${x.loadEst?'deneme ağırlığı: ilk sette ayarla':'ağırlık'}</span></div>`:''}<div><b>${esc(x.reps)}</b><span>tekrar / süre</span></div></div>
       <div class="gpsets">${Array.from({length:x.n},(_,k)=>`<i class="${k<GP.set-1?'d':k===GP.set-1?'c':''}"></i>`).join('')}</div>
       <div class="gpk" style="margin-top:6px">Set ${GP.set} / ${x.n}</div>
       ${plainRIR(x)?`<p class="gpcue">${esc(plainRIR(x))}</p>`:x.note?`<p class="gpcue">${esc(x.note)}</p>`:''}
@@ -4278,6 +4300,9 @@ function gpRender(){
     body=`<div class="gpk">Dinlen</div>
       <div class="gpring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle id="gpRing" cx="100" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"/></svg><b id="gpCount"></b></div>
       <p class="gpnext">${nextTxt}${nx.load?` · ${esc(String(nx.load).replace(/\s*\*$/,''))}`:''}</p>
+      ${GP.last&&GP.last.base?`<div class="gpfb gpin"><p>Bu sette ne yaptın?</p><div class="row" style="justify-content:center;gap:10px;flex-wrap:nowrap">
+        <label style="width:110px"><input id="gpKg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${GP.last.kgDone??''}" placeholder="kg" style="text-align:center;font-size:20px;font-weight:700"><span class="tiny" style="display:block;text-align:center;opacity:.8">${GP.last.unit==='db'?'kg (el başı)':'kg'}</span></label>
+        <label style="width:90px"><input id="gpRp" type="number" inputmode="numeric" min="0" max="50" value="${GP.last.repsDone??''}" placeholder="tekrar" style="text-align:center;font-size:20px;font-weight:700"><span class="tiny" style="display:block;text-align:center;opacity:.8">tekrar</span></label></div></div>`:''}
       ${GP.last?`<div class="gpfb"><p>Son set nasıldı?</p><div class="row">${[[4,'Çok kolaydı'],[2,'Tam kıvamında'],[0,'Çok zordu'],[-1,'Tamamlayamadım']].map(([v,l])=>`<button data-gpfb="${v}" aria-pressed="${GP.last.rir===v}">${l}</button>`).join('')}</div>${GP.adjMsg?`<div class="gpadj">${esc(GP.adjMsg)}</div>`:''}</div>`:''}
       <div class="gpact row" style="justify-content:center"><button class="btn lg" data-act="gpPlus">+15 sn</button><button class="btn gold lg" data-act="gpGo">Dinlenmeyi geç</button></div>`;
   } else {
@@ -4288,19 +4313,30 @@ function gpRender(){
       <div class="gprpe">${[['3','Kolay'],['5','Orta'],['7','Zor'],['9','Çok zor']].map(([v,l])=>`<button data-gprpe="${v}">${l}</button>`).join('')}</div>`;
   }
   $('gp').innerHTML=top+`<div class="gpbody">${body}</div>`;
+  const kI=$('gpKg'), rI=$('gpRp'); if(kI&&GP.last){ kI.addEventListener('input',()=>{ GP.last.kgDone=+kI.value||null;
+      const nx=GP.ex[GP.i]; if(nx && nx.id===GP.last.id && GP.last.kgDone){ const kg=GP.last.kgDone; nx.load = GP.last.unit==='db' ? `2 × ${kg} kg dambıl` : GP.last.unit==='db1' ? `${kg} kg dambıl` : `${String(kg).replace('.',',')} kg`; nx.loadEst=false;
+        const el=document.querySelector('#gp .gpnext'); if(el) el.textContent = el.textContent.replace(/ · [^·]*kg.*$/,'') + ' · ' + nx.load; } }); rI.addEventListener('input',()=>{ GP.last.repsDone=+rI.value||null; }); }
   if(GP.phase==='rest') gpTimer();
 }
 function gpFinish(rpe){
   const min=Math.max(1,Math.round((Date.now()-GP.t0)/60000)), name=GP.name;
   const setLog=GP.log.map(s=>({ex:s.ex, kg:s.load, tekrar:s.reps, rir:s.rir}));
   const list=Store.get('sessions',[]); list.unshift({date:TODAY, start:new Date(GP.t0).toISOString(), name, minutes:min, rpe, load:rpe*min, source:'rehber', sets:GP.doneSets, setLog}); Store.set('sessions',list.slice(0,1000));
-  const fb=GP.log.filter(s=>s.rir!=null && s.load), byBase={};
+  // Girilen set verisinden tahmini maksimum (Epley): sonraki antrenmanların yükleri buna göre
+  const est={}; GP.log.filter(x=>x.base && x.kgDone>0 && x.repsDone>0 && x.repsDone<=20).forEach(x=>{ const rir = x.rir==null ? 2 : Math.max(0,x.rir);
+    const rm = x.kgDone/(x.ratio*(1/(1+(x.repsDone+rir)/30))); if(!est[x.base] || rm>est[x.base]) est[x.base]=rm; });
+  const upd=Object.keys(est);
+  if(upd.length){ profile.lifts=profile.lifts||{}; profile.liftAdj=profile.liftAdj||{}; upd.forEach(b=>{ profile.lifts[b]={w:String(Math.round(est[b]/(1+1/30))), s:'1', r:'1', from:'log', date:TODAY}; profile.liftAdj[b]=1; }); Store.set('profile',profile); }
+  const fb=GP.log.filter(s=>s.rir!=null && s.load && !(s.base && est[s.base])), byBase={};
   fb.forEach(s=>{ const b=((LOADMAP[profile.equip]||{})[s.id]||[])[0]; if(b) (byBase[b]=byBase[b]||[]).push(s.rir); });
   const auto=Object.keys(byBase).length;
   if(auto){ profile.liftAdj=profile.liftAdj||{}; Object.entries(byBase).forEach(([b,r])=>{ const f = r.includes(-1)?0.95 : r.reduce((x,y)=>x+y,0)/r.length>=3.5?1.025 : 1; profile.liftAdj[b]=Math.round((+(profile.liftAdj[b])||1)*f*1000)/1000; }); Store.set('profile',profile); }
   gpClose();
   const w=weekState(); w.done=[...new Set([...(w.done||[]), dowIdx()])]; saveWeek(w);
-  renderToday(); renderPlan(); if(auto) toast('Antrenman kaydedildi. Set geri bildirimlerine göre sonraki kilolar ayarlandı.'); else askLoadFeedback();
+  renderToday(); renderPlan();
+  const NM={squat:'Squat',dl:'Deadlift',bench:'Bench press',row:'Row'};
+  if(upd.length) toast('Kaydedildi. Girdiğin setlere göre sonraki kilolar ayarlandı: '+upd.map(b=>`${NM[b]||b} ~${Math.round(est[b])} kg maks.`).join(', '));
+  else if(auto) toast('Antrenman kaydedildi. Set geri bildirimlerine göre sonraki kilolar ayarlandı.'); else askLoadFeedback();
 }
 function askLoadFeedback(){
   const s=plan().week[dowIdx()], bases=[...new Set(((s&&s.ex)||[]).filter(x=>x.load).map(x=>((LOADMAP[profile.equip]||{})[x.id]||[])[0]).filter(Boolean))];
