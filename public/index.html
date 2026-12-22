@@ -1990,18 +1990,54 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
 }
 
 /* ---------- Çizim ---------- */
+/* Analiz üstü iskelet: ince çizgi yerine hacimli, sol/sağ renkli, eklem halkalı çizim.
+   Sol taraf mavi, sağ taraf turuncu, gövde beyaz; hatalı segment kırmızı ve parlayan. */
+const SKEL = {
+  torso:[11,12,24,23],
+  seg:[[11,13,'L'],[13,15,'L'],[12,14,'R'],[14,16,'R'],[23,25,'L'],[25,27,'L'],[24,26,'R'],[26,28,'R'],
+       [27,29,'L'],[29,31,'L'],[27,31,'L'],[28,30,'R'],[30,32,'R'],[28,32,'R'],[11,12,'C'],[23,24,'C'],[11,23,'L'],[12,24,'R']],
+  joints:[[11,'L'],[12,'R'],[13,'L'],[14,'R'],[15,'L'],[16,'R'],[23,'L'],[24,'R'],[25,'L'],[26,'R'],[27,'L'],[28,'R']],
+  col:{L:'#5B9BFF',R:'#FFA24C',C:'#FFFFFF'}
+};
 function drawPose(ctx, lm, W, H, hl=[]){
   ctx.clearRect(0,0,W,H);
   if(!lm) return;
-  const hs = new Set(hl.map(p=>p.join('-')));
-  const lw = Math.max(2, W/220);
-  CONN.forEach(([a,b])=>{
-    const A=lm[a], B=lm[b]; if((A.visibility??1)<0.3||(B.visibility??1)<0.3) return;
-    const red = hs.has(a+'-'+b)||hs.has(b+'-'+a);
-    ctx.strokeStyle = red?'#ff4d5e':'rgba(229,193,88,.9)'; ctx.lineWidth = red?lw*2.2:lw;
-    ctx.beginPath(); ctx.moveTo(A.x*W,A.y*H); ctx.lineTo(B.x*W,B.y*H); ctx.stroke();
+  const ok = i => lm[i] && (lm[i].visibility??1) >= 0.3, P = i => [lm[i].x*W, lm[i].y*H];
+  const hs = new Set(hl.map(p=>p.join('-'))), bad = (a,b) => hs.has(a+'-'+b)||hs.has(b+'-'+a);
+  // ölçek: omuz genişliği (yoksa kare boyu)
+  let sw = ok(11)&&ok(12) ? Math.hypot(P(11)[0]-P(12)[0], P(11)[1]-P(12)[1]) : 0;
+  if(sw < W*0.04) sw = Math.min(W,H)*0.18;
+  const lw = Math.max(3, Math.min(sw*0.09, W/60));
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  // gövde
+  if(SKEL.torso.every(ok)){
+    ctx.beginPath(); SKEL.torso.forEach((k,n)=>{ const [x,y]=P(k); n?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.closePath();
+    ctx.fillStyle='rgba(255,255,255,.14)'; ctx.fill();
+  }
+  // baş
+  if(ok(0)){
+    const [x,y]=P(0), r=sw*0.3;
+    ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle='rgba(255,255,255,.12)'; ctx.fill();
+    ctx.lineWidth=lw*0.7; ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.stroke(); ctx.lineWidth=lw*0.45; ctx.strokeStyle='#fff'; ctx.stroke();
+  }
+  const line = (a,b,w,c) => { const A=P(a),B=P(b); ctx.lineWidth=w; ctx.strokeStyle=c; ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke(); };
+  const segs = SKEL.seg.filter(([a,b])=>ok(a)&&ok(b));
+  // 1) koyu gölge (her zeminde okunur)  2) renkli dolgu  3) ince parlak çekirdek
+  segs.forEach(([a,b])=>line(a,b,lw*1.9,'rgba(10,14,20,.45)'));
+  segs.forEach(([a,b,sd])=>{ if(bad(a,b)) return; line(a,b,lw,SKEL.col[sd]); });
+  segs.forEach(([a,b])=>{ if(bad(a,b)) return; line(a,b,lw*0.28,'rgba(255,255,255,.55)'); });
+  // hatalı segmentler: kırmızı, parlayan, en üstte
+  ctx.shadowColor='rgba(255,59,78,.9)'; ctx.shadowBlur=lw*3;
+  segs.forEach(([a,b])=>{ if(bad(a,b)) line(a,b,lw*1.5,'#FF3B4E'); });
+  ctx.shadowBlur=0;
+  // eklemler: beyaz merkez + renkli halka
+  SKEL.joints.forEach(([k,sd])=>{ if(!ok(k)) return; const [x,y]=P(k), r=lw*0.85;
+    const red=[...hs].some(h=>h.split('-').includes(String(k)));
+    ctx.beginPath(); ctx.arc(x,y,r*1.55,0,7); ctx.fillStyle='rgba(10,14,20,.5)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,r*1.2,0,7); ctx.fillStyle=red?'#FF3B4E':SKEL.col[sd]; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,r*0.6,0,7); ctx.fillStyle='#fff'; ctx.fill();
   });
-  lm.forEach((p,i)=>{ if(i>0&&i<11) return; if((p.visibility??1)<0.3) return; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.x*W,p.y*H,lw*1.4,0,7); ctx.fill(); });
+  ctx.restore();
 }
 
 function liveMetrics(lm, wl, W, H){
