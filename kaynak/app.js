@@ -445,6 +445,16 @@ function welcomeHTML(){
       </div>
       <div class="wlMarq" aria-label="Branşlar"><div class="wlTrack">${list.map(b=>tile(b)).join('')}${list.map(b=>tile(b,1)).join('')}</div></div>
     </section>
+    <section class="wlHow" aria-labelledby="wlHowT">
+      <h2 id="wlHowT">Planını yapay zekâ uydurmaz</h2>
+      <p class="wlHowLead">Her sayının arkasında bir ölçüm, bir formül ve bir bilimsel kaynak var.</p>
+      <ol class="wlSteps">
+        <li><b>Ölçer</b><span>Kamera görüntüsünden eklem noktaları telefonunda bulunur; diz açısı, ayağın içe basması, kadans gibi değerler geometriyle hesaplanır. Görüntü cihazından çıkmaz.</span></li>
+        <li><b>Hesaplar</b><span>Plan, hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden kurulur. Tempoların yarış derecenden, kuvvet kiloların kaldırdığın setlerden, hazırlık skorun nabız ve HRV sapmasından formüllerle çıkar.</span></li>
+        <li><b>Uyarlar</b><span>İlk hafta seni tanır. Girdiğin setler, koşular ve saat verin sonraki haftaları belirler; ağır kuvvetin ertesi günü zorlu koşu konmaz.</span></li>
+      </ol>
+      <p class="wlHowNote">"Koça sor" isteğe bağlı bir yardımcıdır: "salı işim var" ya da "yorgunum" dediğinde bunu plana aktarır. Planı yine aynı kurallar kurar.</p>
+    </section>
     <section class="wlPick" id="wlPick">
       <h2>Branşını seç</h2>
       <p>Koşu hazır; diğer branşlar sırayla açılıyor. Planlar, bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenir.</p>
