@@ -2896,6 +2896,7 @@ function obRender(){
     h=`<div class="slide" style="min-height:auto;padding:28px"><div class="photo" data-photo="${b.id}"></div><div><div class="small" style="color:var(--gold);font-weight:800">Hazır</div><h2 class="disp">İlk haftan hazır.</h2>
       <p style="color:#d6d8de;margin:0 0 14px;font-size:17px">${esc(b.name)} · ${d.days} gün · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[d.level]} · ${hard} zorlu seans</p>
       <p style="color:#b9e6c9;margin:-6px 0 14px;font-size:14px">✓ Hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlendi.</p>
+      <p style="color:#fde68a;margin:-6px 0 14px;font-size:14px;line-height:1.45"><b>İlk hafta tanıma haftası.</b> Setlerini, koşu sürelerini ve nasıl hissettiğini gir. Sonraki haftaların planı bu verilere göre ayarlanır.</p>
       ${d.equip!=='none'?`<p style="color:#d6d8de;margin:-6px 0 14px;font-size:14px">Ağırlıkları sormadık: ilk antrenmanda planlanan setleri yap, her setten sonra kaç kilo ve kaç tekrar yaptığını gir. Sonraki antrenmanları senin verine göre planlarım.</p>`:''}
       ${first?`<div class="banner gold">İlk antrenmanın ${first.d===dowIdx()?'bugün':first.d===dowIdx()+1?'yarın':DAYS[first.d]}: <b>${esc(first.name)}</b></div>`:''}</div></div>
       <p class="q" style="margin:18px 0 8px;font-weight:650;color:var(--ink)">İlk antrenmanın ne zaman olsun?</p>
@@ -3141,6 +3142,7 @@ function renderToday(){
       stats:[[r?(r.zone==='ill'?'—':r.score):'—','hazırlık'],[tr,'gün / hafta'],[hard,'zorlu seans']]});})()}
   ${profile.redflags&&profile.redflags.length?`<div class="banner risk" style="margin-bottom:12px"><b>Önce bir doktora görün.</b> Profilinde işaretlediğin belirtiler egzersizden önce tıbbi değerlendirme gerektirebilir.</div>`:''}
   ${!profile.saved?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Program şu an varsayılan ayarlarla. Branşını, seviyeni ve hedefini gir.</span><button class="btn sm gold" data-go="profile">Profili oluştur</button></div>`:''}
+  ${calibHTML()}
   ${branchAnalysisHTML()}
   <div class="two">
     <div class="grid">
@@ -3408,6 +3410,7 @@ function renderPlan(){
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
   <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS_S[s.d]}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
+  ${calibHTML()}
   <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
@@ -3573,6 +3576,11 @@ async function acAuth(kind){
 }
 
 /* ---------- FORM TESTİ ---------- */
+/* İlk 7 gün: tanıma (kalibrasyon) haftası */
+function calibDay(){ const sd=profile.startDate; if(!sd || sd==='2000-01-01' || sd>TODAY) return sd>TODAY?0:null;
+  const n=Math.round((new Date(TODAY+'T12:00')-new Date(sd+'T12:00'))/864e5)+1; return n>=1&&n<=7?n:null; }
+function calibHTML(){ const n=calibDay(); if(n==null) return '';
+  return `<div class="banner gold calib" style="margin-bottom:12px"><b>Tanıma haftası${n?` · ${n}/7. gün`:''}</b><br><span class="small">Bu hafta seni tanıyoruz. Her seanstan sonra kaldırdığın ağırlığı ve tekrarı, koşu süreni ve nasıl hissettiğini gir. Kuvvette ağırlıklar ve koşuda tempolar sonraki haftalar için bu verilerle ayarlanır; ne kadar çok veri girersen plan sana o kadar iyi oturur.</span></div>`; }
 function evidenceHTML(bid){
   const ks=BRANCH_EVIDENCE[bid]||[];
   return `<div class="card" style="margin-top:16px"><div class="row" style="gap:12px;align-items:flex-start"><span class="bpd" style="background:#12A1501f;color:#12A150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
