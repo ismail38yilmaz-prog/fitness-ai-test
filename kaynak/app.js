@@ -5,6 +5,22 @@ const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','
 const r1 = x => x==null||isNaN(x) ? '—' : (Math.round(x*10)/10).toLocaleString('tr-TR');
 
 let profile = {...DEFAULT_PROFILE, ...Store.get('profile',{})};
+/* ---------- KADEMELİ BRANŞ AÇILIŞI ----------
+   Şu an yalnızca LIVE_BR içindekiler açık. Diğerleri "Yakında" görünür, kodları duruyor.
+   Bir branşı açmak için id'yi LIVE_BR'ye eklemek yeterli. Zaten o branşı seçmiş kullanıcı etkilenmez. */
+const LIVE_BR = ['running'];
+const brOpen = id => LIVE_BR.includes(id) || (profile && profile.branch===id);
+const soonAttr = id => brOpen(id) ? '' : ' data-soon="1"';
+const brSorted = () => [...BRANCHES].sort((a,b)=>(brOpen(b.id)?1:0)-(brOpen(a.id)?1:0));
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-soon]'); if(!el) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const id = el.dataset.pickbr||el.dataset.branch||el.dataset.obbranch||el.dataset.pick, b = BRANCHES.find(x=>x.id===id); if(!b) return;
+  const list = Store.get('notifyBr',[]), on = list.includes(id);
+  dialog(`<h3 style="font-size:20px;font-weight:850;margin-bottom:6px">${esc(b.name)} yakında</h3><p class="small">Şu an koşu programını ve analizlerini tamamlıyoruz. ${esc(b.name)} için form analizi ve antrenman planı hazır olunca uygulamada açılacak.</p>${on?'<p class="small mute">Açıldığında haber vereceğiz.</p>':''}`,
+    on ? null : ()=>{ Store.set('notifyBr',[...list,id]); toast(`${b.name} açılınca haber vereceğiz.`); },
+    on ? 'Tamam' : 'Açılınca haber ver', on ? '' : 'Vazgeç');
+}, true);
 profile.ans = profile.ans||{};
 let hist = Store.get('checkins',[]);
 
@@ -216,8 +232,8 @@ function obRender(){
   }
   if(step==='goal') h=`<h2 class="disp">Hedefin ne?</h2><p class="q">Programını buna göre şekillendireceğiz.</p><div class="opts">${OB_GOALS.map(g=>opt('obgoal',g[0],d.obGoal,g[1],g[2],g[3])).join('')}</div>`;
   if(step==='branch'){
-    const list = BRANCHES.map(x=>x.id);
-    h=`<h2 class="disp">Hangi branş?</h2><p class="q">Sonradan Profil’den değiştirebilirsin.</p><div class="obgrid">${list.map(id=>{const x=BRANCHES.find(y=>y.id===id);return `<button class="obb" data-obbranch="${id}" aria-pressed="${d.branch===id}" style="--bc:${BCOL[id]}"><div class="photo" data-photo="${id}"></div>${figureSVG(id,{small:true})}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`;}).join('')}</div>`;
+    const list = brSorted().map(x=>x.id);
+    h=`<h2 class="disp">Hangi branş?</h2><p class="q">Sonradan Profil’den değiştirebilirsin.</p><div class="obgrid">${list.map(id=>{const x=BRANCHES.find(y=>y.id===id);return `<button class="obb" data-obbranch="${id}"${soonAttr(id)} aria-pressed="${d.branch===id}" style="--bc:${BCOL[id]}"><div class="photo" data-photo="${id}"></div>${figureSVG(id,{small:true})}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`;}).join('')}</div>`;
   }
   if(step==='intake'){
     h=`<h2 class="disp">${esc(b.name)} için birkaç soru</h2><p class="q">${esc(b.needs)}</p><div class="grid" style="gap:16px">${b.intake.filter(q=>!(d.obGoal==='fit' && q.k==='goal')).map(q=>{
@@ -362,7 +378,7 @@ function bigFooter(){
       <div><div class="brand" style="margin-bottom:10px"><div class="logo">FC</div>FORMCOACH</div>
         <p class="small mute" style="margin:0;max-width:360px">Biyomekanik form analizi ve hazırlık durumuna göre uyarlanan antrenman. Analiz cihazında yapılır, video hiçbir yere gönderilmez.</p></div>
       <div><h5>Uygulama</h5><ul><li><button data-go="today">Bugün</button></li><li><button data-go="plan">Haftalık plan</button></li><li><button data-go="analyze">Form testi</button></li><li><button data-go="profile">Sporcu profili</button></li></ul></div>
-      <div><h5>Branşlar</h5><ul>${BRANCHES.slice(0,5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
+      <div><h5>Branşlar</h5><ul>${BRANCHES.slice(0,5).map(b=>`<li><button data-pick="${b.id}"${soonAttr(b.id)}>${esc(b.name)}</button></li>`).join('')}</ul></div>
       <div><h5>&nbsp;</h5><ul>${BRANCHES.slice(5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
     </div>
     <div class="legal"><span>FormCoach tıbbi teşhis koymaz ve sağlık profesyonelinin yerini tutmaz. Ağrı, baş dönmesi, göğüs ağrısı veya nefes darlığında egzersizi bırak ve doktora başvur.</span><span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></span></div>
@@ -426,8 +442,8 @@ function welcomeHTML(){
     .bpt div{position:relative;z-index:1;padding:12px 14px}
     .bpt b{display:block;font-size:17px}.bpt span{display:block;font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.3;margin-top:2px}
   </style>
-  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve bilimsel çalışmalarda test edilmiş yöntemlerden derlenen, sana göre antrenman planı.</p>
-  <div class="bpg">${BRANCHES.map(b=>`<button class="bpt" data-pickbr="${b.id}" aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div></div>`;
+  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve bilimsel çalışmalarda test edilmiş yöntemlerden derlenen, sana göre antrenman planı. Koşu hazır; diğer branşlar sırayla açılıyor.</p>
+  <div class="bpg">${brSorted().map(b=>`<button class="bpt" data-pickbr="${b.id}"${soonAttr(b.id)} aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div></div>`;
 }
 /* Branşa göre önerilen analizler */
 const BR_TESTS = {
@@ -827,7 +843,7 @@ function renderProfile(){
     stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
   <div class="blk" style="margin-top:0"><h3>Branş</h3>
-    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}" aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
+    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}"${soonAttr(x.id)} aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{
@@ -2061,3 +2077,4 @@ function openPro(){
   dialog(proHTML(), ()=>{ toast('Satın alma, uygulamanın App Store sürümünde açılacak.'); }, `${PRICE.trial} gün ücretsiz dene`, 'Şimdi değil');
   document.querySelectorAll('.proO input').forEach(r=>r.addEventListener('change',()=>document.querySelectorAll('.proO').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked))));
 }
+

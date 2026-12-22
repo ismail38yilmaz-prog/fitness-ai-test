@@ -176,3 +176,4 @@
 - ✅ Tüm branşlar: ağır kuvvet gününün ertesi gün interval/eşik/uzun seans planlanmaz; kuvvet bloğu yalnız kolay seansa eklenir (aynı gün zorlu seans + kuvvet yok). 3 günlük koşuda interval yerine "kolay koşu + kuvvet". 450 kombinasyonda ihlal 0.
 
 - 2026-12-21: Pro teklif ekranı (249 TL/ay, 1.790 TL/yıl, 7 gün deneme); AI limitleri ücretsiz 3, Pro 15 mesaj/gün. Satın alma App Store sürümünde (StoreKit) bağlanacak.
+- 2026-12-22: Kademeli açılış: yalnızca Koşu açık (LIVE_BR). Diğer branşlar "Yakında" + "Açılınca haber ver". Kodlar duruyor; açmak için id LIVE_BR listesine eklenir.
