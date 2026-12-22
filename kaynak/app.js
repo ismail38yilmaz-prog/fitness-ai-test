@@ -431,20 +431,27 @@ function draft(){ return Store.get('draft',null) || {sleep:7.5,sq:3,sore:2,stres
 
 /* Henüz plan kurulmadıysa: zorla soru sormak yerine davet eden bir banner */
 function welcomeHTML(){
-  return `<style>
-    .bp h2{font-size:28px;font-weight:750;line-height:1.12;margin:4px 0 6px;letter-spacing:-.01em}
-    .bp p{color:var(--mute);margin:0 0 16px}
-    .bpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    @media(min-width:700px){.bpg{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    .bpt{position:relative;border-radius:20px;overflow:hidden;min-height:150px;background:#0F1216;color:#fff;text-align:left;display:flex;align-items:flex-end;padding:0}
-    .bpt .photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .4s}.bpt .photo.on{opacity:1}
-    .bpt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,22,0) 35%,rgba(15,18,22,.85) 100%)}
-    .bpt div{position:relative;z-index:1;padding:12px 14px}
-    .bpt b{display:block;font-size:17px}.bpt span{display:block;font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.3;margin-top:2px}
-  </style>
-  <div class="bp"><h2>Branşını seç</h2><p>Branşına göre form analizi, saat verinden hazırlık durumu ve bilimsel çalışmalarda test edilmiş yöntemlerden derlenen, sana göre antrenman planı. Koşu hazır; diğer branşlar sırayla açılıyor.</p>
-  <div class="bpg">${brSorted().map(b=>`<button class="bpt" data-pickbr="${b.id}"${soonAttr(b.id)} aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div></div>`;
+  const tile = (b, dup) => `<button class="wlm" data-pickbr="${b.id}"${soonAttr(b.id)}${dup?' aria-hidden="true" tabindex="-1"':''} style="--bc:${BCOL[b.id]}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${brOpen(b.id)?'Hazır':'Yakında'}</span></div></button>`;
+  const list = brSorted();
+  return `<div class="wl">
+    <section class="wlHero">
+      <div class="photo wlKB" data-photo="hero"></div><div class="wlShade"></div><div class="wlGlow"></div>
+      <div class="wlIn">
+        <div class="wlKick">3D hareket analizi · Bilimsel planlama</div>
+        <h1>Hareketini ölç.<br><span>Branşına özel</span> planla.</h1>
+        <p>Telefon kamerasıyla cihazında çalışan form analizi; uykuna, yorgunluğuna ve saat verine göre her gün uyarlanan haftalık antrenman.</p>
+        <div class="wlBtns"><button class="wlCta" data-pickbr="running">Koşu ile başla</button><button class="wlGhost" data-wlgo="1">Branşları gör</button></div>
+      </div>
+      <div class="wlMarq" aria-label="Branşlar"><div class="wlTrack">${list.map(b=>tile(b)).join('')}${list.map(b=>tile(b,1)).join('')}</div></div>
+    </section>
+    <section class="wlPick" id="wlPick">
+      <h2>Branşını seç</h2>
+      <p>Koşu hazır; diğer branşlar sırayla açılıyor. Planlar, bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenir.</p>
+      <div class="bpg">${list.map(b=>`<button class="bpt" data-pickbr="${b.id}"${soonAttr(b.id)} style="--bc:${BCOL[b.id]}" aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div>
+    </section>
+  </div>`;
 }
+document.addEventListener('click', e=>{ if(e.target.closest('[data-wlgo]')){ const el=document.getElementById('wlPick'); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); } });
 /* Branşa göre önerilen analizler */
 const BR_TESTS = {
   running:   [['t:run','Koşu adımı analizi','Arkadan: ayak içe basma, diz, kalça düşüşü, kadans'],['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:jump','Sıçrama ve iniş','Reaktif güç, iniş kontrolü']],
