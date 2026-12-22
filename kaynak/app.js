@@ -753,7 +753,7 @@ function renderPlan(){
     goal = `<div class="kv"><span>Mevcut VDOT</span><b>${r1(pc.vdot)}</b></div>`+
       `<div class="kv"><span>Şu anki formunla tahmini ${esc(pc.distName)}</span><b>${esc(pc.pred)}</b></div>`+
       (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div>`:'')+
-      `<div class="kv"><span>Kolay tempo</span><b>${pc.E} /km</b></div><div class="kv"><span>Eşik tempo</span><b>${pc.T} /km</b></div><div class="kv"><span>Interval tempo</span><b>${pc.I} /km</b></div>`+
+      [['Kolay tempo',pc.E],['Eşik tempo',pc.T],['Interval tempo',pc.I]].map(([l,v])=>`<div class="kv"><span>${l}</span><b>${(profile.ans&&profile.ans.surf)==='tm'?`${kmhTxt(v)} <span class="tiny mute" style="font-weight:600">(${v} /km)</span>`:`${v} /km${(profile.ans&&profile.ans.surf)==='both'?` <span class="tiny mute" style="font-weight:600">· bant ${kmhTxt(v)}</span>`:''}`}</b></div>`).join('')+((profile.ans&&profile.ans.surf)&&profile.ans.surf!=='out'?`<p class="tiny mute" style="margin:6px 0 0">Koşu bandında eğimi %1 yap; dış koşudaki rüzgâr ve zemin direncine en yakın efor budur.</p>`:'')+
       (pc.target? `<p class="tiny mute" style="margin:8px 0 0">${pc.target-pc.vdot>3?'Hedefin mevcut formunun belirgin üstünde. VDOT genellikle aylar içinde birkaç puan artar; hedef tarihini gerçekçi tut.':pc.target<=pc.vdot?'Mevcut formun hedefe yetiyor: tempo ve dayanıklılığı yarış mesafesine taşımaya odaklan.':'Hedef ulaşılabilir aralıkta.'}</p>`:'');
   } else if(b.id==='running'){
     goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e hedef mesafendeki şu anki süreni gir.</p>`;

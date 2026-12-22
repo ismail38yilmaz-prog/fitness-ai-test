@@ -116,6 +116,18 @@ COMMON.heavyMain = (c, id) => {
 };
 
 /* Seans yapısı: {name, kind:'hard'|'mod'|'easy', cat, build(c,inst) -> {rpe,dur,lines[],ex[]}} */
+
+/* Koşu bandı: tempo (dk/km) → bant hızı (km/s). Bant %1 eğimde dış koşuya yakın efor verir. */
+const kmhOf = pace => { const m=String(pace).match(/(\d{1,2}):(\d{2})/); if(!m) return null; return 60/(+m[1]+ +m[2]/60); };
+const kmhTxt = pace => { const v=String(pace).match(/\d{1,2}:\d{2}/g)||[]; const k=v.map(kmhOf).filter(Boolean).sort((a,b)=>a-b).map(x=>x.toFixed(1).replace('.',',')); return k.length? [...new Set(k)].join('–')+' km/s' : ''; };
+const surfOf = c => (c.p && c.p.ans && c.p.ans.surf) || 'out';
+function paceLine(c, label, pace, tail=''){
+  const s=surfOf(c), k=kmhTxt(pace);
+  if(s==='tm') return `${label}: koşu bandında ${k}, eğim %1 (≈ ${pace} /km)${tail}`;
+  if(s==='both') return `${label}: ${pace} /km · koşu bandında ${k}, eğim %1${tail}`;
+  return `${label}: ${pace} /km${tail}`;
+}
+
 const BRANCHES = [
 {
   id:'running', name:'Koşu', sub:'5K–maraton, patika',
@@ -123,6 +135,7 @@ const BRANCHES = [
   intake:[
     {k:'dist',l:'Ana hedef mesafe',o:[['5','5K'],['10','10K'],['21.1','Yarı maraton'],['42.2','Maraton']]},
     {k:'km',l:'Şu anki haftalık koşu (km)',t:'num',min:5,max:150,d:25},
+    {k:'surf',l:'Koşularını nerede yapacaksın?',o:[['out','Dışarıda'],['tm','Koşu bandında'],['both','İkisi de']]},
     {k:'tc',l:a=>`${DIST_NAME[a.dist||'5']} için şu anki süren (bilmiyorsan boş bırak)`,t:'text',ph:a=>({'5':'örn. 27:30','10':'örn. 55:00','21.1':'örn. 2:05:00','42.2':'örn. 4:30:00'})[a.dist||'5'],d:''},
     {k:'tt',l:a=>`${DIST_NAME[a.dist||'5']} hedef süren`,t:'text',ph:a=>({'5':'örn. 25:00','10':'örn. 48:00','21.1':'örn. 1:55:00','42.2':'örn. 3:59:00'})[a.dist||'5'],d:''}
   ],
@@ -171,31 +184,31 @@ const BRANCHES = [
   sessions:{
     R_EASY:{name:'Kolay koşu',kind:'easy',cat:'run',build:(c,i)=>({rpe:'3–4',dur:'',lines:[
       `${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
-      c.paces?`Tempo: ${c.paces.E} /km`:'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
+      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
       ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4 (sprintler 9)',lines:[
       `${i.km} km kolay koşu.`,
-      'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
+      surfOf(c)==='tm' ? 'Sonunda 6–8 × 15 sn yokuş: bandı %6–8 eğime al, hızı rahat temponun 3–4 km/s üstüne çıkar; aralarda bandı yavaşlatıp 2 dk yürü.' : 'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
       'Kısa sprintler yorgunluk biriktirmeden kuvvet ve ekonomi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       `${i.km} km sürekli, rahat tempo.`,
-      c.paces?`Tempo: ${c.paces.E} /km (son 2–3 km biraz canlanabilir)`:'Tempo: rahat, konuşabilir seviyede.',
+      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.',
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       'Her 45 dakikada su; 75 dakikayı geçiyorsa karbonhidrat al.']})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);
       return {rpe:'7',lines:['Isınma: 15 dk kolay + 4 × 20 sn açılma.',set,
-        c.paces?`Eşik tempo: ${c.paces.T} /km`:'Eşik tempo: "rahat-zor"; 2–3 kelimelik cümleler.',
+        c.paces?paceLine(c,'Eşik tempo',c.paces.T):'Eşik tempo: "rahat-zor"; 2–3 kelimelik cümleler.',
         'Soğuma: 10 dk kolay.',`Toplam ≈ ${i.km} km. Eşik hacmi haftalık km’nin %10’unu geçmemeli.`]};}},
     R_INT:{name:'VO₂max interval',kind:'hard',cat:'run',stress:['achilles','hamstring'],alt:'R_THR',build:(c,i)=>{
       const set = by(c,['6 × 2 dk, aralar 2 dk jog','5 × 1000 m, aralar 2–3 dk jog','6 × 1000 m, aralar 2–3 dk jog']);
       return {rpe:'8–9',lines:['Isınma: 15 dk kolay + dinamik ısınma + 4 açılma.',set,
-        c.paces?`Interval temposu: ${c.paces.I} /km`:'Tempo: 3K–5K yarış temposu.',
+        c.paces?paceLine(c,'Interval temposu',c.paces.I):'Tempo: 3K–5K yarış temposu.',
         'Soğuma: 10 dk kolay.','Interval hacmi haftalık km’nin %8’ini aşmamalı.']};}},
     R_FART:{name:'Fartlek (hız oyunu)',kind:'hard',cat:'run',build:(c,i)=>({rpe:'6–7',lines:[
-      'Isınma 10 dk kolay.','8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
+      'Isınma 10 dk kolay.', surfOf(c)==='tm' && c.paces ? `8 × 1 dk canlı tempo (bantta ${kmhTxt(c.paces.T)}) / 2 dk rahat koşu (bantta ${kmhTxt(c.paces.E)}).` : '8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
