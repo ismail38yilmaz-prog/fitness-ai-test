@@ -187,7 +187,7 @@ const BRANCHES = [
       c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
-      ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş)'),R('push',2,'10','45 sn','Üst vücut (sağlık)')] : []})},
+      ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4 (sprintler 9)',lines:[
       `${i.km} km kolay koşu.`,
       surfOf(c)==='tm' ? 'Sonunda 6–8 × 15 sn yokuş: bandı %6–8 eğime al, hızı rahat temponun 3–4 km/s üstüne çıkar; aralarda bandı yavaşlatıp 2 dk yürü.' : 'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
@@ -212,11 +212,11 @@ const BRANCHES = [
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
-      'Kaliteli koşuyla aynı güne düşerse koşudan sonra yap; ertesi gün kolay koşu.','Sondaki iki üst vücut hareketi performans için değil, genel sağlık için: Dünya Sağlık Örgütü yetişkinlere haftada en az 2 gün tüm büyük kas gruplarını çalıştırmayı önerir. Koşuyu yormasın diye düşük hacimde tutuldu.', raceNear(c)?'Yarışa az kaldı: bakım dozu.':''],
+      'Kaliteli koşuyla aynı güne düşerse koşudan sonra yap; ertesi gün kolay koşu.','Sondaki iki üst vücut hareketi performans için değil, genel sağlık için: Dünya Sağlık Örgütü yetişkinlere haftada en az 2 gün tüm büyük kas gruplarını çalıştırmayı önerir. Koşuyu yormasın diye düşük hacimde tutuldu.','Ağırlık nasıl seçilir: ilk antrenmanda uygulamanın verdiği deneme ağırlığıyla başla. Her seti, 2–3 tekrar daha yapabilecek gibi hissederek bitir (RIR 2–3). Form bozuluyorsa ağırlığı azalt, çok rahat geçiyorsa bir sonraki antrenmanda biraz artır. Yaptığın kilo ve tekrarı gir; sonraki antrenmanların ağırlıkları bu kayıtlardan hesaplanır.', raceNear(c)?'Yarışa az kaldı: bakım dozu.':''],
       ex:[COMMON.heavyMain(c,'split'), R('slrdl',3,'6–8/bacak','90 sn','RIR 2 · kalça arka zinciri, tek bacak'), R('stepup',2,'8/bacak','90 sn','Koşu adımına benzer itiş'),
         R('calf',3,'8/bacak (ağır)','90 sn','Baldır ve aşil koşunun yaylanma kasıdır'), R('slbal',2,'30 sn/bacak','30 sn','Ayak bileği stabilitesi'),
         R('pogo',by(c,[2,3,3]),'15 temas','60 sn','Kısa yer teması'), R('latwalk',2,'12/yön','30 sn','Kalça orta kası: dizin içe kaçmasını önler'),
-        R('row',2,'8–10','60 sn','Üst vücut (sağlık ve duruş): sırt kasları; uzun koşuda omuzların öne çökmesine karşı'), R('push',2,'8–10','60 sn','Üst vücut (sağlık): göğüs, omuz, kol; az set, koşuyu yormaz')]})}
+        R('row',2,'8–10','60 sn','Üst vücut (sağlık ve duruş) · RIR 2–3: seti bitirdiğinde 2–3 tekrar daha yapabilecek kadar ağırlık'), R('push',2,'8–10','60 sn','Üst vücut (sağlık) · RIR 2–3: seti bitirdiğinde 2–3 tekrar daha yapabilecek kadar ağırlık')]})}
   }
 },
 {

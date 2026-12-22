@@ -1754,7 +1754,7 @@ function gpRender(){
     body=`<div class="gpk">Hareket ${GP.i+1} / ${GP.ex.length}</div>
       <h2 class="disp gpname">${esc(x.name)}</h2>
       ${x.cue?`<p class="gpcue">${esc(x.cue)}</p>`:''}
-      <div class="gpbig">${x.load?`<div><b>${esc(String(x.load).replace(/\s*\*$/,''))}</b><span>${x.loadEst?'deneme ağırlığı: ilk sette ayarla':'ağırlık'}</span></div>`:''}<div><b>${esc(x.reps)}</b><span>tekrar / süre</span></div></div>
+      <div class="gpbig">${x.load?`<div><b>${esc(String(x.load).replace(/\s*\*$/,''))}</b><span>${x.loadEst?'deneme ağırlığı · 2–3 tekrar yedekte kalsın':'ağırlık'}</span></div>`:''}<div><b>${esc(x.reps)}</b><span>tekrar / süre</span></div></div>
       <div class="gpsets">${Array.from({length:x.n},(_,k)=>`<i class="${k<GP.set-1?'d':k===GP.set-1?'c':''}"></i>`).join('')}</div>
       <div class="gpk" style="margin-top:6px">Set ${GP.set} / ${x.n}</div>
       ${plainRIR(x)?`<p class="gpcue">${esc(plainRIR(x))}</p>`:x.note?`<p class="gpcue">${esc(x.note)}</p>`:''}
