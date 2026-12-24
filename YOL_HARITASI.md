@@ -184,3 +184,4 @@
 - 2026-12-24: Gemini Bölüm 1 görselleri (5 test fotoğrafı) Form testi kartlarına ve Bugün analiz kartına eklendi; işleyiş değişmedi.
 - 2026-12-24: Gemini Bölüm 2 (ekipman fotoğrafları) kurulumdaki ekipman kartlarına eklendi.
 - 2026-12-24: Gemini Bölüm 3 (sinematik koşucu) açılış ekranına eklendi.
+- 2026-12-24: Gemini Bölüm 4 ikon seti (15 SVG) menü, bilimsel dayanak, canlı koç, ısınma/soğuma ve beslenme başlıklarında kullanılıyor; dosyalar public/img/icons altında.

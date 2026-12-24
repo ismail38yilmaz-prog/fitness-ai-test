@@ -522,3 +522,5 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .wlHero .wlHeroImg{position:absolute;inset:0;background:#050507 url(img/hero-run.jpg) center 18%/cover no-repeat}
 @media(min-width:700px){.wlHero .wlHeroImg{background-position:center 30%}}
 .wl .wlShade{background:linear-gradient(180deg,rgba(5,5,7,.35) 0%,rgba(5,5,7,0) 25%,rgba(5,5,7,.45) 42%,rgba(5,5,7,.85) 58%,#050507 75%)}
+.wic{width:20px;height:20px;flex:none;vertical-align:-4px;margin-right:6px}
+.warm summary{display:flex;align-items:center}
