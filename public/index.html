@@ -3063,13 +3063,17 @@ function warmupFor(s){
   const tm = (profile.ans&&profile.ans.surf)==='tm';
   if(s.cat==='run'){
     const hard = s.kind==='hard' && !/^Uzun koşu/.test(s.name||'');
-    return {t:'Isınma · 8–10 dk', items:[
-      [tm?'5 dk tempolu yürüyüş (bantta 5–6 km/s)':'5 dk tempolu yürüyüş ya da çok yavaş koşu','Konuşabileceğin rahatlıkta; vücut ısınsın, nabız yavaşça yükselsin.'],
-      ['Bacak sallama · 10 / bacak, öne-arkaya ve yana','Bir yere tutun, bacağını sarkaç gibi öne-arkaya, sonra vücudunun önünden yana salla. Sıçratmadan, kontrollü.'],
-      ['Ayak bileği ve kalça çevirme · 10 / yön','Ayak ucunu yere koyup bileği daire çizerek çevir. Sonra elleri bele koy, kalçayla büyük daireler çiz.'],
-      ['Yürüyerek lunge · 6 / bacak','Uzun bir adım at, iki diz de 90° olacak kadar in, öndeki ayakla iterek diğer adıma geç. Ön diz ayak ucunu geçmesin, gövde dik.'],
-      [tm?'Yerinde diz çekme (A-skip) · 2 × 20 sn':'A-skip · 2 × 15 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla. Hafif ve ritmik.'],
-      ...(hard?[]:[['Koşuya geçiş','Planlanan koşuya yavaş başla; ilk 5 dakika en yavaş temponda kal.']])]};
+    return {t:'Isınma · 10 dk (hareketlilik → aktivasyon → ritim)', items:[
+      [tm?'1 · 3 dk tempolu yürüyüş (bantta 5–6 km/s)':'1 · 3 dk tempolu yürüyüş','Konuşabileceğin rahatlıkta; vücut ısınsın, nabız yavaşça yükselsin.'],
+      ['2 · Hareketlilik: bacak sallama · 10 / bacak, öne-arkaya ve yana','Bir yere tutun, bacağını sarkaç gibi öne-arkaya, sonra vücudunun önünden yana salla. Sıçratmadan, kontrollü.'],
+      ['2 · Hareketlilik: ayak bileği ve kalça çevirme · 10 / yön','Ayak ucunu yere koyup bileği daire çizerek çevir. Sonra elleri bele koy, kalçayla büyük daireler çiz.'],
+      ['2 · Hareketlilik: yürüyerek lunge · 6 / bacak','Uzun bir adım at, iki diz de 90° olacak kadar in, öndeki ayakla iterek diğer adıma geç. Gövde dik.'],
+      ['3 · Aktivasyon: calf raise · 12 tekrar','Dik dur, iki ayak ucunda yüksel, yavaşça in. Baldır ve aşili koşuya hazırlar.'],
+      ['3 · Aktivasyon: glute bridge · 10 tekrar','Sırt üstü yat, dizler bükülü. Topuklardan iterek kalçayı kaldır, 1 sn sık, in. Kalça kasları her adımda dizi korur.'],
+      ['3 · Aktivasyon: yana squat · 6 / taraf','Ayakları geniş aç, bir dizini bükerek kalçayı o tarafa ve geriye otur, diğer bacak düz kalsın. Topuktan iterek ortaya dön.'],
+      [tm?'4 · Ritim: yerinde diz çekme (A-skip) · 2 × 20 sn':'4 · Ritim: A-skip · 2 × 15 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla. Hafif ve ritmik.'],
+      [tm?'4 · Ritim: yerinde topuk kalçaya · 2 × 20 sn':'4 · Ritim: topuk kalçaya (butt kick) · 2 × 15 m','Kısa adımlarla, topukları kalçana doğru çekerek hafifçe koş.'],
+      ...(hard?[['5 · Açılma','Planlanan ısınma koşusundan sonra 4 × 20 sn kademeli hızlan, aralarda yürü.']]:[['5 · 1–2 dk çok yavaş koşu','Sonra planlanan koşuya geç; ilk 5 dakika en yavaş temponda kal.']])]};
   }
   if(s.cat==='strength'||s.cat==='power'||(s.ex&&s.ex.length)){
     return {t:'Isınma · 8–10 dk', items:[
