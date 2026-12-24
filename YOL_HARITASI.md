@@ -177,3 +177,4 @@
 
 - 2026-12-21: Pro teklif ekranı (249 TL/ay, 1.790 TL/yıl, 7 gün deneme); AI limitleri ücretsiz 3, Pro 15 mesaj/gün. Satın alma App Store sürümünde (StoreKit) bağlanacak.
 - 2026-12-22: Kademeli açılış: yalnızca Koşu açık (LIVE_BR). Diğer branşlar "Yakında" + "Açılınca haber ver". Kodlar duruyor; açmak için id LIVE_BR listesine eklenir.
+- 2026-12-24: Koş-yürü modu (başlangıç / son 2 ayda düzenli koşmayan / haftalık <10 km): nabız kuralı, haftalık ilerleyen koşu bölümleri, ilk 4 hafta eşik/interval yok.

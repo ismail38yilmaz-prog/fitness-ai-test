@@ -595,6 +595,23 @@ function paceLine(c, label, pace, tail=''){
   return `${label}: ${pace} /km${tail}`;
 }
 
+
+/* Koş-yürü: yeni başlayan ya da ara vermiş koşucu. Tempo yerine nabız esas alınır, koşu bölümleri haftalar içinde uzar. */
+const runWalk = c => c.b && c.b.id==='running' && (c.p.level==='beg' || (c.p.ans && c.p.ans.recent==='no') || +((c.p.ans||{}).km||99) < 10);
+const rwWeek = c => { const sd=c.p.startDate; if(!sd||sd==='2000-01-01') return 0; return Math.max(0, Math.floor((Date.now()-new Date(sd+'T00:00').getTime())/(7*864e5))); };
+const RW_STEPS = ['2 dk koş / 1 dk yürü','3 dk koş / 1 dk yürü','4 dk koş / 1 dk yürü','6 dk koş / 1 dk yürü','8 dk koş / 1 dk yürü','10 dk koş / 1 dk yürü'];
+function rwLines(c, i, long){
+  const w=rwWeek(c), step=RW_STEPS[Math.min(w,RW_STEPS.length-1)];
+  const min=Math.max(20, Math.min(long?70:45, Math.round(i.km*8.5/5)*5));
+  const z=c.zones&&c.zones.z2, hi=z?String(z).match(/(\d+)\D+(\d+)/):null;
+  const out=[`Koş-yürü, toplam ${min} dk: ${step}. Mesafe önemli değil, süreyi tamamla.`,
+    hi?`Nabız kuralı: ${hi[2]} atımı geçince yürümeye geç, ${hi[1]} civarına inince yeniden koş.`:'Konuşamayacak kadar nefes nefese kalınca yürü, toparlanınca yeniden koş.'];
+  if(c.paces){ const k=kmhTxt(c.paces.E).split('–')[0]; const sf=surfOf(c);
+    out.push(sf==='out' ? 'Tempoya bakma, nabza ve nefese göre koş.' : `Koşu bandında: koşu bölümlerinde ${k||'7'} km/s ya da daha yavaş, yürüyüşte 5–6 km/s, eğim %1. Tempoya değil nabza göre ayarla.`); }
+  out.push(w<RW_STEPS.length-1 ? 'Koşu bölümleri her hafta biraz uzar. Nabız rahatça bölgede kalınca kesintisiz koşuya geçersin.' : 'Nabız bölgede kalıyorsa yürüyüş molalarını kaldırıp kesintisiz koşmayı dene.');
+  return out;
+}
+
 const BRANCHES = [
 {
   id:'running', name:'Koşu', sub:'5K–maraton, patika',
@@ -602,6 +619,7 @@ const BRANCHES = [
   intake:[
     {k:'dist',l:'Ana hedef mesafe',o:[['5','5K'],['10','10K'],['21.1','Yarı maraton'],['42.2','Maraton']]},
     {k:'km',l:'Şu anki haftalık koşu (km)',t:'num',min:5,max:150,d:25},
+    {k:'recent',l:'Son 2 ayda düzenli koştun mu?',o:[['yes','Evet, haftada 2 ve üzeri'],['no','Hayır, ara verdim ya da yeni başlıyorum']]},
     {k:'surf',l:'Koşularını nerede yapacaksın?',o:[['out','Dışarıda'],['tm','Koşu bandında'],['both','İkisi de']]},
     {k:'tc',l:a=>`${DIST_NAME[a.dist||'5']} için şu anki süren (bilmiyorsan boş bırak)`,t:'text',ph:a=>({'5':'örn. 27:30','10':'örn. 55:00','21.1':'örn. 2:05:00','42.2':'örn. 4:30:00'})[a.dist||'5'],d:''},
     {k:'tt',l:a=>`${DIST_NAME[a.dist||'5']} hedef süren`,t:'text',ph:a=>({'5':'örn. 25:00','10':'örn. 48:00','21.1':'örn. 1:55:00','42.2':'örn. 3:59:00'})[a.dist||'5'],d:''}
@@ -650,8 +668,8 @@ const BRANCHES = [
   },
   sessions:{
     R_EASY:{name:'Kolay koşu',kind:'easy',cat:'run',build:(c,i)=>({rpe:'3–4',dur:'',lines:[
-      `${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.',
+      ...(runWalk(c) ? rwLines(c,i,false) : [`${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
+      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.']),
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
       ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
@@ -660,16 +678,18 @@ const BRANCHES = [
       surfOf(c)==='tm' ? 'Sonunda 6–8 × 15 sn yokuş: bandı %6–8 eğime al, hızı rahat temponun 3–4 km/s üstüne çıkar; aralarda bandı yavaşlatıp 2 dk yürü.' : 'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
       'Kısa sprintler yorgunluk biriktirmeden kuvvet ve ekonomi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
-      `${i.km} km sürekli, rahat tempo.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.',
+      ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo.`,
+      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.']),
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       'Her 45 dakikada su; 75 dakikayı geçiyorsa karbonhidrat al.']})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
+      if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);
       return {rpe:'7',lines:['Isınma: 15 dk kolay + 4 × 20 sn açılma.',set,
         c.paces?paceLine(c,'Eşik tempo',c.paces.T):'Eşik tempo: "rahat-zor"; 2–3 kelimelik cümleler.',
         'Soğuma: 10 dk kolay.',`Toplam ≈ ${i.km} km. Eşik hacmi haftalık km’nin %10’unu geçmemeli.`]};}},
     R_INT:{name:'VO₂max interval',kind:'hard',cat:'run',stress:['achilles','hamstring'],alt:'R_THR',build:(c,i)=>{
+      if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['6 × 2 dk, aralar 2 dk jog','5 × 1000 m, aralar 2–3 dk jog','6 × 1000 m, aralar 2–3 dk jog']);
       return {rpe:'8–9',lines:['Isınma: 15 dk kolay + dinamik ısınma + 4 açılma.',set,
         c.paces?paceLine(c,'Interval temposu',c.paces.I):'Tempo: 3K–5K yarış temposu.',
