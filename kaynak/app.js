@@ -1168,7 +1168,7 @@ const DRAWER = [
 const DRAWER_IC={races:'plan',lc:'live-coach','t:run':'run-analysis','t:jump':'jump','t:sls':'strength','t:posture':'evidence',hist:'history',week:'plan','a:pro':'pro',guide:'guide',voice:'voice',priv:'evidence'};
 function drawerHTML(){
   return `<div class="dhead"><b>Tüm araçlar</b><button class="dx" data-act="drawerClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
-    DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('');
+    DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('') + `<p class="tiny mute" style="padding:14px 16px 24px;margin:0">Sürüm: ${(document.querySelector('meta[name=build]')||{}).content||'geliştirme'}</p>`;
 }
 function drawer(open){
   const d=$('drawer'), bg=$('drawerBg'); if(!d) return;

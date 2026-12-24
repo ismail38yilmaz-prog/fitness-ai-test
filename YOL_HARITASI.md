@@ -206,3 +206,4 @@
 - 2026-12-24: Kuvvet içeren günlerde 'Kuvveti nerede yapacaksın? Spor salonu / Evde (dambıl) / Ekipmansız-dış alan' seçimi; hareketler ve ağırlıklar o güne göre değişir.
 - 2026-12-24: Koşucu kuvvet seansına kontrast (kompleks) eşleşme: orta/ileri seviyede 6. haftadan sonra ağır split squat seti → 3–4 dk → pogo sıçraması; yeni başlayanda ve yarışa ≤2 hafta kala ayrı. Kaynak: Li ve ark. 2019, Seitz ve Haff 2016.
 - 2026-12-25: Proje hafızası repoya taşındı: CLAUDE.md (kurallar, dokunulmazlar, dürüst ifade, teknik tuzaklar), docs/ (urun, mimari, tasarim, kaynaklar), tests/plan_testleri.js (540 kombinasyon + koordinasyon, node ile), tools/build.sh (kaynak → public/index.html), .claude/commands (yayinla, test).
+- 2026-12-25: Menünün altında sürüm etiketi (derleme tarihi + commit); public/_headers ile index.html ve races.json için Cache-Control: no-cache.
