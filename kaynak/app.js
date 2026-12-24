@@ -144,7 +144,8 @@ const zoneTxt = {green:['Yüksek hazırlık','ok'],amber:['Orta hazırlık','war
 /* Geri: uygulama içi geçmiş + tarayıcı/iOS geri hareketi */
 const NAV = {stack:[]};
 function goBack(){ if(NAV.stack.length){ const t=NAV.stack.pop(); go(t,{back:true}); } else if(tab!=='today') go('today',{back:true}); }
-function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', tab==='today' && !NAV.stack.length); }
+const ROOT_TABS=['today','plan','coach','menu','gps'];
+function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', ROOT_TABS.includes(tab)); }
 window.addEventListener('popstate', ()=>{ if(!$('drawer')||!$('drawer').classList.contains('open')) goBack(); else drawer(false); });
 function go(t, o={}){
   if(tab && tab!==t && !o.back){ NAV.stack.push(tab); if(NAV.stack.length>20) NAV.stack.shift(); try{ history.pushState({fc:1},'',location.pathname+location.search); }catch(e){} }
@@ -154,6 +155,7 @@ function go(t, o={}){
   if(t!=='analyze'){ A.stopLive(); if(LC.on) LC.stop(); }
   if($('footApp')) $('footApp').classList.toggle('hidden', t==='coach');
   if(t==='coach') renderCoach();
+  if(t==='menu') renderMenu();
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
@@ -1201,6 +1203,21 @@ function drawerHTML(){
   return `<div class="dhead"><b>Tüm araçlar</b><button class="dx" data-act="drawerClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
     DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('') + `<p class="tiny mute" style="padding:14px 16px 24px;margin:0">Sürüm: ${(document.querySelector('meta[name=build]')||{}).content||'geliştirme'}</p>`;
 }
+function renderMenu(){
+  const el=$('tab-menu'); if(!el) return;
+  const nm=(profile.name||'Sporcu').trim(), ini=nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
+  const lv={beg:'Yeni başlayan',int:'Orta seviye',adv:'İleri seviye'}[profile.level]||'';
+  const ic=(k,fb)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||fb||''}</svg>`;
+  const tiles=[['an','3D analiz','Kamerayla form','<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>'],
+    ['a:ztOpen','Seviye testi','Tempo ve nabız','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
+    ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'],
+    ['a:wearSheet','Saat bağla','Garmin, Apple','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>']];
+  const skip=new Set(['races','a:wearSheet','a:ztOpen','a:grOpen']);
+  el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
+    <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
+    DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
+    `<p class="mver">Sürüm: ${esc((document.querySelector('meta[name=build]')||{}).content||'geliştirme')}</p>`;
+}
 function drawer(open){
   const d=$('drawer'), bg=$('drawerBg'); if(!d) return;
   if(open && !d.innerHTML) d.innerHTML=drawerHTML();
@@ -1221,6 +1238,8 @@ function drawerGo(k){
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
   if(k==='priv'){ location.href='yasal/index.html'; }
+  if(k==='prof'){ renderProfile&&renderProfile(); return go('profile'); }
+  if(k==='an'){ return go('analyze'); }
 }
 
 /* Ses stüdyosu: koç cümlelerini kendi sesinle kaydet. Klipler cihazda kalır; "Kayıtları indir" ile tek dosya (.zip) alınır,
@@ -2197,7 +2216,8 @@ document.addEventListener('click', e=>{
   if(t.id==='homeBtn'||t.id==='homeBtn2'){ return go('today'); }
   if(t.id==='backBtn'){ if(history.state&&history.state.fc){ history.back(); } else goBack(); return; }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
-  if(d.nav) return go(d.nav);
+  if(d.nav && d.act){ /* nav + eylem (Koş): eylem çalışsın */ }
+  else if(d.nav) return go(d.nav);
   if(t.closest('#gp')){ if(!GP) return;
     if(d.act==='gpSet') return gpAdvance();
     if(d.act==='gpSkip') return gpSkipEx();
@@ -2899,7 +2919,7 @@ function renderGuide(){
 
 }
 
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
+document.addEventListener('keydown', e=>{ const d=document.getElementById('drawer'); if(e.key==='Escape' && d && d.classList.contains('open')) drawer(false); });
 
 /* Süre alanları: kullanıcı ":" yazmak zorunda kalmasın. Rakamlar yazıldıkça biçimlenir: 2333 → 23:33, 23333 → 2:33:33 */
 (function(){

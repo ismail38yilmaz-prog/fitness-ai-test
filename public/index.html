@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 00:21 · 81ab16c">
+<meta name="build" content="25.12.2026 00:31 · 4a1e0aa">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -207,13 +207,12 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(225,10,35,.
     <button class="nv" data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>3D analiz</button>
     <button class="nv" data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Sporcu profili</button>
     <button class="nv" data-act="wearSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/></svg><span id="sideWear">Saat bağla</span></button>
-    <button class="nv" data-act="drawerOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Tüm araçlar</button>
+    <button class="nv" data-nav="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Menü</button>
     <div class="mini" id="sideMini"></div>
   </aside>
   <div id="drawerBg" class="hidden" data-act="drawerClose"></div>
   <nav id="drawer" aria-label="Tüm araçlar" aria-hidden="true"></nav>
   <div class="topbar">
-    <button class="menubtn" data-act="drawerOpen" aria-label="Menüyü aç" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     <button class="menubtn hidden" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="brand" id="homeBtn2" aria-label="Ana sayfa"><div class="logo" style="width:32px;height:32px;font-size:12px">FC</div><span style="font-size:14px">FORMCOACH</span></button>
     <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="pill" data-act="wearSheet" id="hdrWear">Saat</button><div id="hdrScore" class="pill">Hazırlık: —</div></div>
@@ -230,14 +229,15 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(225,10,35,.
     <section id="tab-ztest" data-tab class="hidden"></section>
     <section id="tab-races" data-tab class="hidden"></section>
     <section id="tab-gps" data-tab class="hidden"></section>
+    <section id="tab-menu" data-tab class="hidden"></section>
     <div id="footApp"></div>
   </main>
   <nav class="tabs" aria-label="Bölümler"><div class="in">
-    <button data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Giriş</button>
-    <button data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Plan</button>
-    <button data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Koça sor</button>
-    <button data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>3D analiz</button>
-    <button data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
+    <button data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Giriş</span></button>
+    <button data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span>Plan</span></button>
+    <button class="tgo" data-nav="gps" data-act="grOpen" aria-label="Koşuyu kaydet"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg></i><span>Koş</span></button>
+    <button data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg><span>Koç</span></button>
+    <button data-nav="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Menü</span></button>
   </div></nav>
 </div>
 
@@ -2995,7 +2995,8 @@ const zoneTxt = {green:['Yüksek hazırlık','ok'],amber:['Orta hazırlık','war
 /* Geri: uygulama içi geçmiş + tarayıcı/iOS geri hareketi */
 const NAV = {stack:[]};
 function goBack(){ if(NAV.stack.length){ const t=NAV.stack.pop(); go(t,{back:true}); } else if(tab!=='today') go('today',{back:true}); }
-function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', tab==='today' && !NAV.stack.length); }
+const ROOT_TABS=['today','plan','coach','menu','gps'];
+function updBack(){ const b=$('backBtn'); if(b) b.classList.toggle('hidden', ROOT_TABS.includes(tab)); }
 window.addEventListener('popstate', ()=>{ if(!$('drawer')||!$('drawer').classList.contains('open')) goBack(); else drawer(false); });
 function go(t, o={}){
   if(tab && tab!==t && !o.back){ NAV.stack.push(tab); if(NAV.stack.length>20) NAV.stack.shift(); try{ history.pushState({fc:1},'',location.pathname+location.search); }catch(e){} }
@@ -3005,6 +3006,7 @@ function go(t, o={}){
   if(t!=='analyze'){ A.stopLive(); if(LC.on) LC.stop(); }
   if($('footApp')) $('footApp').classList.toggle('hidden', t==='coach');
   if(t==='coach') renderCoach();
+  if(t==='menu') renderMenu();
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
@@ -4052,6 +4054,21 @@ function drawerHTML(){
   return `<div class="dhead"><b>Tüm araçlar</b><button class="dx" data-act="drawerClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
     DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('') + `<p class="tiny mute" style="padding:14px 16px 24px;margin:0">Sürüm: ${(document.querySelector('meta[name=build]')||{}).content||'geliştirme'}</p>`;
 }
+function renderMenu(){
+  const el=$('tab-menu'); if(!el) return;
+  const nm=(profile.name||'Sporcu').trim(), ini=nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
+  const lv={beg:'Yeni başlayan',int:'Orta seviye',adv:'İleri seviye'}[profile.level]||'';
+  const ic=(k,fb)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||fb||''}</svg>`;
+  const tiles=[['an','3D analiz','Kamerayla form','<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>'],
+    ['a:ztOpen','Seviye testi','Tempo ve nabız','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
+    ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'],
+    ['a:wearSheet','Saat bağla','Garmin, Apple','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>']];
+  const skip=new Set(['races','a:wearSheet','a:ztOpen','a:grOpen']);
+  el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
+    <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
+    DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
+    `<p class="mver">Sürüm: ${esc((document.querySelector('meta[name=build]')||{}).content||'geliştirme')}</p>`;
+}
 function drawer(open){
   const d=$('drawer'), bg=$('drawerBg'); if(!d) return;
   if(open && !d.innerHTML) d.innerHTML=drawerHTML();
@@ -4072,6 +4089,8 @@ function drawerGo(k){
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
   if(k==='priv'){ location.href='yasal/index.html'; }
+  if(k==='prof'){ renderProfile&&renderProfile(); return go('profile'); }
+  if(k==='an'){ return go('analyze'); }
 }
 
 /* Ses stüdyosu: koç cümlelerini kendi sesinle kaydet. Klipler cihazda kalır; "Kayıtları indir" ile tek dosya (.zip) alınır,
@@ -5048,7 +5067,8 @@ document.addEventListener('click', e=>{
   if(t.id==='homeBtn'||t.id==='homeBtn2'){ return go('today'); }
   if(t.id==='backBtn'){ if(history.state&&history.state.fc){ history.back(); } else goBack(); return; }
   if(d.go){ if($('splash').classList.contains('hidden')) go(d.go); else enter(d.go); return; }
-  if(d.nav) return go(d.nav);
+  if(d.nav && d.act){ /* nav + eylem (Koş): eylem çalışsın */ }
+  else if(d.nav) return go(d.nav);
   if(t.closest('#gp')){ if(!GP) return;
     if(d.act==='gpSet') return gpAdvance();
     if(d.act==='gpSkip') return gpSkipEx();
@@ -5750,7 +5770,7 @@ function renderGuide(){
 
 }
 
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
+document.addEventListener('keydown', e=>{ const d=document.getElementById('drawer'); if(e.key==='Escape' && d && d.classList.contains('open')) drawer(false); });
 
 /* Süre alanları: kullanıcı ":" yazmak zorunda kalmasın. Rakamlar yazıldıkça biçimlenir: 2333 → 23:33, 23333 → 2:33:33 */
 (function(){
@@ -6456,6 +6476,129 @@ a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
 .surfq span{font-size:13px;font-weight:650;color:var(--mute);margin-right:2px}
 .surfq button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:650;font-size:13.5px}
 .surfq button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* =====================================================================
+   v3 · Premium koyu tema (MAC+ yönü): saf siyah zemin, grafit yüzeyler,
+   beyaz geniş başlıklar, kırmızı yalnızca vurgu. Bu blok en sonda kalmalı.
+   ===================================================================== */
+:root{
+  --bg:#000!important; --card:#111113!important; --el:#1A1A1D!important; --el2:#232327!important;
+  --line:rgba(255,255,255,.09)!important; --ink:#F5F5F7!important; --ink2:#C9C9CE!important; --mute:#8E8E95!important;
+  --gold:#E10A23!important; --gold2:#FF2A40!important; --red-t:#FF4558;
+  color-scheme:dark;
+}
+html,body{background:#000!important;color:var(--ink)!important}
+#shell,main{background:#000}
+h1,h2,h3,h4,b,strong{color:inherit}
+.small,.tiny,p{color:inherit}
+.mute{color:var(--mute)!important}
+
+/* Başlık dili: geniş, ağır Archivo */
+.tname,.hero h1,.hero h2,.phead h1,.phead h2,.mhead b,.mgh,.card h2,.sec-h h3,.day .dn h3{
+  font-family:'Archivo',Inter,sans-serif!important;font-stretch:112%!important;letter-spacing:-.01em!important}
+
+/* Üst çubuk */
+.topbar{background:rgba(0,0,0,.82)!important;border-bottom:1px solid rgba(255,255,255,.06)!important;color:#fff!important;-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px)}
+.topbar .brand,.topbar .brand span,.topbar #backBtn{color:#fff!important}
+.topbar .brand span{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:800;letter-spacing:.02em}
+.logo,.topbar .logo{background:#E10A23!important;color:#fff!important}
+.topbar .pill,#hdrWear,#hdrScore{background:#1A1A1D!important;color:#E5E5EA!important;border:1px solid rgba(255,255,255,.08)!important}
+
+/* Yüzeyler */
+.card,.tcard,.day,.wd,.banner,.banner.info,.prov,.ws,.optstr,.nwl div,.lvg div,dialog,.dlg,#dlg .box,.sheet{
+  background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;color:var(--ink)!important;box-shadow:none!important}
+.card{border-radius:22px!important}
+.ex,.lvg div,.nwl div{background:#1A1A1D!important;border-color:transparent!important}
+.nwl div.r,.day.pre,.optstr{background:transparent!important;border:1px dashed rgba(255,255,255,.12)!important}
+.day.today{border-color:rgba(225,10,35,.6)!important;box-shadow:inset 0 0 0 1px rgba(225,10,35,.25)!important}
+.day.restday .dn h3,.day.pre b{color:#6E6E75!important}
+.banner.info .small{color:var(--ink2)!important}
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:white"]{background:#111113!important}
+[style*="color:#111"],[style*="color:#0E0E10"],[style*="color:#1A1D21"]{color:var(--ink)!important}
+
+/* Kahraman kartı: tek cesur yer */
+.hero,.phead,.bcard{background:#0B0B0C!important;border:1px solid rgba(255,255,255,.07)!important;position:relative;overflow:hidden}
+.hero::after,.phead::after{content:'';position:absolute;right:-30%;top:-60%;width:120%;height:160%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(225,10,35,.42),rgba(225,10,35,.12) 55%,transparent 75%)!important;opacity:1!important}
+.hero>*,.phead>*{position:relative;z-index:1}
+.phead .pst span,.hero .pill{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#D1D1D6!important}
+.phead .btn{background:#fff!important;color:#000!important;border-color:#fff!important}
+
+/* Butonlar ve seçimler */
+.btn{background:#1A1A1D!important;color:#fff!important;border:1px solid rgba(255,255,255,.1)!important}
+.btn.gold,.btn.primary{background:#E10A23!important;border-color:#E10A23!important;color:#fff!important;box-shadow:0 10px 28px -12px rgba(225,10,35,.8)!important}
+.btn.gold:active{background:#B80018!important}
+.pill{background:#1A1A1D!important;color:#D1D1D6!important;border:1px solid rgba(255,255,255,.08)!important}
+.pill.ok{background:#fff!important;color:#000!important;border-color:#fff!important}
+.seg button,.surfq button,.chip,.ppn button{background:#1A1A1D!important;color:#E5E5EA!important;border:1px solid rgba(255,255,255,.1)!important}
+.seg button[aria-pressed=true],.surfq button[aria-pressed=true],.chip[aria-pressed=true],.chip.on{background:#fff!important;color:#000!important;border-color:#fff!important}
+input,select,textarea{background:#1A1A1D!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important}
+input::placeholder,textarea::placeholder{color:#6E6E75}
+select option{background:#1A1A1D;color:#fff}
+a,.lnk{color:#fff!important;text-decoration-color:#E10A23!important}
+details summary{color:var(--ink)!important}
+.wd.on{background:rgba(225,10,35,.12)!important;border-color:rgba(225,10,35,.7)!important}
+.wd.on span{color:#fff!important}
+.wd span{color:var(--ink)!important}
+.card.lvl0{border-color:rgba(225,10,35,.45)!important}
+#toast{background:#fff!important;color:#000!important}
+#dlg,#drawerBg{background:rgba(0,0,0,.72)!important}
+
+/* Alt menü: MAC+ tarzı */
+nav.tabs{display:block!important;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000!important;border-top:1px solid rgba(255,255,255,.07)!important;
+  -webkit-backdrop-filter:saturate(1.4) blur(20px);backdrop-filter:saturate(1.4) blur(20px);padding:6px 8px calc(var(--sb,0px) + 6px)!important}
+nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;max-width:520px;align-items:end}
+nav.tabs button{min-height:54px!important;background:transparent!important;color:#7C7C83!important;font-size:11px!important;font-weight:600!important;letter-spacing:.01em;gap:4px!important;border-radius:12px}
+nav.tabs button svg{width:24px!important;height:24px!important;transform:none!important}
+nav.tabs button[aria-current=page]{color:#fff!important;background:transparent!important}
+nav.tabs button[aria-current=page]:not(.tgo)::before{content:'';position:absolute;margin-top:-50px;width:22px;height:3px;border-radius:2px;background:#E10A23}
+nav.tabs button{position:relative}
+nav.tabs .tgo i{display:grid;place-items:center;width:52px;height:52px;margin-top:-22px;border-radius:50%;background:#E10A23;color:#fff;
+  box-shadow:0 0 0 5px #000,0 12px 26px -8px rgba(225,10,35,.9)}
+nav.tabs .tgo i svg{width:22px!important;height:22px!important;margin-left:3px}
+nav.tabs .tgo{color:#fff!important}
+main{padding-bottom:calc(96px + var(--sb,0px))!important}
+.menubtn[data-act=drawerOpen],#drawer,#drawerBg{display:none!important}
+
+/* Menü sayfası */
+#tab-menu{padding-top:8px}
+.mhead{margin:4px 0 16px}
+.mprof{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:#111113;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left}
+.mav{flex:0 0 56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#E10A23;color:#fff;font-family:'Archivo',sans-serif;font-stretch:112%;font-weight:800;font-size:20px}
+.mpt{flex:1;min-width:0}.mpt b{display:block;font-family:'Archivo',sans-serif;font-stretch:112%;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.mpt small{display:block;color:#8E8E95;font-size:13.5px;margin-top:2px}
+.mch{font-size:13px;font-weight:700;color:#fff;padding:8px 14px;border-radius:999px;background:#1A1A1D;border:1px solid rgba(255,255,255,.1)}
+.mtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.mtile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;min-height:118px;border-radius:20px;background:#111113;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left}
+.mtile .mti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(225,10,35,.14);color:#FF4558;margin-bottom:auto}
+.mtile .mti svg{width:22px;height:22px}
+.mtile b{font-size:15.5px;font-weight:750;margin-top:12px}.mtile small{font-size:12.5px;color:#8E8E95}
+.mgh{font-size:13px!important;font-weight:700!important;color:#8E8E95!important;margin:22px 4px 8px!important;font-stretch:100%!important;letter-spacing:0!important}
+.mgroup{background:#111113;border:1px solid rgba(255,255,255,.08);border-radius:20px;overflow:hidden}
+.mrow{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;background:transparent;color:#fff;text-align:left;border:0}
+.mrow+.mrow{border-top:1px solid rgba(255,255,255,.06)}
+.mrow:active{background:#1A1A1D}
+.mri{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#1A1A1D;color:#fff}
+.mri svg{width:19px;height:19px}
+.mrt{flex:1;min-width:0}.mrt b{display:block;font-size:15px;font-weight:650}.mrt small{display:block;font-size:12.5px;color:#8E8E95;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mchev{width:16px;height:16px;color:#55555B;flex:0 0 16px}
+.mrow .new{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#E10A23;border-radius:999px;padding:3px 8px}
+.mver{color:#55555B;font-size:12px;text-align:center;margin:22px 0 8px}
+@media(min-width:900px){nav.tabs{display:none!important}}
+/* v3 düzeltmeler: açık zeminli kalan parçalar */
+.opt,.tests button,details.more summary,.tf,.tests .ti{background:#111113!important;border:1px solid rgba(255,255,255,.1)!important;color:#fff!important}
+.opt b,details.more summary{color:#fff!important}
+.opt span{color:#8E8E95!important}
+.opt .ic{background:#1A1A1D!important;color:#fff!important}
+.opt[aria-pressed=true],.opt.on,.tests button[aria-pressed=true]{background:rgba(225,10,35,.12)!important;border-color:#E10A23!important;box-shadow:0 0 0 1px #E10A23!important}
+#splash ~ nav.tabs,body:has(#shell.hidden) nav.tabs{display:none!important}
+.wl{--gold:#E10A23!important;--wlbg:#000!important}
+.wlGlow{background:rgba(225,10,35,.28)!important}
+.wlCta{background:#E10A23!important;color:#fff!important;box-shadow:0 14px 34px -10px rgba(225,10,35,.8)!important}
+.wlKick,.wl .gold,.wl em{color:#FF4558!important}
+.wlSteps li::before{border-color:#E10A23!important;color:#FF4558!important}
+.wlSteps li:not(:last-child)::after{background:rgba(225,10,35,.35)!important}
+details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;color:#fff!important}
 </style>
 </body>
 </html>

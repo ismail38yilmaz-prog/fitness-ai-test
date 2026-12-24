@@ -208,3 +208,4 @@
 - 2026-12-25: Proje hafızası repoya taşındı: CLAUDE.md (kurallar, dokunulmazlar, dürüst ifade, teknik tuzaklar), docs/ (urun, mimari, tasarim, kaynaklar), tests/plan_testleri.js (540 kombinasyon + koordinasyon, node ile), tools/build.sh (kaynak → public/index.html), .claude/commands (yayinla, test).
 - 2026-12-25: Menünün altında sürüm etiketi (derleme tarihi + commit); public/_headers ile index.html ve races.json için Cache-Control: no-cache.
 - 25.12.2026: Tıklamada sayfa üste kaymıyor (kayıt ve plan); seviye verisi yoksa plan yok (seviye testi veya son koşu süresi istenir); başlangıç öncesi günler tek satıra toplandı.
+- 25.12.2026: Alt menü MAC+ tarzı (Giriş, Plan, ortada Koş, Koç, Menü); sol çekmece kaldırıldı, araçlar Menü sayfasında. Koyu premium tema. Escape tuşu hatası düzeltildi.

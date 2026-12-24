@@ -662,3 +662,126 @@ a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
 .surfq span{font-size:13px;font-weight:650;color:var(--mute);margin-right:2px}
 .surfq button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:650;font-size:13.5px}
 .surfq button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* =====================================================================
+   v3 · Premium koyu tema (MAC+ yönü): saf siyah zemin, grafit yüzeyler,
+   beyaz geniş başlıklar, kırmızı yalnızca vurgu. Bu blok en sonda kalmalı.
+   ===================================================================== */
+:root{
+  --bg:#000!important; --card:#111113!important; --el:#1A1A1D!important; --el2:#232327!important;
+  --line:rgba(255,255,255,.09)!important; --ink:#F5F5F7!important; --ink2:#C9C9CE!important; --mute:#8E8E95!important;
+  --gold:#E10A23!important; --gold2:#FF2A40!important; --red-t:#FF4558;
+  color-scheme:dark;
+}
+html,body{background:#000!important;color:var(--ink)!important}
+#shell,main{background:#000}
+h1,h2,h3,h4,b,strong{color:inherit}
+.small,.tiny,p{color:inherit}
+.mute{color:var(--mute)!important}
+
+/* Başlık dili: geniş, ağır Archivo */
+.tname,.hero h1,.hero h2,.phead h1,.phead h2,.mhead b,.mgh,.card h2,.sec-h h3,.day .dn h3{
+  font-family:'Archivo',Inter,sans-serif!important;font-stretch:112%!important;letter-spacing:-.01em!important}
+
+/* Üst çubuk */
+.topbar{background:rgba(0,0,0,.82)!important;border-bottom:1px solid rgba(255,255,255,.06)!important;color:#fff!important;-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px)}
+.topbar .brand,.topbar .brand span,.topbar #backBtn{color:#fff!important}
+.topbar .brand span{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:800;letter-spacing:.02em}
+.logo,.topbar .logo{background:#E10A23!important;color:#fff!important}
+.topbar .pill,#hdrWear,#hdrScore{background:#1A1A1D!important;color:#E5E5EA!important;border:1px solid rgba(255,255,255,.08)!important}
+
+/* Yüzeyler */
+.card,.tcard,.day,.wd,.banner,.banner.info,.prov,.ws,.optstr,.nwl div,.lvg div,dialog,.dlg,#dlg .box,.sheet{
+  background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;color:var(--ink)!important;box-shadow:none!important}
+.card{border-radius:22px!important}
+.ex,.lvg div,.nwl div{background:#1A1A1D!important;border-color:transparent!important}
+.nwl div.r,.day.pre,.optstr{background:transparent!important;border:1px dashed rgba(255,255,255,.12)!important}
+.day.today{border-color:rgba(225,10,35,.6)!important;box-shadow:inset 0 0 0 1px rgba(225,10,35,.25)!important}
+.day.restday .dn h3,.day.pre b{color:#6E6E75!important}
+.banner.info .small{color:var(--ink2)!important}
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:white"]{background:#111113!important}
+[style*="color:#111"],[style*="color:#0E0E10"],[style*="color:#1A1D21"]{color:var(--ink)!important}
+
+/* Kahraman kartı: tek cesur yer */
+.hero,.phead,.bcard{background:#0B0B0C!important;border:1px solid rgba(255,255,255,.07)!important;position:relative;overflow:hidden}
+.hero::after,.phead::after{content:'';position:absolute;right:-30%;top:-60%;width:120%;height:160%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(225,10,35,.42),rgba(225,10,35,.12) 55%,transparent 75%)!important;opacity:1!important}
+.hero>*,.phead>*{position:relative;z-index:1}
+.phead .pst span,.hero .pill{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#D1D1D6!important}
+.phead .btn{background:#fff!important;color:#000!important;border-color:#fff!important}
+
+/* Butonlar ve seçimler */
+.btn{background:#1A1A1D!important;color:#fff!important;border:1px solid rgba(255,255,255,.1)!important}
+.btn.gold,.btn.primary{background:#E10A23!important;border-color:#E10A23!important;color:#fff!important;box-shadow:0 10px 28px -12px rgba(225,10,35,.8)!important}
+.btn.gold:active{background:#B80018!important}
+.pill{background:#1A1A1D!important;color:#D1D1D6!important;border:1px solid rgba(255,255,255,.08)!important}
+.pill.ok{background:#fff!important;color:#000!important;border-color:#fff!important}
+.seg button,.surfq button,.chip,.ppn button{background:#1A1A1D!important;color:#E5E5EA!important;border:1px solid rgba(255,255,255,.1)!important}
+.seg button[aria-pressed=true],.surfq button[aria-pressed=true],.chip[aria-pressed=true],.chip.on{background:#fff!important;color:#000!important;border-color:#fff!important}
+input,select,textarea{background:#1A1A1D!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important}
+input::placeholder,textarea::placeholder{color:#6E6E75}
+select option{background:#1A1A1D;color:#fff}
+a,.lnk{color:#fff!important;text-decoration-color:#E10A23!important}
+details summary{color:var(--ink)!important}
+.wd.on{background:rgba(225,10,35,.12)!important;border-color:rgba(225,10,35,.7)!important}
+.wd.on span{color:#fff!important}
+.wd span{color:var(--ink)!important}
+.card.lvl0{border-color:rgba(225,10,35,.45)!important}
+#toast{background:#fff!important;color:#000!important}
+#dlg,#drawerBg{background:rgba(0,0,0,.72)!important}
+
+/* Alt menü: MAC+ tarzı */
+nav.tabs{display:block!important;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000!important;border-top:1px solid rgba(255,255,255,.07)!important;
+  -webkit-backdrop-filter:saturate(1.4) blur(20px);backdrop-filter:saturate(1.4) blur(20px);padding:6px 8px calc(var(--sb,0px) + 6px)!important}
+nav.tabs .in{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;max-width:520px;align-items:end}
+nav.tabs button{min-height:54px!important;background:transparent!important;color:#7C7C83!important;font-size:11px!important;font-weight:600!important;letter-spacing:.01em;gap:4px!important;border-radius:12px}
+nav.tabs button svg{width:24px!important;height:24px!important;transform:none!important}
+nav.tabs button[aria-current=page]{color:#fff!important;background:transparent!important}
+nav.tabs button[aria-current=page]:not(.tgo)::before{content:'';position:absolute;margin-top:-50px;width:22px;height:3px;border-radius:2px;background:#E10A23}
+nav.tabs button{position:relative}
+nav.tabs .tgo i{display:grid;place-items:center;width:52px;height:52px;margin-top:-22px;border-radius:50%;background:#E10A23;color:#fff;
+  box-shadow:0 0 0 5px #000,0 12px 26px -8px rgba(225,10,35,.9)}
+nav.tabs .tgo i svg{width:22px!important;height:22px!important;margin-left:3px}
+nav.tabs .tgo{color:#fff!important}
+main{padding-bottom:calc(96px + var(--sb,0px))!important}
+.menubtn[data-act=drawerOpen],#drawer,#drawerBg{display:none!important}
+
+/* Menü sayfası */
+#tab-menu{padding-top:8px}
+.mhead{margin:4px 0 16px}
+.mprof{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:#111113;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left}
+.mav{flex:0 0 56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#E10A23;color:#fff;font-family:'Archivo',sans-serif;font-stretch:112%;font-weight:800;font-size:20px}
+.mpt{flex:1;min-width:0}.mpt b{display:block;font-family:'Archivo',sans-serif;font-stretch:112%;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.mpt small{display:block;color:#8E8E95;font-size:13.5px;margin-top:2px}
+.mch{font-size:13px;font-weight:700;color:#fff;padding:8px 14px;border-radius:999px;background:#1A1A1D;border:1px solid rgba(255,255,255,.1)}
+.mtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.mtile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;min-height:118px;border-radius:20px;background:#111113;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left}
+.mtile .mti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(225,10,35,.14);color:#FF4558;margin-bottom:auto}
+.mtile .mti svg{width:22px;height:22px}
+.mtile b{font-size:15.5px;font-weight:750;margin-top:12px}.mtile small{font-size:12.5px;color:#8E8E95}
+.mgh{font-size:13px!important;font-weight:700!important;color:#8E8E95!important;margin:22px 4px 8px!important;font-stretch:100%!important;letter-spacing:0!important}
+.mgroup{background:#111113;border:1px solid rgba(255,255,255,.08);border-radius:20px;overflow:hidden}
+.mrow{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;background:transparent;color:#fff;text-align:left;border:0}
+.mrow+.mrow{border-top:1px solid rgba(255,255,255,.06)}
+.mrow:active{background:#1A1A1D}
+.mri{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#1A1A1D;color:#fff}
+.mri svg{width:19px;height:19px}
+.mrt{flex:1;min-width:0}.mrt b{display:block;font-size:15px;font-weight:650}.mrt small{display:block;font-size:12.5px;color:#8E8E95;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mchev{width:16px;height:16px;color:#55555B;flex:0 0 16px}
+.mrow .new{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#E10A23;border-radius:999px;padding:3px 8px}
+.mver{color:#55555B;font-size:12px;text-align:center;margin:22px 0 8px}
+@media(min-width:900px){nav.tabs{display:none!important}}
+/* v3 düzeltmeler: açık zeminli kalan parçalar */
+.opt,.tests button,details.more summary,.tf,.tests .ti{background:#111113!important;border:1px solid rgba(255,255,255,.1)!important;color:#fff!important}
+.opt b,details.more summary{color:#fff!important}
+.opt span{color:#8E8E95!important}
+.opt .ic{background:#1A1A1D!important;color:#fff!important}
+.opt[aria-pressed=true],.opt.on,.tests button[aria-pressed=true]{background:rgba(225,10,35,.12)!important;border-color:#E10A23!important;box-shadow:0 0 0 1px #E10A23!important}
+#splash ~ nav.tabs,body:has(#shell.hidden) nav.tabs{display:none!important}
+.wl{--gold:#E10A23!important;--wlbg:#000!important}
+.wlGlow{background:rgba(225,10,35,.28)!important}
+.wlCta{background:#E10A23!important;color:#fff!important;box-shadow:0 14px 34px -10px rgba(225,10,35,.8)!important}
+.wlKick,.wl .gold,.wl em{color:#FF4558!important}
+.wlSteps li::before{border-color:#E10A23!important;color:#FF4558!important}
+.wlSteps li:not(:last-child)::after{background:rgba(225,10,35,.35)!important}
+details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;color:#fff!important}
