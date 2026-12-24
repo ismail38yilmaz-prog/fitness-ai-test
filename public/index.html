@@ -2898,9 +2898,13 @@ const plan = () => {
     w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
   }
   for(let d=0; d<=t; d++) locked[d] = w.snap[d];
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked, start, pull, prefer:w.prefer});
+  // Geçmiş günde planlanıp yapıldığı işaretlenmeyen seans "yapılmadı" sayılır; haftanın kalanına taşınır (yer varsa).
+  const logged = new Set(Store.get('sessions',[]).map(x=>x.date)), wk0 = weekKey();
+  const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
+  const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])];
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:t, locked, start, pull, prefer:w.prefer});
   const snap = P.week.map(s=>s.sid||null);
-  if(w.snap) for(let d=0; d<t || (d===t && (w.missed||[]).includes(t)); d++) snap[d] = w.snap[d];
+  if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
   return P;
 };
@@ -3734,9 +3738,9 @@ function renderPlan(){
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
-    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
+    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button>` : s.d===dow ? dayActions() : '';
     if(s.pre) return `<div class="day pre" id="d${s.d}"><b>${DAYS[s.d]}</b><span>Program başlamadan önce</span></div>`;
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
   ${goalHTML()}
@@ -5057,7 +5061,10 @@ document.addEventListener('click', e=>{
     return; }
   if(d.act==='daySkip'){ const w=weekState(), t=dowIdx(); w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; saveWeek(w); renderToday(); renderPlan(); const P=plan(); toast(P.c.coach || 'Plan yeniden düzenlendi.'); return; }
   if(d.act==='dayUndo'){ const w=weekState(), t=dowIdx(); if(w.prefer) delete w.prefer; w.done=(w.done||[]).filter(x=>x!==t); if((w.missed||[]).includes(t)){ w.missed=w.missed.filter(x=>x!==t); w.busy=w.busy.filter(x=>x!==t); } saveWeek(w); renderToday(); renderPlan(); return; }
-  if(d.act==='dayMissed'){ const w=weekState(), dd=+d.d; w.missed = (w.missed||[]).includes(dd) ? w.missed.filter(x=>x!==dd) : [...(w.missed||[]), dd]; saveWeek(w); renderPlan(); renderToday(); return; }
+  if(d.act==='dayMissed'){ const w=weekState(), dd=+d.d, wasMissed = plan().week[dd] && plan().week[dd].missed;
+    if(wasMissed){ w.missed=(w.missed||[]).filter(x=>x!==dd); w.done=[...new Set([...(w.done||[]), dd])]; toast('İşaretlendi: yapıldı.'); }
+    else { w.done=(w.done||[]).filter(x=>x!==dd); w.missed=[...new Set([...(w.missed||[]), dd])]; toast('Yapılmadı olarak işaretlendi; yer varsa haftanın kalanına taşınır.'); }
+    saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='obAgain') return obStart(true);
   if(d.act==='wimpNo'){ $('dlg').classList.add('hidden'); return; }
   if(d.act==='wimpOk'){ const r=window.__wimp, sel=document.querySelector('#dlgBox [data-rpe][aria-pressed=true]'), rpe=sel?+sel.dataset.rpe:null;

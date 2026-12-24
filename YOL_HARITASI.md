@@ -197,3 +197,4 @@
 - 2026-12-24: Renk paleti siyah-beyaz-kırmızı: vurgu #E10A23 (butonlar, seçili durum, ikonlar), metinler siyah/gri, üst alan siyah. Önceki mavi tema: git geçmişinde 8a9b31c.
 - 2026-12-24: Kolay/uzun/tepe sprintli koşularda hız (bantta km/s) + nabız aralığı + 'nabız X üstüne çıkarsa hızı düşür' kuralı; test öncesi nabız tahmini olarak etiketli. Tepe sprintinde test sonrası kesin bant hızı. GPS kaydında sesli koç: hedef tempodan hızlı/yavaşsa ve canlı nabız zone 2 üstündeyse uyarır.
 - 2026-12-24: İlk (yarım) hafta netleşti: başlamadan önceki günler 'Program başlamadan önce' olarak sade satır, üstte 'İlk haftan' açıklaması (kalan günde kaç antrenman, tam program pazartesi), plan altında 'Gelecek hafta (önizleme)'.
+- 2026-12-24: Geçmiş günlerde planlanıp 'yapıldı' işaretlenmeyen (ve o gün kayıt olmayan) seanslar artık yapılmış sayılmıyor: 'Yapılmadı' görünür, yer varsa haftanın kalanına taşınır; 'Bu antrenmanı yaptım' ile düzeltilebilir.
