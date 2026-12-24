@@ -82,6 +82,7 @@ const plan = () => {
   const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
   const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
   const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act});
+  P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -504,6 +505,15 @@ function recHTML(res){
     </details>`).join('')}</div>`;
 }
 
+function optStrHTML(){
+  const eq=profile.equip||'none', inj=new Set(profile.injuries||[]);
+  const nm=id=>{ let e=EX[id]; if(!e) return null; if((e.s||[]).some(x=>inj.has(x)) && e.alt && EX[e.alt]) e=EX[e.alt]; return e.n[eq]||e.n.all||e.n.none||Object.values(e.n)[0]; };
+  const list=[['calf','2 × 12/bacak'],['split','2 × 8/bacak'],['sideplank','2 × 30 sn/yön'],['bridgeIso','2 × 30 sn']].map(([id,d])=>{ const n=nm(id); return n?`<li><b>${esc(n)}</b> · ${d}</li>`:''; }).join('');
+  return `<details class="optstr"><summary><span style="flex:1">İsteğe bağlı: 15 dk kuvvet</span><span class="wcn">göster</span></summary>
+    <p class="small" style="margin:8px 0 6px">Koşudan sonra, vaktin ve enerjin varsa. Yarın zorlu antrenman olmadığı için bu gün uygun. Baldır, kalça ve gövde kuvveti sakatlık riskini azaltır ve koşu ekonomisini iyileştirir.</p>
+    <ul class="small" style="margin:0;padding-left:18px">${list}</ul>
+    <p class="tiny mute" style="margin:6px 0 0">Setin sonunda 2–3 tekrar daha yapabilecek zorlukta kal. Bacakların yorgunsa atla; kolay koşu tek başına da yeterli.</p></details>`;
+}
 function sessionHTML(s, big, inCard){
   if(!s || s.rest) return `<div class="restc"><b>Dinlenme günü</b><span>İstersen 20–30 dakika yürüyüş ve hafif mobilite yapabilirsin.</span></div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
@@ -519,6 +529,7 @@ function sessionHTML(s, big, inCard){
         <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
+    ${s.optStr?optStrHTML():''}
     ${coolHTML(s)}`;
 }
 
