@@ -491,3 +491,14 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .wlSteps b{display:block;color:#fff;font-size:17px;font-weight:850;margin:4px 0 3px}
 .wlSteps span{display:block;color:#AEB8C6;font-size:14px;line-height:1.5}
 .wlHowNote{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#94A3B8;font-size:13px;line-height:1.5}
+.warm{margin:8px 0 2px;border:1px solid #E3E8F2;border-radius:12px;padding:8px 12px;background:#F7F9FD}
+.warm summary{cursor:pointer;font-weight:800;font-size:14px;color:#1D3BB8}
+.warm ul{margin:6px 0 2px;padding-left:18px}
+.rech details.rex{border-top:1px solid #E8ECF3;padding:10px 0}
+.rech details.rex summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
+.rech details.rex summary::-webkit-details-marker{display:none}
+.rech details.rex summary b::after{content:" ›";color:#94A3B8}
+.rech details.rex[open] summary b::after{content:" ⌄"}
+.rech .tiny{color:#2F55FF;font-weight:700}
+.rech ol{margin:8px 0 0;padding-left:20px}
+.wcl li{margin:6px 0}.wcl li b{display:block;font-weight:700}.wcl li span{display:block;color:#5B6677;font-size:13px;line-height:1.4}

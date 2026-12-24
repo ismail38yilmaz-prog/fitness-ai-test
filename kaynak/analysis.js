@@ -188,10 +188,10 @@ function analyzeFrames(test, view, frames, W, H, dt, opts={}){
     if(vals.length<2) return null;
     const pk=pct(vals,0.8), at=idx.reduce((b,i)=>ser[i]!=null && (b<0 || Math.abs(ser[i]-pk)<Math.abs(ser[b]-pk))?i:b,-1);
     res.metrics['pron'+side]=pk;
-    const f=finding({key:'pron'+side, title:`Ayağın içe basması (${sideTR(side)} ayak, ${phase})`, value:Math.max(0,pk), unit:'°', status:statusBy(pk,12,18), frame:at, seg:[[s.knee,s.ank],[s.ank,s.heel]], rec:REC.pron,
+    const f=finding({key:'pron'+side, title:`Ayak basışı (${sideTR(side)} ayak, ${phase})`, value:Math.abs(pk)<1?0:Math.abs(pk), unit:pk<-1?'° dışa':pk>1?'° içe':'°', status:pk<-6?statusBy(-pk,10,16):statusBy(pk,12,18), frame:at, seg:[[s.knee,s.ank],[s.ank,s.heel]], rec:REC.pron,
       text: pk>18?'Topuk belirgin şekilde dışa kaçıyor, yani ayak içe çöküyor (aşırı pronasyon eğilimi). Ayak kemeri ve baldır kuvveti, tek bacak dengesi üzerinde çalış; ağrı varsa ayakkabı ve ayak değerlendirmesi için uzmana danış.':
             pk>12?'Ayak içe basma eğiliminde (hafif-orta pronasyon). Kısa ayak egzersizi ve tek bacak dengesiyle ayak kontrolünü geliştir.':
-            pk<-6?'Ayak dışa basıyor (supinasyon eğilimi). Darbe emilimi azalabilir; baldır ve ayak bileği mobilitesine dikkat.':'Topuk ve baldır hizası normal aralıkta.'});
+            pk<-10?'Ayak dışa basıyor (supinasyon eğilimi). Darbe emilimi azalabilir; baldır ve ayak bileği mobilitesine dikkat.':pk<-6?'Hafif dışa basma eğilimi; normal sınırda. Ağrı yoksa bir şey yapmana gerek yok.':'Topuk ve baldır hizası normal aralıkta.'});
     res.findings.push(f); return pk;
   }
 

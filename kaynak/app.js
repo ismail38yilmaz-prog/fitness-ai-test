@@ -405,6 +405,85 @@ function dayActions(){
   if(skip) return `<span class="pill warn">Bugün yapılmayacak</span><button class="btn sm" data-act="dayUndo">Geri al</button>`;
   return `<button class="btn sm gold" data-act="dayDone">Tamamladım</button><button class="btn sm" data-act="daySkip">Bugün yapamayacağım</button>`;
 }
+
+/* ---------- ISINMA VE SOĞUMA (her hareketin nasıl yapıldığıyla) ---------- */
+function warmupFor(s){
+  if(!s || s.rest || s.cat==='match') return null;
+  const tm = (profile.ans&&profile.ans.surf)==='tm';
+  if(s.cat==='run'){
+    const hard = s.kind==='hard' && !/^Uzun koşu/.test(s.name||'');
+    return {t:'Isınma · 8–10 dk', items:[
+      [tm?'5 dk tempolu yürüyüş (bantta 5–6 km/s)':'5 dk tempolu yürüyüş ya da çok yavaş koşu','Konuşabileceğin rahatlıkta; vücut ısınsın, nabız yavaşça yükselsin.'],
+      ['Bacak sallama · 10 / bacak, öne-arkaya ve yana','Bir yere tutun, bacağını sarkaç gibi öne-arkaya, sonra vücudunun önünden yana salla. Sıçratmadan, kontrollü.'],
+      ['Ayak bileği ve kalça çevirme · 10 / yön','Ayak ucunu yere koyup bileği daire çizerek çevir. Sonra elleri bele koy, kalçayla büyük daireler çiz.'],
+      ['Yürüyerek lunge · 6 / bacak','Uzun bir adım at, iki diz de 90° olacak kadar in, öndeki ayakla iterek diğer adıma geç. Ön diz ayak ucunu geçmesin, gövde dik.'],
+      [tm?'Yerinde diz çekme (A-skip) · 2 × 20 sn':'A-skip · 2 × 15 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla. Hafif ve ritmik.'],
+      ...(hard?[]:[['Koşuya geçiş','Planlanan koşuya yavaş başla; ilk 5 dakika en yavaş temponda kal.']])]};
+  }
+  if(s.cat==='strength'||s.cat==='power'||(s.ex&&s.ex.length)){
+    return {t:'Isınma · 8–10 dk', items:[
+      ['5 dk hafif kardiyo','Bisiklet, kürek ya da tempolu yürüyüş; hafif terleyecek kadar.'],
+      ['Glute bridge · 10 tekrar','Sırt üstü yat, dizler bükülü. Topuklardan iterek kalçayı kaldır, omuz-kalça-diz düz çizgi olsun, 1 sn sık, in.'],
+      ['World’s greatest stretch · 4 / taraf','Öne uzun lunge al, aynı taraftaki dirseği ayağın iç yanına indir, sonra o kolu tavana açıp gövdeyi döndür. Diğer tarafa geç.'],
+      ['Band pull-apart · 15 tekrar','Lastiği kollar düz, göğüs hizasında tut. Kürek kemiklerini sıkarak lastiği göğsüne doğru yanlara aç, yavaşça geri getir.'],
+      ['Isınma setleri','İlk ana harekette çalışma ağırlığının yaklaşık %40, %60 ve %80’i ile 5, 3 ve 2 tekrar yap; sonra iş setlerine geç.']]};
+  }
+  return null;
+}
+function coolFor(s){
+  if(!s || s.rest || s.cat==='match') return null;
+  if(s.cat==='run') return {t:'Soğuma · 5–10 dk', items:[
+    ['5 dk yürüyüş','Koşuyu birden kesme; nabız ve nefes yavaşça insin.'],
+    ['Baldır esnetme · 30 sn / bacak','Ellerini duvara koy, bir bacak geride düz, topuğu yerde. Öndeki dizi bükerek baldırda gerginlik hisset.'],
+    ['Arka bacak (hamstring) · 30 sn / bacak','Topuğunu alçak bir basamağa koy, bacak düz. Sırtı düz tutarak kalçadan öne eğil.'],
+    ['Ön bacak (quadriceps) · 30 sn / bacak','Ayakta dur, bir yere tutun. Ayak bileğini tutup topuğu kalçana çek, dizler yan yana.'],
+    ['Kalça ön kası · 30 sn / taraf','Bir dizini yere koy, diğer ayak önde. Kalçayı hafifçe öne it, gövde dik.'],
+    ['Kalça dış yan · 30 sn / taraf','Otur, bir bacağın bileğini diğer dizin üstüne koy, gövdeyi düz sırtla hafif öne eğ.']]};
+  if(s.cat==='strength'||s.cat==='power'||(s.ex&&s.ex.length)) return {t:'Soğuma · 5 dk', items:[
+    ['2–3 dk yavaş yürüyüş','Nabız insin.'],
+    ['Kalça ve arka bacak · 30 sn / taraf','Otur, bir bacak düz öne uzansın, diğerinin tabanı iç bacağa değsin; düz sırtla düz bacağa doğru eğil.'],
+    ['Göğüs ve omuz · 30 sn / taraf','Kolunu 90° bükülü şekilde kapı kenarına koy, gövdeni yavaşça öne ve karşıya çevir.'],
+    ['Nefes','Esnemelerde yavaş ve derin nefes al; ağrıya kadar zorlama, hafif gerginlik yeterli.']]};
+  return null;
+}
+const WC_NOTE = 'Isınma hareketlidir (dinamik): kasları ısıtır, eklemleri açar. Antrenmandan önce uzun süre bekleyerek esneme yapılmaz. Bekleyerek esneme (statik, 20–30 sn) antrenmandan sonra, soğumada yapılır.';
+const wcList = w => `<ul class="small wcl">${w.items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
+function coolHTML(s){ const w=coolFor(s); return w?`<details class="warm"><summary>${w.t}</summary>${wcList(w)}</details>`:''; }
+function warmHTML(s){ const w=warmupFor(s); return w?`<details class="warm"><summary>${w.t}</summary>${wcList(w)}</details>`:''; }
+
+/* ---------- ÖNERİLEN HAREKETLER: nasıl yapılır, ne zaman ---------- */
+const HOW = {
+  latwalk:['Lastiği dizlerin hemen üstüne ya da ayak bileklerine tak.','Hafif çömel, ayaklar kalça genişliğinde, gövde dik.','Yana küçük adımlarla yürü; lastik hep gergin kalsın, dizler içe kaçmasın.'],
+  snap:['Ayak uçlarında yüksel, kollar yukarıda.','Kolları hızla aşağı savurarak kendini yarım çömelmeye bırak.','Sessiz, yumuşak in: dizler ayak uçları yönünde, kalça geride; 1 sn tut.'],
+  stick:['İki ayakla öne doğru orta mesafe sıçra.','İnişte dizleri bükerek yumuşak in.','İndiğin pozisyonda 2 sn kıpırdamadan kal; diz içe kaçmasın.'],
+  split:['Arka ayağını diz yüksekliğinde bir sehpaya koy.','Gövde hafif öne, ön dizini ayak ucu hizasında bükerek in.','Ön topuktan iterek kalk; pelvis düz kalsın.'],
+  squat:['Ayaklar omuz genişliğinde, ayak uçları hafif dışa.','Kalçayı geriye ve aşağı gönder, dizler ayak uçlarıyla aynı yönde.','Topuklar yerde kalarak kalk.'],
+  ankle:['Duvara karşı lunge pozisyonu al, ön ayak duvardan birkaç parmak uzakta.','Topuk yerde kalarak dizini duvara değdir.','Değiyorsa ayağı biraz geri al; 10 tekrar, iki taraf.'],
+  calf:['Bir basamağın kenarına tek ayakla çık, topuk boşlukta.','Ayak ucunda en yükseğe çık.','3 saniyede yavaşça topuğu basamağın altına indir.'],
+  hip9090:['Yere otur: ön bacak önde 90°, arka bacak yanda 90°.','Gövde dik, nefes vererek ön bacağın üstüne hafif eğil.','Dizleri yavaşça diğer tarafa çevirerek pozisyonu değiştir.'],
+  sideplank:['Yan yat, dirsek omzun altında, bacaklar düz.','Kalçayı kaldır: omuz, kalça ve ayak tek çizgide.','Belirtilen süre tut; kalça düşmesin.'],
+  slrdl:['Tek ayak üstünde dur, diz hafif bükülü.','Kalçadan menteşe yaparak gövdeyi öne, serbest bacağı geriye uzat.','Pelvis dönmeden, düz sırtla geri kalk.'],
+  chintuck:['Dik otur ya da dur, omuzlar gevşek.','Başı aşağı eğmeden çeneyi düz geriye kaydır (çift çene yap).','5 sn tut, bırak; 10 tekrar.'],
+  tspine:['Yan yat, dizler 90° bükülü, kollar önde birleşik.','Üstteki kolu kitap açar gibi arkaya doğru aç, gözünle eli takip et.','Nefes vererek açıl, yavaşça geri gel; dizler ayrılmasın.'],
+  row:['Göğüs dik, omuzlar aşağıda.','Kolu ya da tutacağı dirsek gövdeye yakın geriye çek.','Kürek kemiklerini sık, yavaşça bırak.'],
+  shortfoot:['Yalın ayak otur ya da dur, ayak tam yerde.','Parmakları kıvırmadan başparmak kökünü topuğa doğru çek; kemer yükselsin.','5 sn tut, bırak; zorlaştırmak için ayakta ve tek ayakta yap.'],
+  slbal:['Tek ayak üstünde dur, diz hafif bükülü.','Pelvis düz, gövde dik; 30 sn dengede kal.','Kolaysa gözleri kapat ya da yastık üstünde yap.'],
+  copen:['Yan yat, üstteki bacağın dizini bir sehpaya koy.','Dirsek omzun altında, kalçayı kaldır; gövde düz.','Alttaki bacak havada kalsın; kasıkta ağrı olursa bırak.']
+};
+const WHEN_ACT = new Set(['latwalk','snap','ankle','hip9090','chintuck','tspine','shortfoot','slbal']);
+function recHTML(res){
+  const ids=[...new Set(res.findings.filter(f=>f.status==='warn'||f.status==='risk').flatMap(f=>f.rec||[]))].filter(id=>EX[id]);
+  if(!ids.length) return '';
+  const nm = id => EX[id].n[profile.equip]||EX[id].n.all||EX[id].n.gym;
+  return `<div class="card rech"><h3 style="margin:0 0 4px">Önerilen çalışmalar</h3>
+    <p class="small mute" style="margin:0 0 10px">Bulunan hatalara göre seçildi ve planına düzeltici blok olarak eklendi. Haftada 2–3 kez yap, 3 hafta sonra testi tekrarla.</p>
+    ${ids.map(id=>`<details class="rex"><summary><b>${esc(nm(id))}</b><span class="tiny">${WHEN_ACT.has(id)?'Antrenmandan önce, ısınmada · 2 × 10–12 (ya da 2 × 30 sn)':'Kuvvet gününde ya da koşudan sonra · 2–3 × 8–10'}</span></summary>
+      ${HOW[id]?`<ol class="small">${HOW[id].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+      ${EX[id].c?`<p class="tiny" style="margin:6px 0 0"><b>Dikkat:</b> ${esc(EX[id].c)}</p>`:''}
+      <a class="btn sm" style="margin-top:8px" href="https://www.youtube.com/results?search_query=${encodeURIComponent(nm(id)+' nasıl yapılır')}" target="_blank" rel="noopener">Videosunu izle</a>
+    </details>`).join('')}</div>`;
+}
+
 function sessionHTML(s, big){
   if(!s || s.rest) return `<div class="mute small">Dinlenme günü. İstersen 20–30 dk yürüyüş ve hafif mobilite.</div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
@@ -412,13 +491,15 @@ function sessionHTML(s, big){
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
+    ${warmHTML(s)}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
       <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''}">
         <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
-      </div>`).join('')}</div>`:''}`;
+      </div>`).join('')}</div>`:''}
+    ${coolHTML(s)}`;
 }
 
 /* ---------- BUGÜN ---------- */
@@ -1393,6 +1474,7 @@ const A = {
           </div>
           <div style="text-align:right"><span class="tiny" style="color:${col[f.status]};font-weight:800">${sTxt[f.status]}</span>${f.frame>=0&&!this.isImg?`<br><button class="btn sm" style="margin-top:6px" data-frame="${i}">Hatayı göster</button>`:''}</div>
         </div>`).join('')}
+        ${recHTML(res)}
         ${this.test==='jump'&&this.view!=='side'&&flags.landingRisk?`<div class="banner gold">Programındaki yüksek etkili sıçramalar iniş drilleriyle değiştirildi. 2–4 hafta sonra tekrar test et.</div>`:''}
       </div></div>`;
     this.player();
