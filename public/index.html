@@ -5010,6 +5010,7 @@ document.addEventListener('click', e=>{
   if(d.act==='raceClear'){ delete profile.race; profile.goalDate=''; Store.set('profile',profile); renderRaces(); renderPlan(); renderToday(); return toast('Hedef yarış kaldırıldı.'); }
   if(d.act==='raceCustom'){ const n=($('rc_name').value||'').trim(), dt=$('rc_date').value, ds=$('rc_dist').value; if(!n||!dt) return toast('Yarış adını ve tarihini gir.'); if(dt<=TODAY) return toast('Tarih ileride olmalı.'); return setRace({id:'custom', name:n, date:dt}, ds); }
   if(d.act==='racesOpen'){ renderRaces(); return go('races'); }
+  if(d.act==='ztFile'){ const i=$('ztFileIn'); i&&i.click(); return; }
   if(d.act==='ztOpen'){ return ztOpen(); }
   if(d.act==='ztGo'){ return ztGo(); }
   if(d.act==='ztEnd'){ return ztFinish(); }
@@ -5244,6 +5245,9 @@ function renderZT(){
         ${ZT.watch?`<label class="tiny mute" style="display:block;margin-top:8px">Kademe sonu nabzı <input inputmode="numeric" data-zs="${i}" data-f="hr" value="${x.hr||''}" placeholder="örn. 145" style="margin-top:4px"></label>`:''}
         <details style="margin-top:6px"><summary class="tiny mute">Hız farklıysa düzelt</summary><input inputmode="decimal" data-zs="${i}" data-f="kmh" value="${x.kmh}" style="margin-top:4px" placeholder="km/s ya da tempo (6:30)"></details>
       </div>`).join('')}
+      ${ZT.watch&&S.length?`<div class="banner info" style="margin-top:12px"><b>Nabızları saat kaydından otomatik doldur:</b> Garmin Connect’te bu koşuyu aç → sağ üstteki ayarlar (⋯) → <b>TCX’i dışa aktar</b> (ya da GPX). Dosyayı buraya yükle; her kademenin son 30 saniyesindeki nabız ortalaması kendiliğinden girilir. Apple Watch ve diğer saatlerde de koşuyu TCX/GPX olarak dışa aktaran uygulamalar kullanılabilir.
+        <div style="margin-top:8px"><button class="btn sm" data-act="ztFile">Saat kaydını yükle (.tcx / .gpx)</button><input id="ztFileIn" type="file" accept=".tcx,.gpx,application/xml,text/xml" class="hidden"></div>
+        ${ZT.fileMsg?`<p class="tiny" style="margin:6px 0 0">${esc(ZT.fileMsg)}</p>`:''}</div>`:''}
       ${S.length<2?'<p class="small warn">En az 2 tamamlanmış kademe gerekiyor (her kademe en az 2 dakika). Testi tekrar başlatabilirsin.</p>':''}
       ${S.length>=2&&!full?'<p class="tiny mute" style="margin:6px 0 0">Boş kalan olursa sonuç daha az kesin olur.</p>':''}
       <div class="row" style="margin-top:14px;gap:8px"><button class="btn gold" data-act="ztCalc" ${S.length<2?'disabled':''}>Sonuçları hesapla</button><button class="btn" data-act="ztRestart">Baştan başla</button></div>
@@ -5275,7 +5279,7 @@ function ztPaint(force){
   if(t<ZT.warm){ lab='Isınma'; spd=5; left=ZT.warm-t; frac=t/ZT.warm; idx=-1; }
   else { idx=Math.floor((t-ZT.warm)/ZT.stage); const into=(t-ZT.warm)%ZT.stage; lab=`${idx+1}. kademe`; spd=base+idx; left=ZT.stage-into; frac=into/ZT.stage; }
   if(idx!==ZT.i){
-    if(ZT.i>=0 && ZT.stages[ZT.i]){ const st=ZT.stages[ZT.i]; st.done=true; st.end=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); try{ if(HR.status==='connected' && HR.bpm) st.hr=HR.bpm; }catch(e){} }
+    if(ZT.i>=0 && ZT.stages[ZT.i]){ const st=ZT.stages[ZT.i]; st.done=true; st.endMs=Date.now(); st.end=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); try{ if(HR.status==='connected' && HR.bpm) st.hr=HR.bpm; }catch(e){} }
     const prev=ZT.stages[ZT.i];
     if(prev && ZT.lvl!=='reg' && ((prev.talk==='no' && (prev.rpe||0)>=7) || (prev.rpe||0)>=9)) return ztFinish('Test tamam. Bandı yavaşlat ve 5 dakika yürü.');
     if(spd>20) return ztFinish();
@@ -5296,6 +5300,7 @@ function ztPaint(force){
   }
 }
 function ztGo(){
+  ZT.fileMsg=''; ZT.peakFile=null;
   if(/ztfast/.test(location.hash+location.search)){ ZT.warm=3; ZT.stage=6; }
   ZT.phase='run'; ZT.stages=[]; ZT.i=-1; ZT.lastCue=''; ZT.t0=performance.now();
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
@@ -5306,9 +5311,29 @@ function ztGo(){
 function ztFinish(msg){
   clearInterval(ZT.timer); ZT.timer=null; try{ ZT.lock&&ZT.lock.release(); }catch(e){}
   const t=ztElapsed(), cur=ZT.stages[ZT.i];
-  if(cur && !cur.done){ const into=(t-ZT.warm)%ZT.stage; if(into<120) ZT.stages.pop(); else { cur.end=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); try{ if(HR.status==='connected' && HR.bpm) cur.hr=HR.bpm; }catch(e){} } }  // 2 dk'dan kısa ve puansız kademe sayılmaz
+  if(cur && !cur.done){ const into=(t-ZT.warm)%ZT.stage; if(into<120) ZT.stages.pop(); else { cur.endMs=Date.now(); cur.end=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); try{ if(HR.status==='connected' && HR.bpm) cur.hr=HR.bpm; }catch(e){} } }  // 2 dk'dan kısa ve puansız kademe sayılmaz
   ZT.phase='enter'; ztSay(msg||'Test bitti. Bandı yavaşlat ve 5 dakika yürüyerek soğu.'); renderZT(); ztSave();
 }
+
+function ztPts(text){
+  const xml=new DOMParser().parseFromString(text,'application/xml'); if(xml.querySelector('parsererror')) throw new Error('Dosya okunamadı. TCX veya GPX olduğundan emin ol.');
+  const by=(el,n)=>[...el.getElementsByTagNameNS('*',n)], out=[];
+  by(xml,'Trackpoint').forEach(tp=>{ const t=by(tp,'Time')[0], h=by(tp,'HeartRateBpm')[0]; if(t&&h) out.push({t:Date.parse(t.textContent), hr:+((by(h,'Value')[0]||h).textContent)}); });
+  if(!out.length) by(xml,'trkpt').forEach(tp=>{ const t=by(tp,'time')[0], h=by(tp,'hr')[0]; if(t&&h) out.push({t:Date.parse(t.textContent), hr:+h.textContent}); });
+  return out.filter(p=>p.t && p.hr>30 && p.hr<230);
+}
+async function ztFile(f){
+  if(!f) return; let pts;
+  try{ pts=ztPts(await f.text()); }catch(e){ ZT.fileMsg=e.message; return renderZT(); }
+  if(!pts.length){ ZT.fileMsg='Dosyada nabız verisi bulunamadı. Saatin nabız kaydettiğinden emin ol.'; return renderZT(); }
+  let n=0;
+  ZT.stages.forEach(st=>{ if(!st.endMs) return; const w=pts.filter(p=>p.t>st.endMs-30000 && p.t<=st.endMs+2000); if(w.length){ st.hr=Math.round(w.reduce((a,p)=>a+p.hr,0)/w.length); n++; } });
+  const t0=(ZT.stages[0]||{}).endMs, tEnd=(ZT.stages[ZT.stages.length-1]||{}).endMs;
+  if(t0&&tEnd){ const inT=pts.filter(p=>p.t>=t0-ZT.stage*1000 && p.t<=tEnd+60000); if(inT.length) ZT.peakFile=Math.max(...inT.map(p=>p.hr)); }
+  ZT.fileMsg = n ? `${n} kademenin nabzı dosyadan dolduruldu. Kontrol edip gerekirse düzelt.` : 'Dosyadaki zamanlar test saatleriyle örtüşmüyor. Testin yapıldığı koşuyu yüklediğinden emin ol.';
+  ztSave(); renderZT();
+}
+document.addEventListener('change', e=>{ if(e.target && e.target.id==='ztFileIn') ztFile(e.target.files[0]); });
 function ztCalc(){
   const S=ZT.stages.map(s=>({...s, kmh:ztKmh(s.kmh)})).filter(s=>s.kmh);
   const notes=[];
@@ -5325,7 +5350,7 @@ function ztCalc(){
   if(!v2){ v2 = Math.round((v1+ (S.some(no)?1:1.5))*10)/10; notes.push('Test 2. eşiğe ulaşmadan bitti; eşik tempon tahminidir. Bir sonraki testte "emin değilim" noktasına kadar devam et.'); }
   if(v2<=v1){ v2=Math.round((v1+0.5)*10)/10; }
   const hr1 = i1>=0 ? +S[i1].hr||null : null, hr2 = i2>=0 ? +S[i2].hr||null : null;
-  const hrs=S.map(s=>+s.hr).filter(Boolean), hrPeak=hrs.length?Math.max(...hrs):null;
+  const hrs=S.map(s=>+s.hr).filter(Boolean), hrPeak=Math.max(hrs.length?Math.max(...hrs):0, ZT.peakFile||0)||null;
   if(ZT.watch && !(hr1&&hr2)) notes.push('Bazı kademelerin nabzı eksik; nabız bölgeleri için o kademelerin nabzını girmen gerekiyor.');
   if(v1<7) notes.push('Kolay tempon şu an hızlı yürüyüş ile hafif koşu arasında. Bu normal: ilk haftalar yürüyüş-koşu ile başlayacaksın.');
   ZT.res={date:TODAY, v1, v2, hr1:hr1&&hr2?hr1:null, hr2:hr1&&hr2?hr2:null, hrPeak, n:S.length, notes};
