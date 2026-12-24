@@ -218,17 +218,17 @@ const BRANCHES = [
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);
-      return {rpe:'7',lines:['Isınma: 15 dk kolay + 4 × 20 sn açılma.',set,
+      return {rpe:'7',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).',set,
         c.paces?paceLine(c,'Eşik tempo',c.paces.T):'Eşik tempo: "rahat-zor"; 2–3 kelimelik cümleler.',
         'Soğuma: 10 dk kolay.',`Toplam ≈ ${i.km} km. Eşik hacmi haftalık km’nin %10’unu geçmemeli.`]};}},
     R_INT:{name:'VO₂max interval',kind:'hard',cat:'run',stress:['achilles','hamstring'],alt:'R_THR',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['6 × 2 dk, aralar 2 dk jog','5 × 1000 m, aralar 2–3 dk jog','6 × 1000 m, aralar 2–3 dk jog']);
-      return {rpe:'8–9',lines:['Isınma: 15 dk kolay + dinamik ısınma + 4 açılma.',set,
+      return {rpe:'8–9',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).',set,
         c.paces?paceLine(c,'Interval temposu',c.paces.I):'Tempo: 3K–5K yarış temposu.',
         'Soğuma: 10 dk kolay.','Interval hacmi haftalık km’nin %8’ini aşmamalı.']};}},
     R_FART:{name:'Fartlek (hız oyunu)',kind:'hard',cat:'run',build:(c,i)=>({rpe:'6–7',lines:[
-      'Isınma 10 dk kolay.', surfOf(c)==='tm' && c.paces ? `8 × 1 dk canlı tempo (bantta ${kmhTxt(c.paces.T)}) / 2 dk rahat koşu (bantta ${kmhTxt(c.paces.E)}).` : '8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
+      'Önce ısınma bloğunu yap (yaklaşık 20 dk).', surfOf(c)==='tm' && c.paces ? `8 × 1 dk canlı tempo (bantta ${kmhTxt(c.paces.T)}) / 2 dk rahat koşu (bantta ${kmhTxt(c.paces.E)}).` : '8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
@@ -566,10 +566,16 @@ const EVIDENCE_SRC = {
   falatic:  ['Kettlebell snatch protokolü 4 haftada maksimal oksijen tüketimini (VO2max) artırdı.','Falatic ve ark., 2015 · Journal of Strength and Conditioning Research'],
   who2020:  ['Yetişkinlere haftada en az 2 gün, tüm büyük kas gruplarını çalıştıran kuvvet antrenmanı önerilir (koşucu programındaki üst vücut bölümünün dayanağı).','Bull ve ark., 2020 · British Journal of Sports Medicine (WHO kılavuzu)'],
   arellano: ['Kol salınımı kısıtlandığında koşunun enerji maliyeti %3–13 arttı; kolların görevi gövde dönmesini dengelemek.','Arellano ve Kram, 2014 · Journal of Experimental Biology'],
+  mcgowan:  ['Isınma vücut ve kas sıcaklığını, oksijen kullanım hızını ve kas-sinir hazırlığını artırır; aktif ısınma sonraki eforu kolaylaştırır.','McGowan ve ark., 2015 · Sports Medicine (derleme)'],
+  ramp:     ['Isınma modeli: yükselt (raise), aktive et ve hareketlilik (activate, mobilise), hazırla (potentiate).','Jeffreys, 2007/2019 · RAMP modeli, UKSCA'],
+  kay2012:  ['Bir kasta 60 sn ve üzeri statik esneme, hemen sonraki kuvvet ve güç performansını düşürme eğiliminde; kısa süreli etkisi küçük.','Kay ve Blazevich, 2012 · Medicine & Science in Sports & Exercise (sistematik derleme)'],
+  panasci:  ['Isınmada orta süreli dinamik esneme, rekreasyonel koşucularda koşu ekonomisini ve tükenme süresini iyileştirdi; 60 sn statik esneme iyileştirmedi.','Panascì ve ark., 2024 · rekreasyonel koşucular'],
+  plyowu:   ['Pliometrik ısınma (sıçrama drilleri) rekreasyonel dayanıklılık sporcularında koşu ekonomisini iyileştirdi.','Frontiers in Physiology, 2020 · randomize çapraz desen'],
+  priming:  ['Zorlu bir efordan önce yapılan kısa yoğun ısınma (priming) oksijen alım hızını artırır ve dayanıklılık performansını destekleyebilir.','Goulding, Burnley ve Wüst, 2023 · Sports Medicine (derleme)'],
   schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
 };
 const BRANCH_EVIDENCE = {
-  running:['storen','rmreview','ferber','mulligan','who2020','arellano'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
+  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
   football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
   swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
 };

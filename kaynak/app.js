@@ -412,17 +412,22 @@ function warmupFor(s){
   const tm = (profile.ans&&profile.ans.surf)==='tm';
   if(s.cat==='run'){
     const hard = s.kind==='hard' && !/^Uzun koşu/.test(s.name||'');
-    return {t:'Isınma · 10 dk (hareketlilik → aktivasyon → ritim)', items:[
-      [tm?'1 · 3 dk tempolu yürüyüş (bantta 5–6 km/s)':'1 · 3 dk tempolu yürüyüş','Konuşabileceğin rahatlıkta; vücut ısınsın, nabız yavaşça yükselsin.'],
-      ['2 · Hareketlilik: bacak sallama · 10 / bacak, öne-arkaya ve yana','Bir yere tutun, bacağını sarkaç gibi öne-arkaya, sonra vücudunun önünden yana salla. Sıçratmadan, kontrollü.'],
-      ['2 · Hareketlilik: ayak bileği ve kalça çevirme · 10 / yön','Ayak ucunu yere koyup bileği daire çizerek çevir. Sonra elleri bele koy, kalçayla büyük daireler çiz.'],
-      ['2 · Hareketlilik: yürüyerek lunge · 6 / bacak','Uzun bir adım at, iki diz de 90° olacak kadar in, öndeki ayakla iterek diğer adıma geç. Gövde dik.'],
-      ['3 · Aktivasyon: calf raise · 12 tekrar','Dik dur, iki ayak ucunda yüksel, yavaşça in. Baldır ve aşili koşuya hazırlar.'],
-      ['3 · Aktivasyon: glute bridge · 10 tekrar','Sırt üstü yat, dizler bükülü. Topuklardan iterek kalçayı kaldır, 1 sn sık, in. Kalça kasları her adımda dizi korur.'],
-      ['3 · Aktivasyon: yana squat · 6 / taraf','Ayakları geniş aç, bir dizini bükerek kalçayı o tarafa ve geriye otur, diğer bacak düz kalsın. Topuktan iterek ortaya dön.'],
-      [tm?'4 · Ritim: yerinde diz çekme (A-skip) · 2 × 20 sn':'4 · Ritim: A-skip · 2 × 15 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla. Hafif ve ritmik.'],
-      [tm?'4 · Ritim: yerinde topuk kalçaya · 2 × 20 sn':'4 · Ritim: topuk kalçaya (butt kick) · 2 × 15 m','Kısa adımlarla, topukları kalçana doğru çekerek hafifçe koş.'],
-      ...(hard?[['5 · Açılma','Planlanan ısınma koşusundan sonra 4 × 20 sn kademeli hızlan, aralarda yürü.']]:[['5 · 1–2 dk çok yavaş koşu','Sonra planlanan koşuya geç; ilk 5 dakika en yavaş temponda kal.']])]};
+    const mob = [
+      ['Hareketlilik · bacak sallama · 10 / bacak, öne-arkaya ve yana','Bir yere tutun, bacağını sarkaç gibi öne-arkaya, sonra vücudunun önünden yana salla. Sıçratmadan, kontrollü; her bacağa toplam yaklaşık 1 dk.'],
+      ['Hareketlilik · ayak bileği ve kalça çevirme · 10 / yön','Ayak ucunu yere koyup bileği daire çizerek çevir. Sonra elleri bele koy, kalçayla büyük daireler çiz.'],
+      ['Hareketlilik · yürüyerek lunge · 6 / bacak','Uzun bir adım at, iki diz de 90° olacak kadar in, öndeki ayakla iterek diğer adıma geç. Gövde dik.']];
+    const act = [
+      ['Aktivasyon · calf raise · 12 tekrar','Dik dur, iki ayak ucunda yüksel, yavaşça in. Baldır ve aşili koşuya hazırlar.'],
+      ['Aktivasyon · glute bridge · 10 tekrar','Sırt üstü yat, dizler bükülü. Topuklardan iterek kalçayı kaldır, 1 sn sık, in.']];
+    if(!hard) return {t:'Isınma · 8 dk', why:'Kolay koşuda kısa ısınma yeter: ilk 5 dakikayı en yavaş temponda koşmak ısınmanın devamıdır.', items:[
+      [tm?'Yükselt · 3 dk tempolu yürüyüş (bantta 5–6 km/s)':'Yükselt · 3 dk tempolu yürüyüş','Vücut ısınsın, nabız yavaşça yükselsin.'], ...mob, ...act,
+      ['Koşuya geçiş','Planlanan koşuya çok yavaş başla; ilk 5 dakika en yavaş temponda kal.']]};
+    return {t:'Isınma · yaklaşık 20 dk (kaliteli seans)', why:'Zorlu seanstan önce uzun ısınma gerekir: vücut ısısı ve oksijen kullanımı ilk tekrardan önce hazır olmalı.', items:[
+      [tm?'Yükselt · 10–12 dk kolay koşu (rahat temponda, bantta)':'Yükselt · 10–12 dk kolay koşu','Konuşabileceğin rahatlıkta; son 2–3 dakikada hafifçe canlan.'], ...mob, ...act,
+      ['Aktivasyon · yana squat · 6 / taraf','Ayakları geniş aç, bir dizini bükerek kalçayı o tarafa ve geriye otur, diğer bacak düz. Topuktan iterek ortaya dön.'],
+      [tm?'Hazırla · yerinde diz çekme (A-skip) · 2 × 20 sn':'Hazırla · A-skip · 2 × 20 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla.'],
+      ['Hazırla · pogo zıplama · 2 × 10','Dizleri neredeyse düz tut, sadece ayak bileklerinden küçük ve hızlı zıpla; yere temas kısa olsun.'],
+      [tm?'Hazırla · açılma · 4 × 20 sn (bantta hızı kademeli artır, aralarda yavaşlat)':'Hazırla · açılma · 4–6 × 20 sn','Kademeli hızlan, en hızlı noktada yarış temposunun biraz üstüne çık; aralarda 40–60 sn yürü. Sonra 2–3 dk içinde ana bölüme başla.']]};
   }
   if(s.cat==='strength'||s.cat==='power'||(s.ex&&s.ex.length)){
     return {t:'Isınma · 8–10 dk', items:[
@@ -450,8 +455,8 @@ function coolFor(s){
     ['Nefes','Esnemelerde yavaş ve derin nefes al; ağrıya kadar zorlama, hafif gerginlik yeterli.']]};
   return null;
 }
-const WC_NOTE = 'Isınma hareketlidir (dinamik): kasları ısıtır, eklemleri açar. Antrenmandan önce uzun süre bekleyerek esneme yapılmaz. Bekleyerek esneme (statik, 20–30 sn) antrenmandan sonra, soğumada yapılır.';
-const wcList = w => `<ul class="small wcl">${w.items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
+const WC_NOTE = 'Isınma hareketlidir (dinamik): kasları ısıtır, eklemleri açar. Antrenmandan önce bir kasta 60 saniye ve üzeri bekleyerek esneme güç ve koşu ekonomisini düşürebilir; bekleyerek esneme (20–30 sn) soğumada yapılır. Sıra: yükselt → hareketlilik → aktivasyon → hazırla (RAMP modeli).';
+const wcList = w => `${w.why?`<p class="tiny" style="margin:6px 0 0;color:#334155">${esc(w.why)}</p>`:''}<ul class="small wcl">${w.items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
 function coolHTML(s){ const w=coolFor(s); return w?`<details class="warm"><summary>${w.t}</summary>${wcList(w)}</details>`:''; }
 function warmHTML(s){ const w=warmupFor(s); return w?`<details class="warm"><summary>${w.t}</summary>${wcList(w)}</details>`:''; }
 
