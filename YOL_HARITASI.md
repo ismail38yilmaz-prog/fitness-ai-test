@@ -183,3 +183,4 @@
 - 2026-12-24: Koşu rehberi sayfası (yoğunluk dağılımı, yük artışı, sık hatalar, soğuma gerçekleri, hedefe göre beslenme), hedef gerçekçiliği kartı (3 ay/6 ay/1-3 yıl tahmin, ara hedefler), yeni kurulum soruları (koşu geçmişi, amaç), 7 yeni kaynak.
 - 2026-12-24: Gemini Bölüm 1 görselleri (5 test fotoğrafı) Form testi kartlarına ve Bugün analiz kartına eklendi; işleyiş değişmedi.
 - 2026-12-24: Gemini Bölüm 2 (ekipman fotoğrafları) kurulumdaki ekipman kartlarına eklendi.
+- 2026-12-24: Gemini Bölüm 3 (sinematik koşucu) açılış ekranına eklendi.

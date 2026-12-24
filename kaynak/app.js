@@ -526,7 +526,7 @@ function welcomeHTML(){
   const list = brSorted();
   return `<div class="wl">
     <section class="wlHero">
-      <div class="photo wlKB" data-photo="hero"></div><div class="wlShade"></div><div class="wlGlow"></div>
+      <div class="wlKB wlHeroImg" role="img" aria-label="Koşan sporcu"></div><div class="wlShade"></div><div class="wlGlow"></div>
       <div class="wlIn">
         <div class="wlKick">3D hareket analizi · Bilimsel planlama</div>
         <h1>Hareketini ölç.<br><span>Branşına özel</span> planla.</h1>
