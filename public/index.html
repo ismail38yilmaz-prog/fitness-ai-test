@@ -3964,7 +3964,7 @@ const A = {
   },
   async onFile(file){
     if(!file || this.busy) return;
-    this.stopLive(); this.busy=true; $('anOut').innerHTML='';
+    this.stopLive(); this.busy=true; this.dt=1/30; $('anOut').innerHTML='';
     if(!(await this.ensureModel())){ this.busy=false; return; }
     if(this.url) URL.revokeObjectURL(this.url);
     this.url = URL.createObjectURL(file);
@@ -4074,10 +4074,10 @@ const A = {
     if(this.busy) return;
     this.stopLive();
     const T = TESTS[this.test], DUR = {run:12, jump:8, sls:10, squat:12}[this.test] || 10;
-    this.facing = facing || this.facing || 'environment';
+    this.facing = facing || this.facing || 'user';
     $('anOut').innerHTML = `<div class="stage ${this.facing==='user'?'mirror':''}" id="lStage" style="aspect-ratio:3/4;max-width:520px;position:relative"><video id="lVid" muted playsinline autoplay></video><canvas id="lCan"></canvas>
-        <div id="lBig" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none"></div>
-        <div id="lMsg" style="position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,14,20,.72);color:#fff;border-radius:12px;padding:12px 14px;font-size:clamp(17px,4.6vw,24px);font-weight:800;line-height:1.3">${esc(T.how[this.view]||'Tüm vücudu kadraja al.')}</div></div>
+        <div id="lBig" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:900;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none"></div>
+        <div id="lMsg" style="position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,14,20,.72);color:#fff;border-radius:12px;padding:9px 12px;font-size:15px;font-weight:600;line-height:1.35">${esc(T.how[this.view]||'Tüm vücudu kadraja al.')}</div></div>
       <div class="row" style="margin-top:10px;gap:8px">
         <button class="btn gold" id="lGo" data-act="liveGo">Testi başlat (${DUR} sn kayıt)</button>
         <button class="btn" data-act="liveFlip">${this.facing==='user'?'Arka kamera':'Ön kamera'}</button>
@@ -4087,7 +4087,11 @@ const A = {
     let stream;
     try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:this.facing,width:{ideal:1280},height:{ideal:720}},audio:false}); }
     catch(e){ $('anOut').innerHTML = `<div class="banner info"><b>Kamera açılamadı.</b> Tarayıcı kamera iznini vermedi. Ayarlardan Safari için kamera iznini aç ya da “Video çek” butonunu kullan.</div>`; return; }
+    $('lMsg') && ($('lMsg').textContent='Analiz modeli hazırlanıyor… İlk seferde yaklaşık 25 MB iner, sonra beklemeden açılır.');
+    $('lGo') && ($('lGo').disabled=true);
     if(!(await this.ensureModel())){ stream.getTracks().forEach(t=>t.stop()); return; }
+    this.status(''); $('lGo') && ($('lGo').disabled=false);
+    $('lMsg') && ($('lMsg').textContent=TESTS[this.test].how[this.view]||'Tüm vücudu kadraja al.');
     this.stream=stream; this.liveOn=true; Pose3D.reset(); try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>this.lock=l).catch(()=>{}); }catch(e){}
     const v=$('lVid'), can=$('lCan'); v.srcObject=stream; await v.play().catch(()=>{});
     const ctx=can.getContext('2d');
@@ -4097,6 +4101,7 @@ const A = {
       if(v.videoWidth && !this.recBusy){ can.width=v.videoWidth; can.height=v.videoHeight;
         const r = await Pose3D.send(v); drawPose(ctx, r.poseLandmarks, can.width, can.height);
         this.inFrame = !!(r.poseLandmarks && [23,24,25,26,27,28].every(k=>(r.poseLandmarks[k].visibility??1)>0.5));
+        if(this.recording){ this.liveW=v.videoWidth; this.liveH=v.videoHeight; this.liveFrames.push({t:(performance.now()-this.recT0)/1000, lm:r.poseLandmarks||null, wl:r.poseWorldLandmarks||null}); }
       }
       requestAnimationFrame(tick);
     };
@@ -4119,23 +4124,32 @@ const A = {
     try{ rec = new MediaRecorder(this.stream, mime?{mimeType:mime, videoBitsPerSecond:4e6}:undefined); }catch(e){ msg('Bu tarayıcı kamerayı kaydedemiyor. “Video çek” butonunu kullan.'); return; }
     rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
     const done = new Promise(r=>rec.onstop=r);
-    rec.start(250); this.recBusy=false;
+    rec.start(250); this.recBusy=false; this.liveFrames=[]; this.recT0=performance.now(); this.recording=true;
     const goTxt = this.test==='run' ? 'Kayıt başladı. Koşmaya devam et.' : this.test==='jump' ? 'Kayıt başladı. Şimdi sıçra.' : 'Kayıt başladı. Hareketi yap.';
     say([goTxt]); msg(goTxt);
     const D=this.liveDur||10;
-    for(let s=D;s>0;s--){ if(!this.liveOn){ try{rec.stop();}catch(e){} return; } big(s<=3?s:''); const b=$('lBig'); if(b) b.style.fontSize=s<=3?'72px':'96px'; msg(`● Kayıt: ${D-s+1}/${D} sn`); if(s===Math.ceil(D/2)) say(['Güzel, devam.']); await wait(1000); }
+    for(let s=D;s>0;s--){ if(!this.liveOn){ try{rec.stop();}catch(e){} return; } big(s<=3?s:''); msg(`● Kayıt: ${D-s+1}/${D} sn`); if(s===Math.ceil(D/2)) say(['Güzel, devam.']); await wait(1000); }
+    this.recording=false;
     try{ rec.stop(); }catch(e){}
     await done; big('');
     const endTxt = this.test==='run' ? 'Test bitti. Bandı yavaşlatıp durabilirsin. Analiz ediliyor.' : 'Test bitti. Durabilirsin. Analiz ediliyor.';
     say([endTxt]); msg(endTxt); big('✓');
     const type = (rec.mimeType||mime||'video/webm').split(';')[0];
     const file = new File([new Blob(chunks,{type})], 'canli.'+(type.includes('mp4')?'mp4':'webm'), {type});
+    const lf=this.liveFrames||[], W=this.liveW, H=this.liveH;
     this.stopLive(true);
-    await this.onFile(file);
+    if(lf.length>=20){
+      // Kayıt sırasında kareler zaten analiz edildi: videoyu yeniden çözmeye gerek yok (iPhone'da daha hızlı ve güvenilir)
+      if(this.url) URL.revokeObjectURL(this.url);
+      this.url=URL.createObjectURL(file); this.isImg=false; this.W=W; this.H=H; this.frames=lf;
+      // kareleri eşit aralığa çek (analiz ve tekrar oynatma sabit adım bekler)
+      const dt=(lf[lf.length-1].t-lf[0].t)/Math.max(1,lf.length-1); lf.forEach((f,k)=>f.t=k*dt); this.dt=dt;
+      try{ this.finish(); }catch(e){ $('anOut').innerHTML=`<div class="banner risk">Analiz sırasında hata: ${esc(e.message||e)}</div>`; }
+    } else await this.onFile(file);
     say(['Analiz tamamlandı. Sonuçlar ekranda.']);
     $('anOut') && $('anOut').scrollIntoView({behavior:'smooth', block:'start'});
   },
-  stopLive(keep){ try{this.lock&&this.lock.release();}catch(e){} this.lock=null; this.liveOn=false; this.recBusy=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid') && !keep) $('anOut').innerHTML=''; } }
+  stopLive(keep){ try{this.lock&&this.lock.release();}catch(e){} this.lock=null; this.liveOn=false; this.recBusy=false; this.recording=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid') && !keep) $('anOut').innerHTML=''; } }
 };
 
 function withConsent(fn){
