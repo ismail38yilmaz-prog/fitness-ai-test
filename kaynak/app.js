@@ -904,14 +904,17 @@ function renderPlan(){
   ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
     text:`${esc(c.phase.label)} dönemindesin. Bu program şunları geliştirir: ${esc(String(b.needs).replace(/^./,ch=>ch.toLocaleLowerCase('tr-TR')))}`, stats:[[profile.days,'gün antrenman'],[P.week.filter(s=>s.kind==='hard').length,'zorlu antrenman'],[7-profile.days,'gün dinlenme']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
+  <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.pre?'Başlamadan önce':s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
+  ${firstWeekHTML(P)}
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
   <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
+    if(s.pre) return `<div class="day pre" id="d${s.d}"><b>${DAYS[s.d]}</b><span>Program başlamadan önce</span></div>`;
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+  ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
   ${goalHTML()}
   ${evidenceHTML(branch().id)}
@@ -1076,6 +1079,18 @@ async function acAuth(kind){
 /* İlk 7 gün: tanıma (kalibrasyon) haftası */
 function calibDay(){ const sd=profile.startDate; if(!sd || sd==='2000-01-01' || sd>TODAY) return sd>TODAY?0:null;
   const n=Math.round((new Date(TODAY+'T12:00')-new Date(sd+'T12:00'))/864e5)+1; return n>=1&&n<=7?n:null; }
+function firstWeekHTML(P){
+  const pre=P.week.filter(s=>s.pre).length; if(!pre) return '';
+  const n=P.week.filter(s=>!s.pre&&!s.rest&&!s.busy).length;
+  return `<div class="banner info" style="margin-bottom:12px"><b>İlk haftan</b><p class="small" style="margin:4px 0 0">Programa ${DAYS[pre]} başladın. Bu hafta kalan ${7-pre} günde <b>${n} antrenman</b> var; yeni başlayan haftayı sıkıştırmamak için böyle. Tam program, haftada <b>${profile.days} gün</b>, önümüzdeki pazartesi başlıyor. Aşağıda gelecek haftanın önizlemesi var.</p></div>`;
+}
+function nextWeekHTML(){
+  let N; try{ N=buildPlan(profile, flags, rhrBase(), {busy:[], match:weekState().match||[], free:[]}); }catch(e){ return ''; }
+  return `<details class="more nextw" style="margin:4px 0 14px" ${P_PRE()?'open':''}><summary>Gelecek hafta (önizleme)</summary>
+    <div class="nwl">${N.week.map(s=>`<div class="${s.rest?'r':''}"><b>${DAYS[s.d]}</b><span>${s.rest?'Dinlenme':esc(s.name)}</span></div>`).join('')}</div>
+    <p class="tiny mute" style="margin:8px 0 0">Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
+}
+function P_PRE(){ try{ return plan().week.some(s=>s.pre); }catch(e){ return false; } }
 function calibHTML(){ const n=calibDay(); if(n==null) return '';
   return `<div class="banner info calib" style="margin-bottom:12px"><b>Tanıma haftası${n?` · ${n}. gün`:''}</b><p class="small" style="margin:4px 0 0">İlk hafta seni tanıyoruz. Her antrenmandan sonra ağırlıkları, koşu süreni ve nasıl hissettiğini kaydet; sonraki haftaların planı bu verilere göre ayarlanır.</p></div>`; }
 function evidenceHTML(bid){
