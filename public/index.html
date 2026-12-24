@@ -5391,9 +5391,12 @@ function racePhases(dateStr, dist){
 }
 function raceDateTR(d){ return new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'short'}); }
 let RACE_SEL=null;
+let RACE_LIST=null, RACE_UPD=null;
+function loadRaces(){ if(RACE_LIST) return; RACE_LIST=RACES; RACE_UPD=RACES_UPDATED;
+  fetch('races.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(j && Array.isArray(j.races) && j.races.length){ RACE_LIST=j.races.filter(r=>r&&r.id&&r.name&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.dists)); RACE_UPD=j.updated||RACE_UPD; if(tab==='races') renderRaces(); } }).catch(()=>{}); }
 function renderRaces(){
-  const el=$('tab-races'); if(!el) return;
-  const up=RACES.filter(r=>r.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1), cur=profile.race;
+  const el=$('tab-races'); if(!el) return; loadRaces();
+  const up=RACE_LIST.filter(r=>r.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1), cur=profile.race;
   const card=r=>{ const w=Math.floor((new Date(r.date+'T12:00')-new Date())/(7*864e5)), on=RACE_SEL===r.id;
     return `<div class="card race ${cur&&cur.id===r.id?'cur':''}">
       <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><b style="font-size:17px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div></div>
@@ -5414,7 +5417,7 @@ function renderRaces(){
       <p class="tiny mute" style="margin:8px 0 0">Plan her hafta bu evreye göre kurulur; son haftalarda hacim azaltma (taper) performansı ortalama %2–3 artırır.</p>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm gold" data-go="plan">Planımı gör</button><button class="btn sm" data-act="raceClear">Hedef yarışı kaldır</button></div></div>`; }
   el.innerHTML=`<div class="card" style="margin-bottom:14px"><h2 style="font-size:24px;font-weight:850;margin:0 0 4px">Yaklaşan yarışlar</h2>
-    <p class="small mute" style="margin:0">Bir yarış seç, programın yarış gününe göre evrelere bölünsün: temel, gelişim, zirve ve son haftalarda hacim azaltma. Liste ${new Date(RACES_UPDATED+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} itibarıyla resmi duyurulardan derlendi; "tahmini" tarihleri kayıt öncesi yarışın sitesinden kontrol et.</p></div>
+    <p class="small mute" style="margin:0">Bir yarış seç, programın yarış gününe göre evrelere bölünsün: temel, gelişim, zirve ve son haftalarda hacim azaltma. Liste ${new Date(RACE_UPD+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} itibarıyla resmi duyurulardan derlendi; "tahmini" tarihleri kayıt öncesi yarışın sitesinden kontrol et.</p></div>
     ${plan}
     <div style="display:grid;gap:10px">${up.map(card).join('')}</div>
     <div class="card" style="margin-top:14px"><b>Listede yok mu?</b><p class="small mute" style="margin:2px 0 10px">Kendi yarışını ekle.</p>
@@ -5431,7 +5434,7 @@ function setRace(r, dist){
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-racesel],[data-race]'); if(!b) return;
   if(b.dataset.racesel){ RACE_SEL=b.dataset.racesel; return renderRaces(); }
-  const r=RACES.find(x=>x.id===b.dataset.race); if(r) setRace(r, b.dataset.rd);
+  const r=(RACE_LIST||RACES).find(x=>x.id===b.dataset.race); if(r) setRace(r, b.dataset.rd);
 });
 
 /* ---------- KOŞU REHBERİ SAYFASI ---------- */
