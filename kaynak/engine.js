@@ -103,6 +103,8 @@ function goalPhase(p){
   if(weeks < 0) return {label:'Hedef tarihi geçti', volMul:1, weeks};
   if(weeks <= 1) return {label:'Yarış haftası (hacim azaltma)', volMul:0.6, weeks};
   if(weeks <= 2) return {label:'Zirveye hazırlık (taper)', volMul:0.75, weeks};
+  if(weeks <= 3 && p.ans && p.ans.dist==='42.2') return {label:'Zirveye hazırlık (taper, maraton)', volMul:0.85, weeks};
+  if(weeks <= 5) return {label:'Zirve dönemi', volMul:1, weeks};
   if(weeks <= 12) return {label:'Spesifik gelişim', volMul:1, weeks};
   return {label:'Temel hazırlık', volMul:1, weeks};
 }

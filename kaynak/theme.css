@@ -562,3 +562,11 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .pspot{fill:rgba(47,85,255,.10);stroke:rgba(47,85,255,.45);stroke-width:1.2;cursor:pointer}
 .pspot.on{fill:rgba(232,59,70,.55);stroke:#e83b46}
 .plab{font-size:11px;fill:var(--mute);text-anchor:middle;font-weight:700}
+.race.cur{border-color:var(--gold)}
+.phbar{display:flex;gap:3px;margin-top:12px;border-radius:12px;overflow:hidden;min-height:44px}
+.phbar div{display:flex;flex-direction:column;justify-content:center;padding:4px 8px;color:#fff;min-width:44px}
+.phbar span{font-size:11px;font-weight:700;opacity:.9}.phbar b{font-size:13px}
+.zt .zst{border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:var(--card)}
+.zt .zseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zt .zseg.z10{grid-template-columns:repeat(10,1fr);gap:4px}
+.zt .zseg button{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--el);font-weight:700;font-size:13px;padding:0 2px}
+.zt .zseg button[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}

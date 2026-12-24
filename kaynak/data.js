@@ -73,6 +73,16 @@ const EX = {
 };
 
 const LV = {beg:0,int:1,adv:2};
+/* Yaklaşan yarışlar: elle derlenir ve kaynakla doğrulanır. st: 'teyitli' (resmi duyuru) | 'tahmini' (geçmiş yıllara göre, tarih açıklanmadı) */
+const RACES = [
+  {id:'runtalya27', name:'Runtalya Antalya Maratonu', city:'Antalya', date:'2027-04-04', dists:['42.2','21.1','10','5'], st:'tahmini', note:'Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.'},
+  {id:'izmir27', name:'Maraton İzmir', city:'İzmir', date:'2027-04-11', dists:['42.2'], st:'teyitli', note:'Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.'},
+  {id:'istyari27', name:'İstanbul Yarı Maratonu', city:'İstanbul', date:'2027-04-18', dists:['21.1','10'], st:'teyitli', note:'Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.'},
+  {id:'cappa27', name:'Salomon Cappadocia Magic Trails', city:'Ürgüp, Nevşehir', date:'2027-10-14', dists:['trail'], st:'teyitli', trail:'14K, 38K, 63K, 119K patika', note:'14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.'},
+  {id:'istmar27', name:'İstanbul Maratonu', city:'İstanbul', date:'2027-11-07', dists:['42.2','10'], st:'tahmini', note:'Genelde kasımın ilk pazarı; kıtalararası parkur.'},
+  {id:'mersin27', name:'Mersin Maratonu', city:'Mersin', date:'2027-12-12', dists:['42.2','10'], st:'tahmini', note:'2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.'}
+];
+const RACES_UPDATED = '2026-12-24';
 const DIST_NAME = {'5':'5K','10':'10K','21.1':'Yarı maraton','42.2':'Maraton'};
 const lab = (v, ans) => typeof v==='function' ? v(ans||{}) : (v||'');
 const by = (c,arr) => arr[LV[c.p.level]] ?? arr[1];
@@ -206,7 +216,7 @@ const BRANCHES = [
   sessions:{
     R_EASY:{name:'Kolay koşu',kind:'easy',cat:'run',build:(c,i)=>({rpe:'3–4',dur:'',lines:[
       ...(runWalk(c) ? rwLines(c,i,false) : [`${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.']),
+      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.', surfOf(c)==='both'?'Kolay koşuları mümkünse dışarıda yap: değişen zemin ayak bileğini ve baldırı gerçek koşuya hazırlar. Interval ve test bantta daha kontrollüdür.':'']),
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
       ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
@@ -216,7 +226,7 @@ const BRANCHES = [
       'Kısa sprintler yorgunluk biriktirmeden kuvvet ve ekonomi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.']),
+      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.', surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
       c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
       'Her 45 dakikada su; 75 dakikayı geçiyorsa karbonhidrat al.']})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
@@ -604,6 +614,8 @@ const EVIDENCE_SRC = {
   itbs:     ['Diz dışı ağrısı olan koşucularda kalça abdüktör zayıflığı; 6 haftalık kalça kuvvetlendirmesiyle çoğu ağrısız koşuya döndü.','Fredericson ve ark., 2000 Clin J Sport Med'],
   plantar:  ['Topuk ağrısında yüksek yüklü baldır kaldırma, germeye göre 3 ayda daha iyi sonuç verdi.','Rathleff ve ark., 2015 Scand J Med Sci Sports'],
   hsr:      ['Aşil tendinopatisinde ağır-yavaş direnç ve eksantrik egzersiz benzer kalıcı iyileşme sağladı.','Beyer ve ark., 2015 Am J Sports Med'],
+  treadmill1: ['Koşu bandında %1 eğim, dışarıda koşmanın enerji maliyetine (hava direnci) en yakın sonucu verir.','Jones & Doust, 1996 J Sports Sci'],
+  taper:    ['Yarış öncesi 2–3 haftalık hacim azaltma (yaklaşık %40–60), şiddet korunarak, performansı ortalama %2–3 artırır.','Bosquet ve ark., 2007 Med Sci Sports Exerc (meta-analiz)'],
   talktest: ['Konuşma testi: rahat konuşabildiğin son kademe 1. eşiğe (VT1), "emin değilim" kademesi 2. eşiğe yakındır; laboratuvarsız tempo belirlemede geçerli bir yöntem.','Foster ve ark., 2008 J Strength Cond Res · Reed & Pipe, 2014 · De Lucca ve ark., 2021 Kinesiology'],
   rpecr10:  ['Koşucularda Borg CR10 zorluk puanı yaklaşık 4 = 2 mmol/L, 6,5 = 4 mmol/L laktat sınırına karşılık gelir.','Dantas ve ark., 2015 J Strength Cond Res (n=95 koşucu)'],
   tanaka:   ['Maksimum nabız tahmini: 208 − 0,7 × yaş. Bireysel sapma ±10 atım olabilir; test ya da yarışta görülen en yüksek nabız daha doğrudur.','Tanaka, Monahan & Seals, 2001 J Am Coll Cardiol'],
@@ -622,7 +634,7 @@ const EVIDENCE_SRC = {
   schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
 };
 const BRANCH_EVIDENCE = {
-  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn','talktest','rpecr10','tanaka','mtss','pfpcons','itbs','plantar','hsr'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
+  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn','talktest','rpecr10','tanaka','mtss','pfpcons','itbs','plantar','hsr','treadmill1','taper'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
   football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
   swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
 };
