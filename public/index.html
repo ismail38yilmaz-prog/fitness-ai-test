@@ -228,6 +228,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
     <section id="tab-guide" data-tab class="hidden"></section>
     <section id="tab-ztest" data-tab class="hidden"></section>
     <section id="tab-races" data-tab class="hidden"></section>
+    <section id="tab-gps" data-tab class="hidden"></section>
     <div id="footApp"></div>
   </main>
   <nav class="tabs" aria-label="Bölümler"><div class="in">
@@ -3499,7 +3500,7 @@ function todayCardHTML(ad, sess, dow){
     ${done?`<div class="row" style="margin-top:18px"><span class="pill ok">✓ Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button></div>`
       : skip?`<div class="row" style="margin-top:18px">${dayActions()}</div>`
       : `<button class="btn gold lg tgo" data-act="gpStart">${nEx?'Antrenmanı başlat':'Antrenmanı başlat ve kaydet'}</button>
-         <div class="row tsec"><button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
+         <div class="row tsec">${s.cat==='run' && (profile.ans||{}).surf!=='tm' ? '<button class="btn sm" data-act="grOpen">GPS ile kaydet</button>' : ''}<button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
          ${postponeHTML(dow)}`}
     <div id="exDetail" style="margin-top:16px">${sessionHTML(s, false, true)}</div>
   </div>`;
@@ -3912,6 +3913,7 @@ const DRAWER = [
     ['t:posture','Duruş analizi','Fotoğraftan omuz, kalça, baş pozisyonu','<path d="M12 3v18M8 7h8M9 21h6"/>'],
     ['hist','Geçmiş testler','Ölçümlerinin gelişimi','<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>']]],
   ['Antrenman', [
+    ['a:grOpen','Koşuyu kaydet (GPS)','Saatin yoksa telefonla mesafe ve tempo','<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/>'],
     ['a:ztOpen','Koşu seviye testi','Koşu bandında tempo ve nabız bölgeni bul','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
     ['a:gpStart','Rehberli antrenman','Bugünün seansı adım adım, dinlenme sayacıyla','<path d="M6 4l14 8-14 8z"/>'],
     ['a:qcStart','Hızlı check-in','Uyku, ağrı, enerji: 20 saniye','<path d="M5 12l4 4 10-10"/>'],
@@ -3923,7 +3925,7 @@ const DRAWER = [
     ['guide','Koşu rehberi','Hedefin gerçekçi mi, sık hatalar, beslenme','<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/>',1],
     ['voice','Koç sesi','Kendi sesinle kaydet, cihaz sesini seç','<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',1],
     ['a:wearSheet','Saat bağla','Garmin, Apple Watch, nabız bandı','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'],
-    ['priv','Gizlilik politikası','Verilerin nerede, nasıl tutulur','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
+    ['priv','Gizlilik ve yasal metinler','Gizlilik, KVKK, kullanım şartları, abonelik, hesap silme','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
 ];
 const DRAWER_IC={races:'plan',lc:'live-coach','t:run':'run-analysis','t:jump':'jump','t:sls':'strength','t:posture':'evidence',hist:'history',week:'plan','a:pro':'pro',guide:'guide',voice:'voice',priv:'evidence'};
 function drawerHTML(){
@@ -3949,7 +3951,7 @@ function drawerGo(k){
   if(k==='lc'){ go('analyze'); A.mode='auto'; LC.ex='auto'; A.render(); return scrollTo('.lccard'); }
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
-  if(k==='priv'){ location.href='gizlilik.html'; }
+  if(k==='priv'){ location.href='yasal/index.html'; }
 }
 
 /* Ses stüdyosu: koç cümlelerini kendi sesinle kaydet. Klipler cihazda kalır; "Kayıtları indir" ile tek dosya (.zip) alınır,
@@ -5011,6 +5013,13 @@ document.addEventListener('click', e=>{
   if(d.act==='raceCustom'){ const n=($('rc_name').value||'').trim(), dt=$('rc_date').value, ds=$('rc_dist').value; if(!n||!dt) return toast('Yarış adını ve tarihini gir.'); if(dt<=TODAY) return toast('Tarih ileride olmalı.'); return setRace({id:'custom', name:n, date:dt}, ds); }
   if(d.act==='racesOpen'){ renderRaces(); return go('races'); }
   if(d.act==='ztFile'){ const i=$('ztFileIn'); i&&i.click(); return; }
+  if(d.act==='grOpen'){ renderGR(); return go('gps'); }
+  if(d.act==='grStart') return grStart();
+  if(d.act==='grPause') return grPause();
+  if(d.act==='grResume') return grResume();
+  if(d.act==='grStop') return grStop();
+  if(d.act==='grSave') return grSave();
+  if(d.act==='grDiscard'){ GR.st='idle'; GR.res=null; renderGR(); return toast('Kayıt silindi.'); }
   if(d.act==='ztOpen'){ return ztOpen(); }
   if(d.act==='ztGo'){ return ztGo(); }
   if(d.act==='ztEnd'){ return ztFinish(); }
@@ -5436,6 +5445,110 @@ document.addEventListener('click', e=>{
   if(b.dataset.racesel){ RACE_SEL=b.dataset.racesel; return renderRaces(); }
   const r=(RACE_LIST||RACES).find(x=>x.id===b.dataset.race); if(r) setRace(r, b.dataset.rd);
 });
+
+/* ---------- TELEFONLA GPS KOŞU KAYDI ----------
+   Konum yalnızca cihazda işlenir. Hatalı noktalar ayıklanır: doğruluk >25 m, ani sıçrama (>7 m/sn) ve 2 m altı titreme. */
+const GR = { st:'idle', pts:[], dist:0, t0:0, paused:0, pauseAt:0, watch:null, timer:null, splits:[], nextKm:1, lock:null, last:null, err:'' };
+function grHav(a,b){ const R=6371000, r=Math.PI/180, dLa=(b.lat-a.lat)*r, dLo=(b.lon-a.lon)*r; const h=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function grEl(){ if(!GR.t0) return 0; const now = GR.st==='paused'?GR.pauseAt:Date.now(); return (now-GR.t0-GR.paused)/1000; }
+function grPace(secPerKm){ if(!isFinite(secPerKm)||secPerKm<=0||secPerKm>1800) return '–:–'; const m=Math.floor(secPerKm/60), s=Math.round(secPerKm%60); return `${m}:${String(s===60?59:s).padStart(2,'0')}`; }
+function grCur(){ // son 30 sn tempo
+  const now=Date.now(), w=GR.pts.filter(p=>p.t>=now-30000 && !p.gap); if(w.length<2) return NaN;
+  let d=0; for(let i=1;i<w.length;i++) d+=grHav(w[i-1],w[i]); return d>15 ? ((w[w.length-1].t-w[0].t)/1000)/(d/1000) : NaN;
+}
+function grTarget(){ try{ const s=plan().week[dowIdx()]; return s&&s.cat==='run'&&plan().c.paces ? (s.kind==='hard'?null:plan().c.paces.E) : null; }catch(e){ return null; } }
+function grOnPos(pos){
+  if(GR.st!=='run') return;
+  const c=pos.coords, p={lat:c.latitude, lon:c.longitude, t:Date.now(), acc:c.accuracy};
+  GR.acc=Math.round(c.accuracy);
+  if(c.accuracy>25) return paintGR();
+  const L=GR.last;
+  if(L){ const d=grHav(L,p), dt=(p.t-L.t)/1000; if(dt<=0) return; if(d<2) return paintGR(); if(d/dt>7) return paintGR();
+    GR.dist+=d;
+    while(GR.dist>=GR.nextKm*1000){ const el=grEl(), prev=GR.splits.reduce((a,x)=>a+x.sec,0), sec=el-prev; GR.splits.push({km:GR.nextKm, sec}); ztSay(`${GR.nextKm} kilometre. Bu kilometre ${grPace(sec).replace(':',' dakika ')} saniye.`); GR.nextKm++; } }
+  GR.last=p; GR.pts.push(p); paintGR();
+}
+function grWatch(){
+  try{ navigator.geolocation.clearWatch(GR.watch); }catch(e){}
+  GR.watch=navigator.geolocation.watchPosition(p=>{ GR.err=''; grOnPos(p); }, e=>{
+    if(e.code===1){ GR.err='Konum izni verilmedi. Ayarlar → Gizlilik → Konum Servisleri’nden izin ver.'; return paintGR(); }
+    GR.err='Konum aranıyor… Açık alanda birkaç saniye bekle.'; paintGR(); setTimeout(()=>{ if(GR.st==='run') grWatch(); }, 3000);
+  }, {enableHighAccuracy:true, maximumAge:1000});
+}
+function grStart(){
+  if(!('geolocation' in navigator)) { GR.err='Bu cihazda konum servisi yok.'; return renderGR(); }
+  GR.st='run'; GR.pts=[]; GR.dist=0; GR.t0=Date.now(); GR.paused=0; GR.splits=[]; GR.nextKm=1; GR.last=null; GR.err=''; GR.acc=null;
+  try{ Voice.unlock&&Voice.unlock(); }catch(e){}
+  try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>GR.lock=l).catch(()=>{}); }catch(e){}
+  grWatch();
+  clearInterval(GR.timer); GR.timer=setInterval(paintGR, 1000);
+  ztSay('Kayıt başladı. İyi koşular.'); renderGR();
+}
+function grPause(){ if(GR.st!=='run') return; GR.st='paused'; GR.pauseAt=Date.now(); ztSay('Duraklatıldı.'); renderGR(); }
+function grResume(){ if(GR.st!=='paused') return; GR.paused+=Date.now()-GR.pauseAt; GR.st='run'; if(GR.last) GR.last={...GR.last, t:Date.now()}; GR.pts.push({...(GR.last||{}), gap:true, t:Date.now()}); ztSay('Devam.'); renderGR(); }
+function grStop(){
+  if(GR.st==='paused') grResume();
+  try{ navigator.geolocation.clearWatch(GR.watch); }catch(e){} clearInterval(GR.timer); try{ GR.lock&&GR.lock.release(); }catch(e){}
+  const sec=grEl(), km=GR.dist/1000;
+  GR.res={date:TODAY, start:new Date(GR.t0).toISOString(), sec, km, pace: km>0? sec/km : NaN, splits:GR.splits.slice(), rest: km - GR.splits.length};
+  GR.st='done'; ztSay(`Koşu bitti. ${km.toFixed(2).replace('.',' virgül ')} kilometre.`); renderGR();
+}
+function grSave(){
+  const r=GR.res; if(!r) return;
+  const minutes=Math.max(1,Math.round(r.sec/60));
+  const rec={date:r.date, start:r.start, name:`Koşu (telefon GPS) · ${r.km.toFixed(2).replace('.',',')} km`, minutes, distKm:Math.round(r.km*100)/100, paceSec:Math.round(r.pace)||null, splits:r.splits, source:'gps'};
+  const list=Store.get('sessions',[]); if(!list.some(s=>s.start===rec.start)){ list.unshift(rec); Store.set('sessions', list.slice(0,1000)); }
+  // Rota yalnızca bu cihazda, son 20 koşu
+  try{ const routes=Store.get('gpsRoutes',{},true)||{}; const keep=Object.keys(routes).sort().slice(-19); const nr={}; keep.forEach(k=>nr[k]=routes[k]); nr[rec.start]=GR.pts.filter((p,i)=>!p.gap && i%2===0).map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)]); Store.set('gpsRoutes', nr, true); }catch(e){}
+  GR.st='idle'; GR.res=null;
+  const w=weekState(), t=dowIdx(), s=plan().week[t];
+  if(s && s.cat==='run' && !(w.done||[]).includes(t)){ w.done=[...new Set([...(w.done||[]), t])]; saveWeek(w); go('today'); renderToday(); renderPlan(); toast('Koşu kaydedildi ve bugünün antrenmanı tamamlandı.'); return askRunFeedback(); }
+  go('today'); renderToday(); renderPlan(); toast('Koşu kaydedildi.');
+}
+function grRouteSVG(pts){
+  const P=pts.filter(p=>!p.gap); if(P.length<2) return '';
+  const lat0=P[0].lat*Math.PI/180, xy=P.map(p=>[p.lon*Math.cos(lat0), -p.lat]);
+  const xs=xy.map(a=>a[0]), ys=xy.map(a=>a[1]), mnx=Math.min(...xs), mny=Math.min(...ys), w=Math.max(...xs)-mnx||1e-6, h=Math.max(...ys)-mny||1e-6, sc=280/Math.max(w,h);
+  const d=xy.map((a,i)=>`${i?'L':'M'}${(10+(a[0]-mnx)*sc).toFixed(1)} ${(10+(a[1]-mny)*sc).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#2F55FF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
+}
+function renderGR(){
+  const el=$('tab-gps'); if(!el) return;
+  const css=`<style>.grrun{position:fixed;inset:0;z-index:60;background:#07080b;color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+    .grrun .top{display:flex;justify-content:space-between;align-items:center;color:#9aa3b2;font-size:14px}.grrun .big{font-size:clamp(70px,24vw,128px);font-weight:900;line-height:1;letter-spacing:-.02em;margin-top:10px}.grrun .big small{font-size:.25em;color:#9aa3b2;margin-left:6px;font-weight:700}
+    .grrun .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.grrun .g3 div{background:#11151d;border-radius:14px;padding:12px}.grrun .g3 span{display:block;font-size:12px;color:#9aa3b2}.grrun .g3 b{font-size:24px;font-variant-numeric:tabular-nums}
+    .grrun .acts{margin-top:auto;display:grid;gap:10px}.grrun .acts button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;border:0}.grrun .go{background:#2F55FF;color:#fff}.grrun .alt{background:#1b1f27;color:#fff}.grrun .stop{background:#e83b46;color:#fff}
+    .grrun .msg{color:#9aa3b2;font-size:14px;margin-top:10px;min-height:20px}.grsum table{width:100%;border-collapse:collapse;font-size:15px}.grsum td{padding:6px 4px;border-bottom:1px solid var(--line)}</style>`;
+  if(GR.st==='done'){ const r=GR.res;
+    el.innerHTML=css+`<div class="card grsum"><h2 style="font-size:24px;font-weight:850;margin:0 0 8px">Koşu özeti</h2>
+      <div class="zt"><div class="res" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div style="background:var(--el);border-radius:14px;padding:12px"><span class="tiny mute">Mesafe</span><br><b style="font-size:20px">${r.km.toFixed(2).replace('.',',')} km</b></div><div style="background:var(--el);border-radius:14px;padding:12px"><span class="tiny mute">Süre</span><br><b style="font-size:20px">${ztFmt(r.sec)}</b></div><div style="background:var(--el);border-radius:14px;padding:12px"><span class="tiny mute">Ort. tempo</span><br><b style="font-size:20px">${grPace(r.pace)}</b></div></div></div>
+      <div style="margin:12px 0">${grRouteSVG(GR.pts)}</div>
+      ${r.splits.length?`<table><tr><td><b>Km</b></td><td><b>Tempo</b></td></tr>${r.splits.map(x=>`<tr><td>${x.km}</td><td>${grPace(x.sec)} /km</td></tr>`).join('')}</table>`:''}
+      <p class="tiny mute" style="margin:10px 0 0">Rota yalnızca bu telefonda saklanır; sunucuya gönderilmez.</p>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn gold" data-act="grSave">Kaydet</button><button class="btn" data-act="grDiscard">Kaydetme</button></div></div>`; return; }
+  if(GR.st==='idle'){
+    const tgt=grTarget();
+    el.innerHTML=css+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Koşuyu telefonla kaydet</h2>
+      <p class="small mute" style="margin:0 0 10px">Saatin yoksa telefonun GPS’i mesafeni, süreni ve temponu ölçer. Her kilometrede temponu sesli söyler.</p>
+      ${tgt?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
+      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li><b>Şimdilik ekran açık kalmalı:</b> tarayıcı sürümünde ekran kapanınca kayıt durur. Mağaza uygulamasında arka planda devam edecek.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
+      ${GR.err?`<div class="banner warn">${esc(GR.err)}</div>`:''}
+      <button class="btn gold lg" style="width:100%" data-act="grStart">Kaydı başlat</button>
+      <p class="tiny mute" style="margin:8px 0 0;text-align:center">Konum yalnızca telefonunda işlenir.</p></div>`; return; }
+  el.innerHTML=css+`<div class="grrun" id="grRun"><div class="top"><span id="grSt">${GR.st==='paused'?'Duraklatıldı':'Kayıtta'}</span><span id="grAcc"></span></div>
+    <div class="big"><span id="grDist">0,00</span><small>km</small></div>
+    <div class="g3"><div><span>Süre</span><b id="grTime">0:00</b></div><div><span>Anlık tempo</span><b id="grCur">–:–</b></div><div><span>Ortalama</span><b id="grAvg">–:–</b></div></div>
+    ${grTarget()?`<p class="msg">Hedef: ${esc(grTarget())} /km</p>`:''}<p class="msg" id="grMsg"></p>
+    <div class="acts">${GR.st==='paused'?`<button class="go" data-act="grResume">Devam et</button>`:`<button class="alt" data-act="grPause">Duraklat</button>`}<button class="stop" data-act="grStop">Bitir</button></div></div>`;
+  paintGR();
+}
+function paintGR(){
+  if(!$('grRun')) return; const el=grEl(), km=GR.dist/1000;
+  $('grDist').textContent=km.toFixed(2).replace('.',','); $('grTime').textContent=ztFmt(el);
+  $('grCur').textContent=GR.st==='run'?grPace(grCur()):'–:–'; $('grAvg').textContent=km>0.05?grPace(el/km):'–:–';
+  $('grAcc').textContent=GR.acc?`GPS ±${GR.acc} m`:'GPS aranıyor…'; $('grMsg').textContent=GR.err||(GR.acc>25?'Konum zayıf; açık alana geç.':'');
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && (GR.st==='run'||GR.st==='paused')){ try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>GR.lock=l).catch(()=>{}); }catch(e){} } });
 
 /* ---------- KOŞU REHBERİ SAYFASI ---------- */
 function renderGuide(){
