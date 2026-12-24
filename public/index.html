@@ -1461,6 +1461,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
+    const eqDay=(wk.equip||{})[d], pOrig=p; if(eqDay && eqDay!==p.equip){ p={...p, equip:eqDay}; c.p=p; }
     // Gün bazında zemin: kullanıcı o gün için seçtiyse o; "ikisi de" diyene öneri: kolay/uzun dışarıda, hız seansları bantta
     const chosen = (wk.surf||{})[d], base = (p.ans&&p.ans.surf)||'both';
     c.daySurf = s.cat==='run' ? (chosen || (base==='both' ? (/INT|THR|FART/.test(inst.sid) ? 'tm' : 'out') : null)) : null;
@@ -1482,7 +1483,8 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
           .map(row=>checkExercise(row,p,inj,flags)).filter(Boolean).filter(x=>!r.ex.some(y=>y.id===x.id));
         add.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else x.load=null; });
         r.ex = r.ex.concat(add); } }
-    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
+    const eqUsed=p.equip; p=pOrig; c.p=pOrig;
+    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r, eqDay:eqUsed, eqChosen:!!eqDay};
   });
   // Pro düzeltici program: 3D test bulgularına göre ısınma blokları (en fazla 3 gün, gün başına 3 hareket)
   const corr = flags.corrective || [];
@@ -2925,7 +2927,7 @@ const plan = () => {
   const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
   const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
   const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act, surf:w.surf});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act, surf:w.surf, equip:w.equip});
   P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
@@ -3349,8 +3351,8 @@ function recHTML(res){
     </details>`).join('')}</div>`;
 }
 
-function optStrHTML(){
-  const eq=profile.equip||'none', inj=new Set(profile.injuries||[]);
+function optStrHTML(eqDay){
+  const eq=eqDay||profile.equip||'none', inj=new Set(profile.injuries||[]);
   const nm=id=>{ let e=EX[id]; if(!e) return null; if((e.s||[]).some(x=>inj.has(x)) && e.alt && EX[e.alt]) e=EX[e.alt]; return e.n[eq]||e.n.all||e.n.none||Object.values(e.n)[0]; };
   const list=[['calf','2 × 12/bacak'],['split','2 × 8/bacak'],['sideplank','2 × 30 sn/yön'],['bridgeIso','2 × 30 sn']].map(([id,d])=>{ const n=nm(id); return n?`<li><b>${esc(n)}</b> · ${d}</li>`:''; }).join('');
   return `<details class="optstr"><summary><span style="flex:1">İsteğe bağlı: 15 dk kuvvet</span><span class="wcn">göster</span></summary>
@@ -3366,6 +3368,7 @@ function sessionHTML(s, big, inCard){
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
     ${s.surfDay && s.d!=null && s.d>=dowIdx() && !(weekState().done||[]).includes(s.d) ? `<div class="surfq"><span>${s.surfChosen?'Koşu yeri':'Nerede koşacaksın?'}</span><button data-act="surfSet" data-d="${s.d}" data-v="out" aria-pressed="${s.surfDay==='out'}">Dışarıda</button><button data-act="surfSet" data-d="${s.d}" data-v="tm" aria-pressed="${s.surfDay==='tm'}">Koşu bandında</button></div>` : ''}
+    ${(s.ex||[]).length && ['strength','power','run','plyo'].includes(s.cat) && s.d!=null && s.d>=dowIdx() && !(weekState().done||[]).includes(s.d) ? `<div class="surfq"><span>${s.eqChosen?'Kuvvet yeri':'Kuvveti nerede yapacaksın?'}</span>${[['gym','Spor salonu'],['home','Evde (dambıl)'],['none','Ekipmansız / dış alan']].map(([k,l])=>`<button data-act="eqSet" data-d="${s.d}" data-v="${k}" aria-pressed="${s.eqDay===k}">${l}</button>`).join('')}</div>` : ''}
     ${warmHTML(s)}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
@@ -3374,7 +3377,7 @@ function sessionHTML(s, big, inCard){
         <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
-    ${s.optStr?optStrHTML():''}
+    ${s.optStr?optStrHTML(s.eqDay):''}
     ${coolHTML(s)}`;
 }
 
@@ -5102,6 +5105,7 @@ document.addEventListener('click', e=>{
   if(d.act==='grSave') return grSave();
   if(d.act==='grDiscard'){ GR.st='idle'; GR.res=null; renderGR(); return toast('Kayıt silindi.'); }
   if(d.act==='dlgClose'){ $('dlg').classList.add('hidden'); return; }
+  if(d.act==='eqSet'){ const w=weekState(); w.equip={...(w.equip||{}), [+d.d]:d.v}; saveWeek(w); renderPlan(); renderToday(); return toast(({gym:'Hareketler spor salonuna göre ayarlandı.',home:'Hareketler dambılla eve göre ayarlandı.',none:'Hareketler ekipmansız yapılacak şekilde ayarlandı.'})[d.v]); }
   if(d.act==='surfSet'){ const w=weekState(); w.surf={...(w.surf||{}), [+d.d]:d.v}; saveWeek(w); renderPlan(); renderToday(); return toast(d.v==='tm'?'Koşu bandına göre ayarlandı: hız km/s, eğim %1.':'Dışarıya göre ayarlandı: tempo dk/km.'); }
   if(d.act==='actOpen'){ return openActual(+d.d); }
   if(d.actt){ ACT.sid=d.actt; ACT.min=(($('act_min')||{}).value)||''; return paintActual(); }

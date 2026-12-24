@@ -257,6 +257,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
+    const eqDay=(wk.equip||{})[d], pOrig=p; if(eqDay && eqDay!==p.equip){ p={...p, equip:eqDay}; c.p=p; }
     // Gün bazında zemin: kullanıcı o gün için seçtiyse o; "ikisi de" diyene öneri: kolay/uzun dışarıda, hız seansları bantta
     const chosen = (wk.surf||{})[d], base = (p.ans&&p.ans.surf)||'both';
     c.daySurf = s.cat==='run' ? (chosen || (base==='both' ? (/INT|THR|FART/.test(inst.sid) ? 'tm' : 'out') : null)) : null;
@@ -278,7 +279,8 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
           .map(row=>checkExercise(row,p,inj,flags)).filter(Boolean).filter(x=>!r.ex.some(y=>y.id===x.id));
         add.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else x.load=null; });
         r.ex = r.ex.concat(add); } }
-    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r};
+    const eqUsed=p.equip; p=pOrig; c.p=pOrig;
+    return {d, sid:inst.sid, name:nm, kind:s.kind, cat:s.cat, missed:!!inst.missed, locked:!!inst.locked, ...r, eqDay:eqUsed, eqChosen:!!eqDay};
   });
   // Pro düzeltici program: 3D test bulgularına göre ısınma blokları (en fazla 3 gün, gün başına 3 hareket)
   const corr = flags.corrective || [];
