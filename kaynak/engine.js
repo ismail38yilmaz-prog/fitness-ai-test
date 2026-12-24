@@ -156,6 +156,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const start = wk.start ?? null;               // kurulum bu hafta yapıldıysa: ilk antrenman günü
   const pull = wk.pull ?? null;                 // "bugün çalışmak istiyorum"
   if(start!=null) for(let d=0; d<start; d++) week[d]={pre:true};
+  Object.entries(wk.ext||{}).forEach(([d,sid])=>{ d=+d; if(start!=null && d<start && GENERIC[sid]) week[d]={sid, locked:true, ext:true}; });  // başlamadan önce yapılan antrenman: yük hesabına girer, hedefe sayılmaz
   const S = sid => b.sessions[sid] || GENERIC[sid];
   const hardLike = sid => { const s=S(sid); return s.kind==='hard' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };
   const isHardDay = d => { d=(d+7)%7; return match.has(d) || (week[d] && week[d].sid && !week[d].missed && hardLike(week[d].sid)); };
@@ -302,6 +303,9 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
 
 /* Branştan bağımsız oturumlar */
 const GENERIC = {
+  X_EASY:{name:'Kolay antrenman (kendi kaydın)',kind:'easy',cat:'run',build:()=>({rpe:'3–4',lines:['Programın dışında yaptığın kolay antrenman.']})},
+  X_HARD:{name:'Zorlu koşu (kendi kaydın)',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın zorlu koşu (interval, eşik, yarış ya da uzun koşu).']})},
+  X_STR:{name:'Ağır kuvvet (kendi kaydın)',kind:'mod',cat:'strength',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın ağır kuvvet antrenmanı (örn. deadlift, squat).']})},
   EXT_MATCH:{name:'Maç / etkinlik',kind:'hard',cat:'match',build:()=>({rpe:'8',lines:['Bugün yüksek yoğunluklu bir maç ya da etkinliğin var; bu da antrenman sayılır.','Öncesinde 15–20 dk dinamik ısınma, sonrasında sıvı ve karbonhidrat + protein.']})}
 };
 

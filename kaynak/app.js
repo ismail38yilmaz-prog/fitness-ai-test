@@ -74,12 +74,14 @@ const plan = () => {
     const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, start});
     w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
   }
-  for(let d=0; d<=t; d++) locked[d] = w.snap[d];
+  const act = w.actual||{};
+  for(let d=0; d<=t; d++) locked[d] = act[d] || w.snap[d];
   // Geçmiş günde planlanıp yapıldığı işaretlenmeyen seans "yapılmadı" sayılır; haftanın kalanına taşınır (yer varsa).
   const logged = new Set(Store.get('sessions',[]).map(x=>x.date)), wk0 = weekKey();
-  const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
-  const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])];
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:t, locked, start, pull, prefer:w.prefer});
+  const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
+  const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
+  const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act});
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -208,6 +210,8 @@ const OB_GOALS = [
 const goalOf = p => p.branch==='running' ? 'run' : p.branch==='posture' ? 'post' : p.branch==='strength' ? ((p.ans||{}).goal==='gen' ? 'fit' : 'str') : null;
 function applyGoal(d, g){ const G=OB_GOALS.find(x=>x[0]===g); if(!G) return; d.obGoal=g; d.branch=G[4]; d.ans={...(d.ans||{}), ...G[5]};
   if(g==='str' && (!d.ans.goal || d.ans.goal==='gen')) d.ans.goal='hyp'; }
+const FREQ_REC={beg:[3,3,4],int:[4,3,5],adv:[5,4,6]};
+function freqHint(days, lvl){ const r=FREQ_REC[lvl]||FREQ_REC.beg; if(days>r[2]) return `<span class="warn">Seviyen için haftada ${r[1]}–${r[2]} gün önerilir. ${days} gün, dinlenme fırsatını azaltır ve sakatlık riskini artırır.</span>`; if(days<r[1]) return `Seviyen için haftada ${r[1]}–${r[2]} gün önerilir. ${days} günle de ilerlersin, daha yavaş.`; return `Seviyen için uygun: önerilen haftada ${r[1]}–${r[2]} gün.`; }
 const OB_STEPS = ['intro','branch','intake','level','days','equip','body','watch','done'];
 function obStart(skipIntro, br){
   OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
@@ -252,7 +256,7 @@ function obRender(){
     }).join('')}</div>`;
   }
   if(step==='level') h=`<h2 class="disp">Seviyen?</h2><p class="q">Yük ve hareket seçimi buna göre ayarlanır.</p><div class="opts">${[['beg','Başlangıç','Düzenli antrenman 1 yıldan az'],['int','Orta','1–3 yıl, düzenli'],['adv','İleri','3+ yıl, yapılandırılmış program']].map(o=>opt('oblevel',o[0],d.level,o[1],o[2])).join('')}</div>`;
-  if(step==='days') h=`<h2 class="disp">Haftada kaç gün?</h2><p class="q">Gerçekçi ol; düzenlilik, çok günden daha önemli.</p><div class="num"><button data-ob="dminus" aria-label="Azalt">−</button><output>${d.days}</output><button data-ob="dplus" aria-label="Artır">+</button></div><p class="small mute" style="text-align:center">${d.days} antrenman günü, ${7-d.days} dinlenme günü</p>`;
+  if(step==='days') h=`<h2 class="disp">Haftada kaç gün?</h2><p class="q">Gerçekçi ol; düzenlilik, çok günden daha önemli.</p><div class="num"><button data-ob="dminus" aria-label="Azalt">−</button><output>${d.days}</output><button data-ob="dplus" aria-label="Artır">+</button></div><p class="small mute" style="text-align:center">${d.days} antrenman günü, ${7-d.days} dinlenme günü</p><p class="small" style="text-align:center;max-width:46ch;margin:8px auto 0">${freqHint(d.days, d.level||'beg')}</p><p class="tiny mute" style="text-align:center;max-width:46ch;margin:6px auto 0">Yeni başlayanlar için haftada 3 gün, aralarda dinlenmeyle en güvenli başlangıçtır; ağır kuvvet ya da zorlu koşudan sonra kasların toparlanması 48–72 saat sürer.</p>`;
   if(step==='schedule'){
     const r=d.recurring||{busy:[],match:[]}, st=k=>(r.match||[]).includes(k)?'match':(r.busy||[]).includes(k)?'busy':'free';
     h=`<h2 class="disp">Haftan nasıl geçiyor?</h2><p class="q">Her hafta düzenli olarak meşgul olduğun günler ya da maçın (halı saha, lig maçı) varsa işaretle. Dokundukça değişir: Müsait → Meşgul → Maç.</p>
@@ -690,7 +694,7 @@ function todayCardHTML(ad, sess, dow){
     ${done?`<div class="row" style="margin-top:18px"><span class="pill ok">✓ Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button></div>`
       : skip?`<div class="row" style="margin-top:18px">${dayActions()}</div>`
       : `<button class="btn gold lg tgo" data-act="gpStart">${nEx?'Antrenmanı başlat':'Antrenmanı başlat ve kaydet'}</button>
-         <div class="row tsec">${s.cat==='run' && (profile.ans||{}).surf!=='tm' ? '<button class="btn sm" data-act="grOpen">GPS ile kaydet</button>' : ''}<button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
+         <div class="row tsec">${s.cat==='run' && (profile.ans||{}).surf!=='tm' ? '<button class="btn sm" data-act="grOpen">GPS ile kaydet</button>' : ''}<button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="actOpen" data-d="${dow}">Başka antrenman yaptım</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
          ${postponeHTML(dow)}`}
     <div id="exDetail" style="margin-top:16px">${sessionHTML(s, false, true)}</div>
   </div>`;
@@ -915,8 +919,8 @@ function renderPlan(){
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
-    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button>` : s.d===dow ? dayActions() : '';
-    if(s.pre) return `<div class="day pre" id="d${s.d}"><b>${DAYS[s.d]}</b><span>Program başlamadan önce</span></div>`;
+    const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button><button class="btn sm" data-act="actOpen" data-d="${s.d}">Başka antrenman yaptım</button>` : s.d===dow ? dayActions() : '';
+    if(s.pre || s.ext) return `<div class="day pre" id="d${s.d}"><b>${DAYS[s.d]}</b>${s.ext?`<span>${esc(s.name)}</span>`:`<button class="lnk" data-act="actOpen" data-d="${s.d}">Bu gün antrenman yaptım</button>`}</div>`;
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
@@ -985,7 +989,7 @@ function renderProfile(){
   <div class="blk"><h3>Seviye ve zaman</h3><div class="pf">
     <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Antrenman seviyesi</span><div class="seg2">${[['beg','Başlangıç'],['int','Orta'],['adv','İleri']].map(([v,l])=>`<button data-set="level" data-v="${v}" aria-pressed="${p.level===v}">${l}</button>`).join('')}</div>
       <div class="tiny mute" style="margin-top:6px">Başlangıç: düzenli antrenman &lt; 1 yıl. İleri: 3+ yıl, yapılandırılmış program.</div></div>
-    <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Haftada kaç gün?</span><div class="seg2">${[2,3,4,5,6].map(v=>`<button data-set="days" data-v="${v}" aria-pressed="${+p.days===v}">${v}</button>`).join('')}</div></div>
+    <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Haftada kaç gün?</span><div class="seg2">${[2,3,4,5,6].map(v=>`<button data-set="days" data-v="${v}" aria-pressed="${+p.days===v}">${v}</button>`).join('')}</div><p class="tiny" style="margin:6px 0 0">${freqHint(+p.days, p.level)}</p></div>
     <div><span class="l tiny mute" style="font-weight:700;display:block;margin-bottom:5px">Ekipman</span><div class="seg2">${[['gym','Salon'],['home','Ev'],['none','Yok']].map(([v,l])=>`<button data-set="equip" data-v="${v}" aria-pressed="${p.equip===v}">${l}</button>`).join('')}</div></div>
   </div></div>
 
@@ -1083,10 +1087,27 @@ async function acAuth(kind){
 /* İlk 7 gün: tanıma (kalibrasyon) haftası */
 function calibDay(){ const sd=profile.startDate; if(!sd || sd==='2000-01-01' || sd>TODAY) return sd>TODAY?0:null;
   const n=Math.round((new Date(TODAY+'T12:00')-new Date(sd+'T12:00'))/864e5)+1; return n>=1&&n<=7?n:null; }
+const ACT_TYPES=[['X_EASY','Kolay koşu ya da kolay antrenman','Konuşabildiğin tempoda koşu, yürüyüş, bisiklet'],['X_HARD','Zorlu koşu','Interval, eşik, yarış ya da uzun koşu'],['X_STR','Ağır kuvvet','Deadlift, squat gibi ağır setler']];
+let ACT=null;
+function openActual(d){ ACT={d, sid:null, min:''}; paintActual(); $('dlg').classList.remove('hidden'); }
+function paintActual(){
+  $('dlgBox').innerHTML=`<h3 style="font-size:20px;font-weight:850;margin:0 0 4px">${DAYS[ACT.d]} ne yaptın?</h3><p class="small mute" style="margin:0 0 12px">Plan, gerçekte yaptığın antrenmana göre yeniden kurulur: ağır bir günün ertesine zorlu antrenman konmaz.</p>
+    <div class="grid" style="gap:8px">${ACT_TYPES.map(([k,b,t])=>`<button class="opt" data-actt="${k}" aria-pressed="${ACT.sid===k}" style="${ACT.sid===k?'border-color:var(--gold);background:rgba(225,10,35,.05)':''}"><div><b>${b}</b><span>${t}</span></div></button>`).join('')}</div>
+    <label class="tiny mute" style="display:block;margin-top:12px;font-weight:700">Süre (dakika, isteğe bağlı)<input id="act_min" inputmode="numeric" value="${esc(ACT.min)}" style="margin-top:4px"></label>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn gold" data-act="actSave" ${ACT.sid?'':'disabled'}>Kaydet</button>${(weekState().actual||{})[ACT.d]?'<button class="btn" data-act="actClear">Kaydı sil</button>':''}<button class="btn" data-act="dlgClose">Vazgeç</button></div>`;
+}
+function saveActual(){
+  const w=weekState(), d=ACT.d; w.actual={...(w.actual||{}), [d]:ACT.sid};
+  w.missed=(w.missed||[]).filter(x=>x!==d); w.done=[...new Set([...(w.done||[]), d])];
+  saveWeek(w);
+  const min=parseInt(($('act_min')||{}).value)||null, date=addDays(weekKey(), d), nm=ACT_TYPES.find(x=>x[0]===ACT.sid)[1];
+  if(min){ const list=Store.get('sessions',[]); list.unshift({date, start:new Date().toISOString(), name:nm, minutes:min, source:'manual'}); Store.set('sessions', list.slice(0,1000)); }
+  $('dlg').classList.add('hidden'); renderPlan(); renderToday(); toast('Kaydedildi. Plan buna göre yeniden kuruldu.');
+}
 function firstWeekHTML(P){
   const pre=P.week.filter(s=>s.pre).length; if(!pre) return '';
   const n=P.week.filter(s=>!s.pre&&!s.rest&&!s.busy).length;
-  return `<div class="banner info" style="margin-bottom:12px"><b>İlk haftan</b><p class="small" style="margin:4px 0 0">Programa ${DAYS[pre]} başladın. Bu hafta kalan ${7-pre} günde <b>${n} antrenman</b> var; yeni başlayan haftayı sıkıştırmamak için böyle. Tam program, haftada <b>${profile.days} gün</b>, önümüzdeki pazartesi başlıyor. Aşağıda gelecek haftanın önizlemesi var.</p></div>`;
+  return `<div class="banner info" style="margin-bottom:12px"><b>İlk haftan</b><p class="small" style="margin:4px 0 0">Programa ${DAYS[pre]} başladın. Bu hafta kalan ${7-pre} günde <b>${n} antrenman</b> var; yeni başlayan haftayı sıkıştırmamak için böyle. Tam program, haftada <b>${profile.days} gün</b>, önümüzdeki pazartesi başlıyor. Programdan önceki günlerde ağır bir antrenman yaptıysan o güne dokunup işaretle; plan ertesi güne zorlu antrenman koymaz.</p></div>`;
 }
 function nextWeekHTML(){
   let N; try{ N=buildPlan(profile, flags, rhrBase(), {busy:[], match:weekState().match||[], free:[]}); }catch(e){ return ''; }
@@ -2224,6 +2245,11 @@ document.addEventListener('click', e=>{
   if(d.act==='grStop') return grStop();
   if(d.act==='grSave') return grSave();
   if(d.act==='grDiscard'){ GR.st='idle'; GR.res=null; renderGR(); return toast('Kayıt silindi.'); }
+  if(d.act==='dlgClose'){ $('dlg').classList.add('hidden'); return; }
+  if(d.act==='actOpen'){ return openActual(+d.d); }
+  if(d.actt){ ACT.sid=d.actt; ACT.min=(($('act_min')||{}).value)||''; return paintActual(); }
+  if(d.act==='actSave'){ return saveActual(); }
+  if(d.act==='actClear'){ const w=weekState(); if(w.actual) delete w.actual[ACT.d]; w.done=(w.done||[]).filter(x=>x!==ACT.d); saveWeek(w); $('dlg').classList.add('hidden'); renderPlan(); renderToday(); return toast('Kayıt silindi.'); }
   if(d.act==='ztOpen'){ return ztOpen(); }
   if(d.act==='ztGo'){ return ztGo(); }
   if(d.act==='ztEnd'){ return ztFinish(); }
