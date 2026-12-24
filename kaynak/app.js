@@ -1418,30 +1418,73 @@ const A = {
     seek.oninput = () => this.goFrame(+seek.value);
     v.onloadeddata = () => { const f=this.sel>=0?this.res.findings[this.sel].frame:-1; this.goFrame(f>=0?f:0); };
   },
-  async live(){
+  /* Canlı kamera: telefonu yerleştir → sesli geri sayım → otomatik kayıt → aynı video analizine gönder */
+  async live(facing){
     if(this.busy) return;
-    $('anOut').innerHTML = `<div class="stage mirror" style="aspect-ratio:3/4;max-width:520px"><video id="lVid" muted playsinline autoplay></video><canvas id="lCan"></canvas></div>
-      <div class="row" style="margin-top:8px"><button class="btn" data-act="stopLive">Kamerayı kapat</button><span id="lHud" class="small"></span></div>
-      <p class="tiny mute">Canlı mod anlık açıları gösterir. Ayrıntılı rapor ve hata karesi için video çek.</p>`;
+    this.stopLive();
+    const T = TESTS[this.test], DUR = {run:12, jump:8, sls:10, squat:12}[this.test] || 10;
+    this.facing = facing || this.facing || 'environment';
+    $('anOut').innerHTML = `<div class="stage ${this.facing==='user'?'mirror':''}" id="lStage" style="aspect-ratio:3/4;max-width:520px;position:relative"><video id="lVid" muted playsinline autoplay></video><canvas id="lCan"></canvas>
+        <div id="lBig" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none"></div>
+        <div id="lMsg" style="position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,14,20,.72);color:#fff;border-radius:12px;padding:12px 14px;font-size:clamp(17px,4.6vw,24px);font-weight:800;line-height:1.3">${esc(T.how[this.view]||'Tüm vücudu kadraja al.')}</div></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="btn gold" id="lGo" data-act="liveGo">Testi başlat (${DUR} sn kayıt)</button>
+        <button class="btn" data-act="liveFlip">${this.facing==='user'?'Arka kamera':'Ön kamera'}</button>
+        <button class="btn" data-act="stopLive">Kapat</button></div>
+      <p class="tiny mute" style="margin-top:6px">Telefonu yerleştir, "Testi başlat"a bas. 10 saniyelik sesli geri sayımdan sonra kayıt kendiliğinden başlar, "Test bitti" denince durabilirsin; analiz otomatik yapılır. Telefon uzakta olacağı için sesi sonuna kadar aç ve sessiz modu kapat.</p>`;
+    $('anOut').scrollIntoView({behavior:'smooth', block:'start'});
     let stream;
-    try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false}); }
-    catch(e){ $('anOut').innerHTML = `<div class="banner info"><b>Canlı kamera açılamadı.</b> Bu önizleme ortamı ya da tarayıcı kamera erişimine izin vermiyor. “Video çek” butonu telefonunun kamerasını açar ve aynı analizi yapar. Uygulama kendi alan adında yayınlandığında canlı mod da çalışır.</div>`; return; }
+    try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:this.facing,width:{ideal:1280},height:{ideal:720}},audio:false}); }
+    catch(e){ $('anOut').innerHTML = `<div class="banner info"><b>Kamera açılamadı.</b> Tarayıcı kamera iznini vermedi. Ayarlardan Safari için kamera iznini aç ya da “Video çek” butonunu kullan.</div>`; return; }
     if(!(await this.ensureModel())){ stream.getTracks().forEach(t=>t.stop()); return; }
     this.stream=stream; this.liveOn=true; Pose3D.reset(); try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>this.lock=l).catch(()=>{}); }catch(e){}
     const v=$('lVid'), can=$('lCan'); v.srcObject=stream; await v.play().catch(()=>{});
     const ctx=can.getContext('2d');
+    try{ Voice.on=true; Voice.say(['Kamera hazır.', 'Telefonu yerleştir ve testi başlat butonuna bas.'],{prio:9,cool:0}); }catch(e){}
     const tick = async () => {
       if(!this.liveOn) return;
-      if(v.videoWidth){ can.width=v.videoWidth; can.height=v.videoHeight;
+      if(v.videoWidth && !this.recBusy){ can.width=v.videoWidth; can.height=v.videoHeight;
         const r = await Pose3D.send(v); drawPose(ctx, r.poseLandmarks, can.width, can.height);
-        const m = liveMetrics(r.poseLandmarks, r.poseWorldLandmarks, can.width, can.height);
-        $('lHud') && ($('lHud').textContent = m ? `Diz içe: ${r1(Math.max(0,m.vL??0))}° / ${r1(Math.max(0,m.vR??0))}° · Diz fleksiyonu: ${Math.round(m.fL??0)}° / ${Math.round(m.fR??0)}°` : 'Tüm vücudu kadraja al');
+        this.inFrame = !!(r.poseLandmarks && [23,24,25,26,27,28].every(k=>(r.poseLandmarks[k].visibility??1)>0.5));
       }
       requestAnimationFrame(tick);
     };
     tick();
+    this.liveDur = DUR;
   },
-  stopLive(){ try{this.lock&&this.lock.release();}catch(e){} this.lock=null; this.liveOn=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid')) $('anOut').innerHTML=''; } }
+  async liveGo(){
+    if(!this.stream || this.recBusy) return;
+    const v=$('lVid'), msg=t=>{ const m=$('lMsg'); if(m) m.textContent=t; }, big=t=>{ const b=$('lBig'); if(b) b.textContent=t; };
+    const say = a => { try{ Voice.on=true; Voice.say(a,{prio:9,cool:0}); }catch(e){} };
+    const wait = ms => new Promise(r=>setTimeout(r,ms));
+    $('lGo') && ($('lGo').disabled=true);
+    const runTxt = this.test==='run' ? 'Bandı çalıştır ve rahat tempoda koşmaya başla.' : this.test==='jump' ? 'Sıçramaya hazırlan.' : 'Pozisyonunu al.';
+    say(['On saniye içinde yerini al.', runTxt]); msg(`10 sn içinde yerini al. ${runTxt}`);
+    for(let n=10;n>0;n--){ if(!this.liveOn) return; big(n); if(n<=3) say([String(n)]); await wait(1000); }
+    if(!this.liveOn) return;
+    big(''); 
+    const mime = ['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)) || '';
+    let rec; const chunks=[];
+    try{ rec = new MediaRecorder(this.stream, mime?{mimeType:mime, videoBitsPerSecond:4e6}:undefined); }catch(e){ msg('Bu tarayıcı kamerayı kaydedemiyor. “Video çek” butonunu kullan.'); return; }
+    rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(r=>rec.onstop=r);
+    rec.start(250); this.recBusy=false;
+    const goTxt = this.test==='run' ? 'Kayıt başladı. Koşmaya devam et.' : this.test==='jump' ? 'Kayıt başladı. Şimdi sıçra.' : 'Kayıt başladı. Hareketi yap.';
+    say([goTxt]); msg(goTxt);
+    const D=this.liveDur||10;
+    for(let s=D;s>0;s--){ if(!this.liveOn){ try{rec.stop();}catch(e){} return; } big(s<=3?s:''); const b=$('lBig'); if(b) b.style.fontSize=s<=3?'72px':'96px'; msg(`● Kayıt: ${D-s+1}/${D} sn`); if(s===Math.ceil(D/2)) say(['Güzel, devam.']); await wait(1000); }
+    try{ rec.stop(); }catch(e){}
+    await done; big('');
+    const endTxt = this.test==='run' ? 'Test bitti. Bandı yavaşlatıp durabilirsin. Analiz ediliyor.' : 'Test bitti. Durabilirsin. Analiz ediliyor.';
+    say([endTxt]); msg(endTxt); big('✓');
+    const type = (rec.mimeType||mime||'video/webm').split(';')[0];
+    const file = new File([new Blob(chunks,{type})], 'canli.'+(type.includes('mp4')?'mp4':'webm'), {type});
+    this.stopLive(true);
+    await this.onFile(file);
+    say(['Analiz tamamlandı. Sonuçlar ekranda.']);
+    $('anOut') && $('anOut').scrollIntoView({behavior:'smooth', block:'start'});
+  },
+  stopLive(keep){ try{this.lock&&this.lock.release();}catch(e){} this.lock=null; this.liveOn=false; this.recBusy=false; if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if($('lVid') && !keep) $('anOut').innerHTML=''; } }
 };
 
 function withConsent(fn){
@@ -2018,7 +2061,9 @@ document.addEventListener('click', e=>{
   if(d.act==='bdScan') return anaGate(()=>withConsent(()=>BD.scan()));
   if(d.act==='bdScanClose') return BD.scanStop();
   if(d.act==='pick'){ const inp = d.cap?$('fileCap'):$('fileGal'); return anaGate(()=>withConsent(()=>inp.click())); }
-  if(d.act==='live') return anaGate(()=>withConsent(()=>{ anaUse(); A.live(); }));
+  if(d.act==='live') return anaGate(()=>withConsent(()=>{ A.live(); }));
+  if(d.act==='liveGo') return anaUse(), A.liveGo();
+  if(d.act==='liveFlip') return A.live(A.facing==='user'?'environment':'user');
   if(d.act==='stopLive'){ A.stopLive(); $('anOut').innerHTML=''; return; }
   if(d.frame!=null){ A.sel=+d.frame; const f=A.res.findings[A.sel]; document.querySelectorAll('.fd').forEach((el,i)=>el.classList.toggle('sel',i===A.sel)); A.goFrame && A.goFrame(Math.max(0,f.frame)); $('pCan').scrollIntoView({behavior:'smooth',block:'center'}); return; }
 });
