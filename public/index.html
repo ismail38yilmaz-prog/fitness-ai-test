@@ -1387,9 +1387,15 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const at = d => { d=(d+7)%7; return week[d] && week[d].sid; };
   let useCoord = true;
   const coordPen = (d, sid) => !useCoord ? 0 : (isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1)) ? 40 : 0) + (isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1)) ? 40 : 0);
+  // Art arda antrenman sınırı: yeni başlayan en fazla 2, diğerleri 3 gün üst üste (haftada 6+ gün seçen hariç)
+  const maxRun = n>=6 ? 3 : (p.level==='beg' ? 2 : 3);
+  const trained = x => x>=0 && x<7 && week[x] && week[x].sid && !week[x].missed && !week[x].pre;
+  const runLen = d => { let k=1, x=d-1; while(trained(x)){ k++; x--; } x=d+1; while(trained(x)){ k++; x++; } return k; };
+  const streakPen = d => { if(n>=6) return 0; const r=runLen(d); return r===maxRun ? 3 : r>maxRun ? 20*(r-maxRun) : 0; };
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
-    const s=S(sid), h=hardLike(sid); let sc = d*0.01;
+    const rl=runLen(d); if(rl>maxRun && n<6 && (n<=4 || today>=0) && b.id!=='strength') return Infinity;
+    const s=S(sid), h=hardLike(sid); let sc = d*0.01 + streakPen(d);
     sc += coordPen(d, sid);
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
     if(wk.prefer && wk.prefer.sid===sid && wk.prefer.day===d) sc -= 20;   // "şu güne ertele"
@@ -1423,7 +1429,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     // Kısıtlı haftada zorlu seanslar yan yana sıkıştırılmaz: yer yoksa bu hafta atlanır
     const constrained = busy.size || match.size || missed.size;
     const cp = coordPen(best[0], sid);
-    if(constrained && hardLike(sid) && best[1]-cp>=4 && placed>0 && b.id!=='strength'){ dropped.push(S(sid).name); continue; }
+    if(constrained && hardLike(sid) && best[1]-cp-streakPen(best[0])>=4 && placed>0 && b.id!=='strength'){ dropped.push(S(sid).name); continue; }
     if(cp) c.notes.push(`${DAYS[best[0]]}: haftan dolu olduğu için zorlu seans kuvvet gününe bitişik geldi; bu seansı RPE 6–7'de tut.`);
     week[best[0]] = {sid}; placed++;
     if(hardLike(sid) && (isHardDay(best[0]-1)||isHardDay(best[0]+1)) && b.id!=='strength') c.notes.push(`${DAYS[best[0]]}: zorlu bir gün başka bir zorlu günün yanına geldi; bu seansta efor RPE 7’yi geçmesin.`);
