@@ -133,6 +133,15 @@ COMMON.heavyMain = (c, id) => {
 const kmhOf = pace => { const m=String(pace).match(/(\d{1,2}):(\d{2})/); if(!m) return null; return 60/(+m[1]+ +m[2]/60); };
 const kmhTxt = pace => { const v=String(pace).match(/\d{1,2}:\d{2}/g)||[]; const k=v.map(kmhOf).filter(Boolean).sort((a,b)=>a-b).map(x=>x.toFixed(1).replace('.',',')); return k.length? [...new Set(k)].join('–')+' km/s' : ''; };
 const surfOf = c => (c.p && c.p.ans && c.p.ans.surf) || 'both'; // soruyu cevaplamamış eski kullanıcılar: tempo + bant hızı birlikte
+/* Kolay koşu hedefi: hız + nabız + "nabız yükselirse yavaşla" kuralı */
+function easyTargets(c, tail=''){
+  const out=[];
+  if(c.paces) out.push(paceLine(c,'Hız',c.paces.E,tail)); else out.push('Hız: cümle kurabildiğin, nefesin kesilmeyen tempo. Kesin hız ve nabız aralığın seviye testinden sonra burada yazar.');
+  if(c.zones){ const top=(String(c.zones.z2).match(/(\d+)\D+(\d+)/)||[])[2];
+    out.push(`Nabız: ${c.zones.z2.replace(' atım/dk','')} atım/dk (Zone 2${c.p.zt&&c.p.zt.hr1?'':', yaşına göre tahmini; testten sonra kesinleşir'}).`);
+    if(top) out.push(`Nabzın ${top} üstüne çıkarsa hızı düşür${surfOf(c)!=='out'?' (bantta 0,5 km/s azalt)':''}; gerekirse 1 dk yürü. Kolay günde hız değil nabız esastır.`); }
+  return out;
+}
 function paceLine(c, label, pace, tail=''){
   const s=surfOf(c), k=kmhTxt(pace);
   if(s==='tm') return `${label}: koşu bandında ${k}, eğim %1 (≈ ${pace} /km)${tail}`;
@@ -216,18 +225,17 @@ const BRANCHES = [
   sessions:{
     R_EASY:{name:'Kolay koşu',kind:'easy',cat:'run',build:(c,i)=>({rpe:'3–4',dur:'',lines:[
       ...(runWalk(c) ? rwLines(c,i,false) : [`${i.km} km rahat tempo — konuşabilecek kadar rahat.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E):'Tempo: nefesin kesilmeden cümle kurabildiğin hız.', surfOf(c)==='both'?'Kolay koşuları mümkünse dışarıda yap: değişen zemin ayak bileğini ve baldırı gerçek koşuya hazırlar. Interval ve test bantta daha kontrollüdür.':'']),
-      c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
+      ...easyTargets(c), surfOf(c)==='both'?'Kolay koşuları mümkünse dışarıda yap: değişen zemin ayak bileğini ve baldırı gerçek koşuya hazırlar. Interval ve test bantta daha kontrollüdür.':'']),
       i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
       ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4 (sprintler 9)',lines:[
-      `${i.km} km kolay koşu.`,
-      surfOf(c)==='tm' ? 'Sonunda 6–8 × 15 sn yokuş: bandı %6–8 eğime al, hızı rahat temponun 3–4 km/s üstüne çıkar; aralarda bandı yavaşlatıp 2 dk yürü.' : 'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
+      `${i.km} km kolay koşu.`, ...easyTargets(c),
+      surfOf(c)==='tm' ? `Sonunda 6–8 × 15 sn yokuş: bandı %6–8 eğime al, hızı ${c.p.zt&&c.p.zt.v1?`${String(Math.round((c.p.zt.v1+3.5)*2)/2).replace('.',',')} km/s`:'rahat temponun 3–4 km/s üstüne'} çıkar; aralarda bandı yavaşlatıp 2 dk yürü.` : 'Sonunda 6–8 × 8–10 sn dik yokuşta sprint; aralarda 2 dk yürüyerek tam dinlen.',
+      'Sprint sırasında nabız yükselir; bu normal. Sprintler arasında nabız kolay bölgeye inmeden yenisine başlama.',
       'Kısa sprintler yorgunluk biriktirmeden kuvvet ve ekonomi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo.`,
-      c.paces?paceLine(c,'Tempo',c.paces.E,' (son 2–3 km biraz canlanabilir)'):'Tempo: rahat, konuşabilir seviyede.', surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
-      c.zones?`Nabız: Zone 2 (${c.zones.z2})`:'',
+      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
       'Her 45 dakikada su; 75 dakikayı geçiyorsa karbonhidrat al.']})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};

@@ -2702,7 +2702,7 @@ function grWatch(){
 }
 function grStart(){
   if(!('geolocation' in navigator)) { GR.err='Bu cihazda konum servisi yok.'; return renderGR(); }
-  GR.st='run'; GR.pts=[]; GR.dist=0; GR.t0=Date.now(); GR.paused=0; GR.splits=[]; GR.nextKm=1; GR.last=null; GR.err=''; GR.acc=null;
+  GR.st='run'; GR.lastAlert=0; GR.alertMsg=''; GR.pts=[]; GR.dist=0; GR.t0=Date.now(); GR.paused=0; GR.splits=[]; GR.nextKm=1; GR.last=null; GR.err=''; GR.acc=null;
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>GR.lock=l).catch(()=>{}); }catch(e){}
   grWatch();
@@ -2756,7 +2756,7 @@ function renderGR(){
     el.innerHTML=css+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Koşuyu telefonla kaydet</h2>
       <p class="small mute" style="margin:0 0 10px">Saatin yoksa telefonun GPS’i mesafeni, süreni ve temponu ölçer. Her kilometrede temponu sesli söyler.</p>
       ${tgt?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
-      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li><b>Şimdilik ekran açık kalmalı:</b> tarayıcı sürümünde ekran kapanınca kayıt durur. Mağaza uygulamasında arka planda devam edecek.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
+      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li><b>Şimdilik ekran açık kalmalı:</b> tarayıcı sürümünde ekran kapanınca kayıt durur. Mağaza uygulamasında arka planda devam edecek.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
       ${GR.err?`<div class="banner warn">${esc(GR.err)}</div>`:''}
       <button class="btn gold lg" style="width:100%" data-act="grStart">Kaydı başlat</button>
       <p class="tiny mute" style="margin:8px 0 0;text-align:center">Konum yalnızca telefonunda işlenir.</p></div>`; return; }
@@ -2767,11 +2767,22 @@ function renderGR(){
     <div class="acts">${GR.st==='paused'?`<button class="go" data-act="grResume">Devam et</button>`:`<button class="alt" data-act="grPause">Duraklat</button>`}<button class="stop" data-act="grStop">Bitir</button></div></div>`;
   paintGR();
 }
+function grCoach(el){
+  // Garmin benzeri uyarı: 20 sn'de bir tempo ve (canlı nabız varsa) nabız kontrolü
+  if(GR.st!=='run' || el<90 || (GR.lastAlert && el-GR.lastAlert<45)) return;
+  const tgt=grTarget(); let msg='';
+  try{ const zt=plan().c.zones, top=zt&&+((String(zt.z2).match(/(\d+)\D+(\d+)/)||[])[2]);
+    if(top && HR.status==='connected' && HR.bpm && HR.bpm>top+2) msg=`Nabzın ${HR.bpm}. Hedefin ${top} altı. Biraz yavaşla.`; }catch(e){}
+  if(!msg && tgt){ const m=String(tgt).match(/(\d+):(\d+)\D+(\d+):(\d+)/); const cur=grCur();
+    if(m && isFinite(cur)){ const fast=+m[1]*60+ +m[2], slow=+m[3]*60+ +m[4];
+      if(cur < fast-10) msg='Hedeften hızlısın. Biraz yavaşla.'; else if(cur > slow+20) msg='Hedefin biraz gerisindesin. Rahatsa hafifçe hızlan.'; } }
+  if(msg){ GR.lastAlert=el; GR.alertMsg=msg; ztSay(msg); }
+}
 function paintGR(){
-  if(!$('grRun')) return; const el=grEl(), km=GR.dist/1000;
+  if(!$('grRun')) return; const el=grEl(), km=GR.dist/1000; grCoach(el);
   $('grDist').textContent=km.toFixed(2).replace('.',','); $('grTime').textContent=ztFmt(el);
   $('grCur').textContent=GR.st==='run'?grPace(grCur()):'–:–'; $('grAvg').textContent=km>0.05?grPace(el/km):'–:–';
-  $('grAcc').textContent=GR.acc?`GPS ±${GR.acc} m`:'GPS aranıyor…'; $('grMsg').textContent=GR.err||(GR.acc>25?'Konum zayıf; açık alana geç.':'');
+  $('grAcc').textContent=GR.acc?`GPS ±${GR.acc} m`:'GPS aranıyor…'; $('grMsg').textContent=GR.err||(GR.acc>25?'Konum zayıf; açık alana geç.':(GR.alertMsg&&el-GR.lastAlert<15?GR.alertMsg:''));
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && (GR.st==='run'||GR.st==='paused')){ try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>GR.lock=l).catch(()=>{}); }catch(e){} } });
 
