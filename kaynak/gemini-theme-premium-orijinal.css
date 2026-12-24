@@ -1,0 +1,211 @@
+/* ==========================================================================
+   FormCoach - Premium Ek Stil Dosyası (theme-premium.css)
+   --------------------------------------------------------------------------
+   Bu dosya yalnızca görsel derinlik ve mikro etkileşim ekler.
+   Mevcut yerleşim (layout), boyut, boşluk veya yazı boyutu kurallarına
+   dokunmaz ve hiçbir kuralda !important kullanmaz.
+
+   İçerik özeti:
+   - .card, .tcard, .goalc : Katmanlı yumuşak gölge, ince kenar rengi ve
+                             üzerine gelince hafif yükselme.
+   - .btn                  : Yumuşak gölge, hover vurgusu, basınca hafif
+                             içe çökme (active) ve klavye odak halkası.
+   - .btn.gold             : Altın tonlu ince gradyan ve sıcak parlama.
+   - .pill                 : Açık gri-beyaz yumuşak geçiş ve hover kenar rengi.
+   - .banner, .phead       : Yumuşak üst derinlik ve ince gradyan.
+   - .stage, .bpt, .warm   : Bilimsel kart yüzeyleri için zarif geçiş ve kenar.
+   - nav.tabs, .topbar     : Yarı saydam temiz yüzey ve çok hafif ayrım gölgesi.
+   - @keyframes fc-settle  : 260 ms altı hafif giriş animasyonu.
+   - prefers-reduced-motion: Hareket azaltma tercihi açıkken animasyonları kapatır.
+   ========================================================================== */
+
+/* Hafif giriş animasyonu (300 ms altında) */
+@keyframes fc-settle {
+  from {
+    opacity: 0.92;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Ana kartlar ve test/hedef kartları: katmanlı gölge ve hafif yükselme */
+.card,
+.tcard,
+.goalc {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbfe 100%);
+  border-color: rgba(29, 59, 184, 0.08);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -6px rgba(29, 59, 184, 0.08);
+  transition:
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    transform 220ms ease;
+}
+
+.card:hover,
+.tcard:hover,
+.goalc:hover {
+  border-color: rgba(47, 85, 255, 0.22);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 14px 32px -8px rgba(29, 59, 184, 0.14);
+  transform: translateY(-2px);
+}
+
+.card:active,
+.tcard:active,
+.goalc:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Standart butonlar: yumuşak derinlik, içe çökme ve erişilebilir odak */
+.btn {
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 6px 16px -4px rgba(29, 59, 184, 0.14);
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    transform 140ms ease,
+    background 180ms ease;
+}
+
+.btn:hover {
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.08),
+    0 10px 22px -4px rgba(29, 59, 184, 0.2);
+}
+
+.btn:active {
+  transform: scale(0.975);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(47, 85, 255, 0.35),
+    0 6px 16px -4px rgba(29, 59, 184, 0.18);
+}
+
+/* Altın vurgulu ana buton: ince gradyan ve sıcak parlama */
+.btn.gold {
+  background: linear-gradient(135deg, #f0cf6b 0%, #e5c158 55%, #d6ae42 100%);
+  border-color: rgba(229, 193, 88, 0.55);
+  box-shadow:
+    0 2px 6px rgba(229, 193, 88, 0.24),
+    0 10px 24px -6px rgba(229, 193, 88, 0.42);
+}
+
+.btn.gold:hover {
+  background: linear-gradient(135deg, #f5d87e 0%, #ebd070 55%, #dcba52 100%);
+  box-shadow:
+    0 4px 10px rgba(229, 193, 88, 0.28),
+    0 14px 28px -6px rgba(229, 193, 88, 0.5);
+}
+
+.btn.gold:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(229, 193, 88, 0.48),
+    0 10px 24px -6px rgba(229, 193, 88, 0.42);
+}
+
+/* Etiket/rozet (.pill) alanları */
+.pill {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f5f9 100%);
+  border-color: rgba(29, 59, 184, 0.14);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 160ms ease;
+}
+
+.pill:hover {
+  border-color: rgba(47, 85, 255, 0.35);
+  box-shadow: 0 3px 10px -2px rgba(29, 59, 184, 0.12);
+}
+
+.pill:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(47, 85, 255, 0.28);
+}
+
+/* Banner ve sayfa başlık kartı (.banner, .phead) */
+.banner,
+.phead {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 245, 249, 0.94) 100%);
+  border-color: rgba(29, 59, 184, 0.1);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 26px -8px rgba(29, 59, 184, 0.1);
+  animation: fc-settle 240ms ease-out both;
+}
+
+/* Analiz sahnesi, madde/nokta kartları ve ısınma kutuları (.stage, .bpt, .warm) */
+.stage,
+.bpt,
+.warm {
+  background: linear-gradient(180deg, rgba(243, 245, 249, 0.72) 0%, rgba(255, 255, 255, 0.95) 100%);
+  border-color: rgba(29, 59, 184, 0.08);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 14px -6px rgba(15, 23, 42, 0.06);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.warm {
+  border-color: rgba(255, 138, 61, 0.22);
+  background: linear-gradient(180deg, rgba(255, 138, 61, 0.06) 0%, rgba(255, 255, 255, 0.96) 100%);
+}
+
+/* Üst çubuk ve alt sekme menüsü (.topbar, nav.tabs) */
+.topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(249, 251, 254, 0.88) 100%);
+  backdrop-filter: blur(12px);
+  border-color: rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.05);
+}
+
+nav.tabs {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(243, 245, 249, 0.96) 100%);
+  backdrop-filter: blur(12px);
+  border-color: rgba(15, 23, 42, 0.07);
+  box-shadow: 0 -4px 18px -6px rgba(15, 23, 42, 0.06);
+}
+
+/* Hareket azaltma tercihine saygı */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .tcard,
+  .goalc,
+  .btn,
+  .btn.gold,
+  .pill,
+  .banner,
+  .phead,
+  .stage,
+  .bpt,
+  .warm {
+    animation: none;
+    transition: none;
+  }
+
+  .card:hover,
+  .tcard:hover,
+  .goalc:hover,
+  .card:active,
+  .tcard:active,
+  .goalc:active,
+  .btn:active {
+    transform: none;
+  }
+}
