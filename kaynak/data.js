@@ -120,7 +120,7 @@ COMMON.heavyMain = (c, id) => {
 /* Koşu bandı: tempo (dk/km) → bant hızı (km/s). Bant %1 eğimde dış koşuya yakın efor verir. */
 const kmhOf = pace => { const m=String(pace).match(/(\d{1,2}):(\d{2})/); if(!m) return null; return 60/(+m[1]+ +m[2]/60); };
 const kmhTxt = pace => { const v=String(pace).match(/\d{1,2}:\d{2}/g)||[]; const k=v.map(kmhOf).filter(Boolean).sort((a,b)=>a-b).map(x=>x.toFixed(1).replace('.',',')); return k.length? [...new Set(k)].join('–')+' km/s' : ''; };
-const surfOf = c => (c.p && c.p.ans && c.p.ans.surf) || 'out';
+const surfOf = c => (c.p && c.p.ans && c.p.ans.surf) || 'both'; // soruyu cevaplamamış eski kullanıcılar: tempo + bant hızı birlikte
 function paceLine(c, label, pace, tail=''){
   const s=surfOf(c), k=kmhTxt(pace);
   if(s==='tm') return `${label}: koşu bandında ${k}, eğim %1 (≈ ${pace} /km)${tail}`;

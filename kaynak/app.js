@@ -407,7 +407,7 @@ function dayActions(){
 }
 function sessionHTML(s, big){
   if(!s || s.rest) return `<div class="mute small">Dinlenme günü. İstersen 20–30 dk yürüyüş ve hafif mobilite.</div>`;
-  const k = kindTxt[s.kind]||kindTxt.mod;
+  const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
   return `
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
@@ -576,7 +576,7 @@ function todayCardHTML(ad, sess, dow){
     if(s && s.pre) return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Programın yarın başlıyor</h3><p class="small mute" style="margin:8px 0 0">Bugün dinlen ya da hafif bir yürüyüş yap. Hazır hissediyorsan hemen başlayabilirsin.</p><button class="btn gold lg tgo" data-act="startToday">Bugün başlamak istiyorum</button></div>`;
     return `<div class="card tcard"><div class="tlab">Bugünün antrenmanı</div><h3 class="disp tname">Dinlenme günü</h3><p class="small mute" style="margin:8px 0 0">İstersen 20–30 dakika yürüyüş ve hafif esneme. Toparlanma da antrenmanın parçası.</p>${skip?`<div class="row" style="margin-top:14px">${dayActions()}</div>`:`<div class="row tsec"><button class="btn sm" data-act="pullToday">Bugün antrenman yapmak istiyorum</button></div>`}</div>`;
   }
-  const k=kindTxt[s.kind]||kindTxt.mod, m=estMin(s), nEx=(s.ex||[]).length;
+  const k=/^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod), m=estMin(s), nEx=(s.ex||[]).length;
   const sub=[nEx?`${nEx} hareket`:'', m?`yaklaşık ${m} dk`:'', (s.lines||[])[0]&&!nEx?esc(s.lines[0]):''].filter(Boolean).join(' · ');
   return `<div class="card tcard">
     <div class="row" style="justify-content:space-between"><span class="tlab">Bugünün antrenmanı</span><span class="pill ${k[1]}">${k[0]}</span></div>
@@ -763,7 +763,7 @@ function renderPlan(){
     goal = `<div class="kv"><span>Mevcut VDOT</span><b>${r1(pc.vdot)}</b></div>`+
       `<div class="kv"><span>Şu anki formunla tahmini ${esc(pc.distName)}</span><b>${esc(pc.pred)}</b></div>`+
       (pc.target?`<div class="kv"><span>Hedef için gereken VDOT</span><b>${r1(pc.target)}</b></div>`:'')+
-      [['Kolay tempo',pc.E],['Eşik tempo',pc.T],['Interval tempo',pc.I]].map(([l,v])=>`<div class="kv"><span>${l}</span><b>${(profile.ans&&profile.ans.surf)==='tm'?`${kmhTxt(v)} <span class="tiny mute" style="font-weight:600">(${v} /km)</span>`:`${v} /km${(profile.ans&&profile.ans.surf)==='both'?` <span class="tiny mute" style="font-weight:600">· bant ${kmhTxt(v)}</span>`:''}`}</b></div>`).join('')+((profile.ans&&profile.ans.surf)&&profile.ans.surf!=='out'?`<p class="tiny mute" style="margin:6px 0 0">Koşu bandında eğimi %1 yap; dış koşudaki rüzgâr ve zemin direncine en yakın efor budur.</p>`:'')+
+      [['Kolay tempo',pc.E],['Eşik tempo',pc.T],['Interval tempo',pc.I]].map(([l,v])=>`<div class="kv"><span>${l}</span><b>${(profile.ans&&profile.ans.surf)==='tm'?`${kmhTxt(v)} <span class="tiny mute" style="font-weight:600">(${v} /km)</span>`:`${v} /km${((profile.ans&&profile.ans.surf)||'both')==='both'?` <span class="tiny mute" style="font-weight:600">· bant ${kmhTxt(v)}</span>`:''}`}</b></div>`).join('')+(((profile.ans&&profile.ans.surf)||'both')!=='out'?`<p class="tiny mute" style="margin:6px 0 0">Koşu bandında eğimi %1 yap; dış koşudaki rüzgâr ve zemin direncine en yakın efor budur.</p>`:'')+
       (pc.target? `<p class="tiny mute" style="margin:8px 0 0">${pc.target-pc.vdot>3?'Hedefin mevcut formunun belirgin üstünde. VDOT genellikle aylar içinde birkaç puan artar; hedef tarihini gerçekçi tut.':pc.target<=pc.vdot?'Mevcut formun hedefe yetiyor: tempo ve dayanıklılığı yarış mesafesine taşımaya odaklan.':'Hedef ulaşılabilir aralıkta.'}</p>`:'');
   } else if(b.id==='running'){
     goal = `<p class="small mute" style="margin:0">Kişisel tempolar için Profil’e hedef mesafendeki şu anki süreni gir.</p>`;
