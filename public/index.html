@@ -2994,7 +2994,7 @@ function obRender(){
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
   if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#2B50FF','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
-    h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span style="flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:${o[3]}1f;color:${o[3]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${o[4]}</svg></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
+    h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span class="eqimg"><img src="img/equip-${o[0]}.jpg" alt="" loading="lazy" decoding="async"></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
   if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
     <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
   if(step==='body') h=`<h2 class="disp">Biraz seni tanıyalım</h2><p class="q">Nabız bölgeleri ve yük hesabı için.</p><div class="grid" style="gap:14px">
@@ -5574,6 +5574,8 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .tests button b{padding:10px 12px 0}.tests button span{padding:2px 12px 12px;display:block}
 .bpd.bpimg{width:56px!important;height:56px!important;padding:0!important;overflow:hidden;border-radius:12px;flex:none}
 .bpd.bpimg img{width:100%;height:100%;object-fit:cover;display:block}
+.eqimg{flex:none;width:84px;height:84px;border-radius:16px;overflow:hidden;background:#EEF1F6}
+.eqimg img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </body>
 </html>
