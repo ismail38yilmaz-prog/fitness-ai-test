@@ -497,10 +497,10 @@ function recHTML(res){
 }
 
 function sessionHTML(s, big, inCard){
-  if(!s || s.rest) return `<div class="mute small">Dinlenme günü. İstersen 20–30 dk yürüyüş ve hafif mobilite.</div>`;
+  if(!s || s.rest) return `<div class="restc"><b>Dinlenme günü</b><span>İstersen 20–30 dakika yürüyüş ve hafif mobilite yapabilirsin.</span></div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
   return `
-    ${inCard?'':`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>`}
+    ${inCard?'':`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · zorluk ${esc(s.rpe)}/10`:''}</span></div>`}
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
     ${warmHTML(s)}
@@ -578,13 +578,13 @@ function branchAnalysisHTML(){
 }
 
 function renderToday(){
-  if(!profile.onboarded){ $('hdrScore').innerHTML='Hazırlık: —'; $('tab-today').innerHTML = welcomeHTML(); return; }
+  if(!profile.onboarded){ $('hdrScore').innerHTML=''; $('hdrScore').style.display='none'; $('tab-today').innerHTML = welcomeHTML(); return; }
   autofillFromSessions();
   const e = todayEntry(), r = e ? readiness(e, hist) : null;
   const P = plan(), dow = dowIdx();
   const sess = P.week[dow];
   const ad = todayAdapt(sess, r);
-  $('hdrScore').innerHTML = r ? (r.zone==='ill'?`<span class="risk">Hasta</span>`:`Hazırlık: <b class="${zoneTxt[r.zone][1]}">${r.score}</b>`) : 'Hazırlık: —';
+  $('hdrScore').innerHTML = r ? (r.zone==='ill'?`<span class="risk">Hasta</span>`:`Hazırlık <b class="${zoneTxt[r.zone][1]}">${r.score}</b>/100`) : ''; $('hdrScore').style.display = r ? '' : 'none'; $('hdrScore').title='Bugünkü hazırlık skorun: uyku, kas ağrısı, nabız ve HRV’den hesaplanır.';
   const d = draft();
   $('tab-today').innerHTML = `
   <style>
@@ -625,9 +625,10 @@ function renderToday(){
   </style>
   ${(()=>{const h=new Date().getHours(); const gr=h<11?'Günaydın':h<18?'İyi günler':'İyi akşamlar';
     const hard=P.week.filter(s=>s.kind==='hard').length, tr=P.week.filter(s=>!s.rest).length;
-    return hero({id:branch().id, kick:`${DAYS[dow]}, ${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} · ${esc(branch().name)}`, title:gr+'.',
-      text: ad.sess&&!ad.sess.rest ? `Bugün: <b>${esc(ad.sess.name)}</b>${ad.sess.rpe?` · RPE ${esc(ad.sess.rpe)}`:''}. ${r?'Seans sabah check-in’ine göre ayarlandı.':'Check-in yap, seansı hazırlık durumuna göre ayarlayalım.'}` : 'Bugün dinlenme günü. Toparlanma da antrenmanın parçası.',
-      stats:[[r?(r.zone==='ill'?'—':r.score):'—','hazırlık'],[tr,'gün / hafta'],[hard,'zorlu seans']]});})()}
+    const nm=(profile.name||'').trim().split(' ')[0];
+    return hero({id:branch().id, kick:`${DAYS[dow]}, ${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`, title:gr+(nm?`, ${esc(nm)}`:'')+'.',
+      text: ad.sess&&!ad.sess.rest ? `Bugünün antrenmanı: <b>${esc(ad.sess.name)}</b>${ad.sess.rpe?` (zorluk ${esc(ad.sess.rpe)}/10)`:''}.${r?' Sabah check-in’ine göre ayarlandı.':' Sabah kısa bir check-in yaparsan antrenmanı o güne göre ayarlarım.'}` : 'Bugün dinlenme günü. Toparlanma da antrenmanın parçası.',
+      stats: r && r.zone!=='ill' ? [[`${r.score}/100`,'hazırlık skoru']] : []});})()}
   ${profile.redflags&&profile.redflags.length?`<div class="banner risk" style="margin-bottom:12px"><b>Önce bir doktora görün.</b> Profilinde işaretlediğin belirtiler egzersizden önce tıbbi değerlendirme gerektirebilir.</div>`:''}
   ${!profile.saved?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Program şu an varsayılan ayarlarla. Branşını, seviyeni ve hedefini gir.</span><button class="btn sm gold" data-go="profile">Profili oluştur</button></div>`:''}
   ${ztCard()}
@@ -900,18 +901,17 @@ function renderPlan(){
     .wd.on{border-color:var(--gold);background:rgba(43,80,255,.08)}
     @media(max-width:760px){.wstrip{display:flex;overflow-x:auto}.wd{flex:0 0 120px}}
   </style>
-  ${hero({id:b.id, kick:`${esc(c.phase.label)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} · ${({gym:'Salon',home:'Ev',none:'Ekipmansız'})[profile.equip]}`, title:`${esc(b.name)}<br>haftalık plan`,
-    text:esc(b.needs), stats:[[profile.days,'gün / hafta'],[P.week.filter(s=>s.kind==='hard').length,'zorlu seans'],[7-profile.days,'dinlenme günü']],
+  ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
+    text:`${esc(c.phase.label)} dönemindesin. Bu program şunları geliştirir: ${esc(String(b.needs).replace(/^./,ch=>ch.toLocaleLowerCase('tr-TR')))}`, stats:[[profile.days,'gün antrenman'],[P.week.filter(s=>s.kind==='hard').length,'zorlu antrenman'],[7-profile.days,'gün dinlenme']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS_S[s.d]}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
+  <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
-  ${calibHTML()}
   <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
   ${goalHTML()}
   ${evidenceHTML(branch().id)}
@@ -1077,7 +1077,7 @@ async function acAuth(kind){
 function calibDay(){ const sd=profile.startDate; if(!sd || sd==='2000-01-01' || sd>TODAY) return sd>TODAY?0:null;
   const n=Math.round((new Date(TODAY+'T12:00')-new Date(sd+'T12:00'))/864e5)+1; return n>=1&&n<=7?n:null; }
 function calibHTML(){ const n=calibDay(); if(n==null) return '';
-  return `<div class="banner gold calib" style="margin-bottom:12px"><b>Tanıma haftası${n?` · ${n}/7. gün`:''}</b><br><span class="small">Bu hafta seni tanıyoruz. Her seanstan sonra kaldırdığın ağırlığı ve tekrarı, koşu süreni ve nasıl hissettiğini gir. Kuvvette ağırlıklar ve koşuda tempolar sonraki haftalar için bu verilerle ayarlanır; ne kadar çok veri girersen plan sana o kadar iyi oturur.</span></div>`; }
+  return `<div class="banner info calib" style="margin-bottom:12px"><b>Tanıma haftası${n?` · ${n}. gün`:''}</b><p class="small" style="margin:4px 0 0">İlk hafta seni tanıyoruz. Her antrenmandan sonra ağırlıkları, koşu süreni ve nasıl hissettiğini kaydet; sonraki haftaların planı bu verilere göre ayarlanır.</p></div>`; }
 function evidenceHTML(bid){
   const ks=BRANCH_EVIDENCE[bid]||[];
   return `<div class="card" style="margin-top:16px"><div class="row" style="gap:12px;align-items:flex-start"><span class="bpd" style="background:#12A1501f;color:#12A150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.evidence}</svg></span>
@@ -2570,9 +2570,49 @@ document.addEventListener('change', e=>{
 });
 function ztCard(){
   if(branch().id!=='running') return '';
-  const z=profile.zt, old = z && (Date.now()-new Date(z.date+'T12:00'))/864e5 > 56;
-  if(z && !old) return '';
-  return `<div class="card ztcard"><div><b>${z?'Seviye testini yenileme zamanı':'Önce seviyeni ölçelim'}</b><p class="small mute" style="margin:4px 0 0">${z?'Son testin 8 haftadan eski. Kondisyonun değişti; tempoların güncellensin.':'Süreni bilmen gerekmiyor. 25 dk koşu bandı testiyle kolay temponu, eşik temponu ve nabız bölgelerini bulalım.'}</p></div><button class="btn gold" data-act="ztOpen">Teste başla</button></div>`;
+  const z=profile.zt, age = z ? (Date.now()-new Date(z.date+'T12:00'))/864e5 : null, old = z && age>56;
+  if(z && !old){
+    const mpm=k=>k*1000/60, H=hrZones(profile);
+    return `<div class="card lvl"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Seviyen</h2><span class="tiny mute">Test: ${new Date(z.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}</span></div>
+      <div class="lvg"><div><span>Kolay tempo</span><b>${paceOf(mpm(z.v1))}</b><em>/km · ${String(z.v1).replace('.',',')} km/s altı</em></div><div><span>Eşik tempo</span><b>${paceOf(mpm(z.v2))}</b><em>/km · ${String(z.v2).replace('.',',')} km/s</em></div>
+      ${z.hr1?`<div><span>Zone 2 nabız</span><b>${Math.round(z.hr1*0.9)}–${z.hr1}</b><em>atım/dk</em></div><div><span>Eşik nabız</span><b>${z.hr2-3}–${z.hr2+3}</b><em>atım/dk</em></div>`:''}</div>
+      <p class="small mute" style="margin:10px 0 0">Plandaki tüm tempolar bu sonuca göre. Bir sonraki test: ${new Date(new Date(z.date+'T12:00').getTime()+49*864e5).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} civarı.</p>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm" data-act="ztOpen">Testi tekrarla</button><button class="btn sm" data-go="profile">Hedefini düzenle</button></div></div>
+      ${goalSummaryHTML()}`;
+  }
+  return `<div class="card lvl lvl0">
+    <h2 style="margin:0 0 6px">${z?'Seviye testini yenileme zamanı':'Önce seviyeni ölçelim'}</h2>
+    <p style="margin:0 0 12px">${z?'Son testin 8 haftadan eski. Kondisyonun değişti; tempoların ve nabız bölgelerin güncellenmeli.':'Bu uygulama sana “10 km’yi kaç dakikada koşuyorsun?” diye sormaz. Bunu bilmen gerekmiyor. Onun yerine 25 dakikalık bir koşu bandı testiyle seviyeni ölçeriz.'}</p>
+    <button class="btn gold lg" style="width:100%" data-act="ztOpen">Teste başla</button>
+    <h3 style="margin:18px 0 6px">Neden önce test?</h3>
+    <ul class="lvl-ul">
+      <li><b>Kolay koşuların çoğu fazla hızlı koşulur.</b> İyi koşucular antrenmanlarının yaklaşık %80’ini düşük yoğunlukta yapar. Kolay temponun sınırını bilmeden bu dengeyi kurmak mümkün değil.</li>
+      <li><b>Nabız formülleri kişiye özel değil.</b> “220 eksi yaş” gibi formüller tek tek kişilerde 10 atımdan fazla yanılabilir. Test, senin eşik noktalarını doğrudan bulur.</li>
+      <li><b>Gelişimini ölçebilirsin.</b> Test her seferinde aynı şekilde yapılır: %1 eğim, 3 dakikalık kademeler, her kademede 1 km/s artış. Böylece 6–8 haftada bir tekrarladığında sonuçlar karşılaştırılabilir.</li>
+    </ul>
+    <h3 style="margin:14px 0 6px">Nasıl yapılır?</h3>
+    <p class="small" style="margin:0">Telefonu koşu bandının ekranına koyarsın. Hız her 3 dakikada bir artar, uygulama sesli söyler. Her kademenin sonunda ekrandaki cümleyi yüksek sesle söylersin. Rahat konuşamadığın noktada test biter; sonuna kadar zorlaman gerekmez. Puanlamayı test bitince yaparsın.</p>
+    <h3 style="margin:14px 0 6px">Sonunda ne öğrenirsin?</h3>
+    <p class="small" style="margin:0">Kolay temponu, eşik temponu, saatin varsa nabız bölgelerini ve 5K, 10K ve yarı maraton için tahmini derecelerini.</p>
+    <details style="margin-top:12px"><summary class="small" style="font-weight:700;color:#1D3BB8;cursor:pointer">Bu yöntemin dayandığı çalışmalar</summary>
+      <ul class="small" style="margin:8px 0 0;padding-left:18px">
+        <li>Konuşma testi ile eşik tespiti: Foster ve ark., 2008, J Strength Cond Res; Reed &amp; Pipe, 2014.</li>
+        <li>Zorluk puanı (Borg CR10) ile laktat eşikleri: Dantas ve ark., 2015, J Strength Cond Res (95 koşucu).</li>
+        <li>Maksimum nabız formüllerinin sapması: Tanaka, Monahan &amp; Seals, 2001, J Am Coll Cardiol.</li>
+        <li>Dayanıklılık sporcularında yoğunluk dağılımı (%80/20): Seiler, 2010, Int J Sports Physiol Perform.</li>
+        <li>Koşu bandında %1 eğim: Jones &amp; Doust, 1996, J Sports Sci.</li>
+      </ul><p class="tiny mute" style="margin:6px 0 0">Bu bir laboratuvar laktat testi değildir; sonuç güvenilir bir tahmindir.</p></details>
+  </div>`;
+}
+function goalSummaryHTML(){
+  const a=profile.ans||{}, items=[];
+  if(profile.race) items.push(['Hedef yarış', `${esc(profile.race.name)} · ${new Date(profile.race.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`]);
+  else if(a.dist) items.push(['Hedef mesafe', esc(DIST_NAME[a.dist]||a.dist)]);
+  if(a.tt) items.push(['Hedef süre', esc(a.tt)]);
+  items.push(['Haftalık antrenman', `${profile.days} gün`]);
+  return `<div class="card lvl"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Hedefin</h2><button class="btn sm" data-go="profile">Düzenle</button></div>
+    <div class="lvg">${items.map(([k,v])=>`<div><span>${k}</span><b style="font-size:17px">${v}</b></div>`).join('')}</div>
+    ${profile.race?'':`<button class="btn sm" style="margin-top:12px" data-act="racesOpen">Bir yarışa hazırlan</button>`}</div>`;
 }
 
 

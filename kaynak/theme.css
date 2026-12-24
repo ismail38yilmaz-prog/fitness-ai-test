@@ -570,3 +570,57 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .zt .zseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zt .zseg.z10{grid-template-columns:repeat(10,1fr);gap:4px}
 .zt .zseg button{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--el);font-weight:700;font-size:13px;padding:0 2px}
 .zt .zseg button[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
+
+/* ===== Tipografi ve düzen v2: tek ölçek, net hiyerarşi =====
+   Başlık: Archivo (dar değil, normal genişlik) · Metin: Inter
+   Ölçek: 28 / 22 / 18 / 16 / 15 / 13.5 / 12.5 */
+:root{--t-h1:28px;--t-h2:22px;--t-h3:18px;--t-body:15.5px;--t-small:14px;--t-tiny:12.5px}
+body{font-size:var(--t-body);line-height:1.5}
+.small{font-size:var(--t-small)!important;line-height:1.5}
+.tiny{font-size:var(--t-tiny)!important;line-height:1.45}
+.card h2,.zt h2{font-family:'Archivo',Inter,sans-serif!important;font-stretch:100%;font-size:var(--t-h2)!important;font-weight:800!important;letter-spacing:-.015em;line-height:1.2}
+.card h3{font-size:var(--t-h3);font-weight:750;letter-spacing:-.01em;line-height:1.3}
+.card p{line-height:1.55}
+.mute{color:#5f6772}
+/* Üst kahraman alanı: sakin koyu zemin, tek vurgu rengi */
+.phead{background:linear-gradient(155deg,#171c28 0%,#0e1118 100%)!important;color:#fff!important;border-radius:22px!important;padding:20px 20px 18px!important;box-shadow:0 10px 30px -14px rgba(14,17,24,.55)!important}
+.phead::after{background:radial-gradient(circle,color-mix(in srgb,var(--bc) 55%,transparent) 0%,transparent 70%)!important;opacity:.55;width:260px!important;height:260px!important;top:-120px!important;right:-90px!important}
+.phead .pk{font-size:13px!important;font-weight:600!important;color:#aab2c0!important;letter-spacing:0;text-transform:none}
+.phead .pt{font-family:'Archivo',Inter,sans-serif!important;font-stretch:100%!important;font-size:var(--t-h1)!important;font-weight:800!important;letter-spacing:-.02em!important;line-height:1.15!important;margin:6px 0 0!important;color:#fff}
+.phead .pp{font-size:15px!important;line-height:1.55!important;color:#d5dae3!important;margin:8px 0 0!important}
+.phead .pp b{color:#fff}
+.phead .pst span{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;color:#c9cfda!important;font-size:13px!important}
+.phead .pst b{color:#fff!important}
+.phead .btn{background:#fff!important;color:#11151d!important;border-color:#fff!important}
+/* Haftalık şerit: tam gün adı, okunur */
+.wstrip{gap:8px!important}
+.wd{padding:10px 12px!important;border-radius:14px!important;min-width:0}
+.wd span{display:block;font-size:13px!important;font-weight:700!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important}
+.wd b{display:block;font-size:13px!important;font-weight:500!important;color:var(--mute)!important;margin-top:2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd.on{border-color:var(--gold)!important}
+.wd.on span{color:var(--gold)!important}
+@media(max-width:760px){.wd{flex:0 0 112px!important}}
+/* Gün kartları: gün adı başlık */
+.day .dn{display:flex!important;align-items:center;gap:8px;margin-bottom:8px!important;font-size:inherit!important}
+.day .dn h3{font-family:'Archivo',Inter,sans-serif;font-stretch:100%;font-size:20px!important;font-weight:800!important;letter-spacing:-.015em;margin:0;color:var(--ink)}
+.day.restday .dn h3{color:#4a515b}
+.day h4{font-size:16.5px!important;font-weight:750!important;line-height:1.3}
+.restc b{display:block;font-size:15px;font-weight:650;color:var(--ink2)}
+.restc span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+/* Bugün kartı */
+.tlab{font-size:13px!important;font-weight:600!important;color:var(--mute)!important;text-transform:none!important;letter-spacing:0!important}
+.tname{font-family:'Archivo',Inter,sans-serif!important;font-stretch:100%!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.02em!important;line-height:1.2!important}
+/* Bilgi kutuları: başlık ve metin ayrışsın */
+.banner b:first-child{font-weight:750}
+.banner.info{background:#eef2ff;border:1px solid #d9e1ff;color:#1f2a4d}
+.banner.info .small{color:#3a4566}
+/* Ertele satırı */
+.ppn span{font-size:13.5px!important;font-weight:600!important}
+.card.lvl{margin-bottom:12px}
+.card.lvl0{border:1.5px solid color-mix(in srgb,var(--gold) 40%,var(--line))}
+.lvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.lvg div{background:var(--el);border-radius:14px;padding:11px 12px}
+.lvg span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
+.lvg b{display:block;font-family:'Archivo',Inter,sans-serif;font-size:22px;font-weight:800;letter-spacing:-.01em;margin-top:2px}
+.lvg em{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
+.lvl-ul{margin:0;padding-left:18px}.lvl-ul li{margin:6px 0;font-size:14.5px;line-height:1.5}
