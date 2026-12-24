@@ -37,6 +37,8 @@ const EX = {
   halfsq:  {n:{gym:'Half squat (barbell, diz ~90°)',home:'Ağır goblet squat (dambıl)',none:'Tek bacak box squat'},s:['knee'],alt:'spanish',c:'Diz ~90°’ye kadar in, yukarı patlayıcı it.'},
   mbchest: {n:{gym:'Sağlık topu göğüs pası (duvara)',home:'Sağlık topu göğüs pası (duvara)',none:'Patlayıcı şınav (dizler yerde)'},s:['shoulder'],alt:'pushIso',c:'Kolları hızla it, dönen topu yakala.'},
   copen:   {n:{all:'Copenhagen adduktor plank (kısa kol, diz destekli)'},s:['groin'],alt:'clam',c:'Üstteki dizin sehpada, alttaki bacak havada; kalçayı kaldır, gövde düz. Kasık ağrısında yapma.'},
+  tibraise:{n:{all:'Tibialis raise (sırt duvara, ayak ucu kaldırma)'},s:[],c:'Sırtını duvara yasla, topuklar duvardan 30 cm önde; ayak uçlarını yukarı kaldır, yavaş indir. Kaval kemiği önündeki kası çalıştırır.'},
+  soleus:  {n:{all:'Bükük diz calf raise (soleus)'},s:['achilles'],alt:'calfIso',c:'Dizler hafif bükük kalsın; topukları yükselt, 3 saniyede indir. Baldırın derin kası (soleus) koşuda en çok yük taşıyan kastır.'},
   shortfoot:{n:{all:'Kısa ayak egzersizi (short foot)'},s:[],c:'Parmakları kıvırmadan başparmak kökünü topuğa doğru çek, ayak kemerini yükselt; 5 sn tut.'},
   clam:    {n:{gym:'Clamshell (lastikli)',home:'Clamshell (lastikli)',none:'Clamshell'},s:[],c:'Yan yat, topuklar bitişik, üst dizi aç; pelvis geriye dönmesin.'},
   kbsnatch:{n:{all:'Kettlebell snatch (tek kol)'},s:['shoulder','lowback'],alt:'kbswing',c:'Güç kalçadan: menteşe → kalça itişi → kettlebell başın üstünde kilit; bilek düz, bel yuvarlanmaz.'},
@@ -139,7 +141,7 @@ function rwLines(c, i, long){
   const z=c.zones&&c.zones.z2, hi=z?String(z).match(/(\d+)\D+(\d+)/):null;
   const out=[`Koş-yürü, toplam ${min} dk: ${step}. Mesafe önemli değil, süreyi tamamla.`,
     hi?`Nabız kuralı: ${hi[2]} atımı geçince yürümeye geç, ${hi[1]} civarına inince yeniden koş.`:'Konuşamayacak kadar nefes nefese kalınca yürü, toparlanınca yeniden koş.'];
-  if(c.paces){ const k=kmhTxt(c.paces.E).split('–')[0]; const sf=surfOf(c);
+  if(c.paces){ const zt=c.p.zt, k=zt&&zt.v1?String(zt.v1).replace('.',','):kmhTxt(c.paces.E).split('–')[0]; const sf=surfOf(c);
     out.push(sf==='out' ? 'Tempoya bakma, nabza ve nefese göre koş.' : `Koşu bandında: koşu bölümlerinde ${k||'7'} km/s ya da daha yavaş, yürüyüşte 5–6 km/s, eğim %1. Tempoya değil nabza göre ayarla.`); }
   out.push(w<RW_STEPS.length-1 ? 'Koşu bölümleri her hafta biraz uzar. Nabız rahatça bölgede kalınca kesintisiz koşuya geçersin.' : 'Nabız bölgede kalıyorsa yürüyüş molalarını kaldırıp kesintisiz koşmayı dene.');
   return out;
@@ -520,6 +522,34 @@ const RED_FLAGS = [
   'Göğüs ağrısı, egzersizde nefes darlığı veya bayılma'
 ];
 
+/* Ağrı bölgesi → olası zayıf halka ve hedefli program. Teşhis değildir; amaç yükü azaltıp destekleyici kasları güçlendirmek. */
+const PAIN_AREAS = [
+  {k:'shin', name:'Kaval kemiği (ön/iç)', inj:'ankle', blk:{id:'p_shin', name:'Kaval kemiği yükü', why:'kaval kemiği ağrısı',
+    ev:'Kaval kemiği iç kenarı ağrısı (shin splints) yaşayan koşucuların tek bacak topuk kaldırmada daha az tekrar yaptığı görüldü. Baldır ve soleus kuvveti ile hacmin kademeli artırılması temel yaklaşımdır.',
+    ex:[['calf',3,'15/bacak (3 sn iniş)'],['soleus',3,'15/bacak'],['tibraise',2,'15'],['shortfoot',2,'8 × 5 sn']]}},
+  {k:'calf', name:'Baldır / aşil', inj:'achilles', blk:{id:'p_ach', name:'Aşil ve baldır kuvveti', why:'baldır/aşil ağrısı',
+    ev:'Aşil tendinopatisinde yavaş ve ağır direnç (heavy slow resistance) ile eksantrik baldır egzersizleri benzer ve kalıcı iyileşme sağladı; yük ağrıyı 3–4/10 üstüne çıkarmamalı.',
+    ex:[['calf',3,'12/bacak (3 sn çıkış, 3 sn iniş)'],['soleus',3,'12/bacak'],['slbal',2,'30 sn/bacak']]}},
+  {k:'kneefront', name:'Diz önü', inj:'knee', blk:{id:'p_pfp', name:'Diz önü yükü', why:'diz önü ağrısı',
+    ev:'Diz önü (patellofemoral) ağrısında uluslararası uzlaşı: kalça ve diz kuvvetlendirmesinin birlikte yapılması en etkili yaklaşım; izometrik çalışma ağrıyı kısa vadede yatıştırabilir.',
+    ex:[['spanish',3,'30–45 sn'],['latwalk',3,'12/yön'],['clam',2,'15/taraf'],['split',2,'8/bacak (ağrısız aralıkta)']]}},
+  {k:'kneeout', name:'Diz dışı / uyluk dışı', inj:'knee', blk:{id:'p_itb', name:'Kalça abdüktör kuvveti', why:'diz dışı ağrısı',
+    ev:'Diz dışı (iliotibial bant) ağrısı yaşayan koşucularda kalça abdüktör kasları zayıf bulundu; 6 haftalık kalça kuvvetlendirmesiyle koşucuların çoğu ağrısız koşuya döndü.',
+    ex:[['sideplank',3,'30 sn/yön'],['latwalk',3,'12/yön'],['clam',3,'15/taraf'],['slrdl',2,'8/bacak']]}},
+  {k:'heel', name:'Topuk / ayak tabanı', inj:'ankle', blk:{id:'p_heel', name:'Ayak tabanı ve baldır', why:'topuk/ayak tabanı ağrısı',
+    ev:'Topuk ağrısında (plantar fasiit) yüksek yüklü baldır kaldırma (parmak altına havlu koyarak) germeye göre 3 ayda daha iyi sonuç verdi.',
+    ex:[['calf',3,'12/bacak (parmak altı havlu, yavaş)'],['shortfoot',3,'8 × 5 sn'],['soleus',2,'12/bacak']]}},
+  {k:'ham', name:'Arka uyluk', inj:'hamstring', blk:{id:'p_ham', name:'Arka uyluk kuvveti', why:'arka uyluk ağrısı',
+    ev:'Nordic hamstring egzersizi arka uyluk yaralanma riskini yaklaşık yarıya indirdi; ağrı varken önce izometrik köprü ile başlanır.',
+    ex:[['bridgeIso',3,'30 sn'],['slrdl',2,'8/bacak (hafif)']]}},
+  {k:'hip', name:'Kalça / kalça yanı', inj:null, blk:{id:'p_hip', name:'Kalça stabilitesi', why:'kalça ağrısı',
+    ev:'Kalça yanı ağrısında kalça orta kasının (gluteus medius) yüklenmesi ve bacakları çaprazlamaktan kaçınmak önerilir; yan plank ve lastikli yan yürüyüş bu kası hedefler.',
+    ex:[['sideplank',3,'30 sn/yön'],['latwalk',3,'12/yön'],['clam',2,'15/taraf']]}},
+  {k:'back', name:'Bel', inj:'lowback', blk:{id:'p_back', name:'Gövde dayanıklılığı', why:'bel ağrısı',
+    ev:'Bel ağrısında egzersiz tedavisi ağrı ve işlevi iyileştirir; gövde dayanıklılık egzersizleri (bird dog, yan plank) belin nötr pozisyonda yük taşımasını destekler.',
+    ex:[['birddog',3,'8/taraf'],['sideplank',2,'30 sn/yön'],['deadbug',2,'8/yön']]}}
+];
+
 /* Düzeltici bloklar: 3D test bulgusu → kanıta dayalı hedefli program (haftada 3 gün, ısınmada 10–12 dk, en az 6–8 hafta) */
 const CORRECTIVE = [
   {keys:/^(valgus|lv|slsv)/, id:'knee', name:'Diz kontrolü', why:'diz içe kaçışı',
@@ -569,6 +599,14 @@ const EVIDENCE_SRC = {
   who2020:  ['Yetişkinlere haftada en az 2 gün, tüm büyük kas gruplarını çalıştıran kuvvet antrenmanı önerilir (koşucu programındaki üst vücut bölümünün dayanağı).','Bull ve ark., 2020 · British Journal of Sports Medicine (WHO kılavuzu)'],
   arellano: ['Kol salınımı kısıtlandığında koşunun enerji maliyeti %3–13 arttı; kolların görevi gövde dönmesini dengelemek.','Arellano ve Kram, 2014 · Journal of Experimental Biology'],
   mcgowan:  ['Isınma vücut ve kas sıcaklığını, oksijen kullanım hızını ve kas-sinir hazırlığını artırır; aktif ısınma sonraki eforu kolaylaştırır.','McGowan ve ark., 2015 · Sports Medicine (derleme)'],
+  mtss:     ['Kaval kemiği ağrısı olan koşucular tek bacak topuk kaldırmada belirgin şekilde daha az tekrar yaptı.','Madeley ve ark., 2007 J Sci Med Sport'],
+  pfpcons:  ['Diz önü ağrısında kalça ve diz kuvvetlendirmesinin birlikte yapılması önerilir.','Crossley ve ark., 2016 Br J Sports Med (uluslararası uzlaşı)'],
+  itbs:     ['Diz dışı ağrısı olan koşucularda kalça abdüktör zayıflığı; 6 haftalık kalça kuvvetlendirmesiyle çoğu ağrısız koşuya döndü.','Fredericson ve ark., 2000 Clin J Sport Med'],
+  plantar:  ['Topuk ağrısında yüksek yüklü baldır kaldırma, germeye göre 3 ayda daha iyi sonuç verdi.','Rathleff ve ark., 2015 Scand J Med Sci Sports'],
+  hsr:      ['Aşil tendinopatisinde ağır-yavaş direnç ve eksantrik egzersiz benzer kalıcı iyileşme sağladı.','Beyer ve ark., 2015 Am J Sports Med'],
+  talktest: ['Konuşma testi: rahat konuşabildiğin son kademe 1. eşiğe (VT1), "emin değilim" kademesi 2. eşiğe yakındır; laboratuvarsız tempo belirlemede geçerli bir yöntem.','Foster ve ark., 2008 J Strength Cond Res · Reed & Pipe, 2014 · De Lucca ve ark., 2021 Kinesiology'],
+  rpecr10:  ['Koşucularda Borg CR10 zorluk puanı yaklaşık 4 = 2 mmol/L, 6,5 = 4 mmol/L laktat sınırına karşılık gelir.','Dantas ve ark., 2015 J Strength Cond Res (n=95 koşucu)'],
+  tanaka:   ['Maksimum nabız tahmini: 208 − 0,7 × yaş. Bireysel sapma ±10 atım olabilir; test ya da yarışta görülen en yüksek nabız daha doğrudur.','Tanaka, Monahan & Seals, 2001 J Am Coll Cardiol'],
   ramp:     ['Isınma modeli: yükselt (raise), aktive et ve hareketlilik (activate, mobilise), hazırla (potentiate).','Jeffreys, 2007/2019 · RAMP modeli, UKSCA'],
   kay2012:  ['Bir kasta 60 sn ve üzeri statik esneme, hemen sonraki kuvvet ve güç performansını düşürme eğiliminde; kısa süreli etkisi küçük.','Kay ve Blazevich, 2012 · Medicine & Science in Sports & Exercise (sistematik derleme)'],
   panasci:  ['Isınmada orta süreli dinamik esneme, rekreasyonel koşucularda koşu ekonomisini ve tükenme süresini iyileştirdi; 60 sn statik esneme iyileştirmedi.','Panascì ve ark., 2024 · rekreasyonel koşucular'],
@@ -584,7 +622,7 @@ const EVIDENCE_SRC = {
   schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
 };
 const BRANCH_EVIDENCE = {
-  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
+  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn','talktest','rpecr10','tanaka','mtss','pfpcons','itbs','plantar','hsr'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
   football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
   swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
 };

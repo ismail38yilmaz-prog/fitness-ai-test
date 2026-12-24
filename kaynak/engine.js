@@ -49,6 +49,16 @@ function racePredict(vd, distM){ // VDOT'tan derece tahmini (ikili arama)
 function fmtMin(t){ const S=Math.round(t*60), h=Math.floor(S/3600), m=Math.floor(S%3600/60), s=S%60; const p=n=>String(n).padStart(2,'0'); return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`; }
 function runPaces(p){
   const a = p.ans||{}, dist = (+a.dist||5)*1000;
+  const zt = p.zt;   // kademeli koşu bandı testi: konuşma testi + zorluk (+ nabız)
+  if(zt && zt.v1 && zt.v2){
+    const mpm = k => k*1000/60, VO2 = v => -4.60 + 0.182258*v + 0.000104*v*v;
+    const vd = VO2(mpm(zt.v2))/0.88, lo = Math.max(4.5, zt.v1-1.2);
+    const out = {vdot:vd, test:true, E:`${paceOf(mpm(zt.v1))}–${paceOf(mpm(lo))}`, eMid:(60000/mpm((zt.v1+lo)/2))/60, T:paceOf(mpm(zt.v2)), I:paceOf(mpm(zt.v2*1.08))};
+    const tt = parseTime(a.tt);
+    out.pred = fmtMin(racePredict(vd,dist)); out.distName = DIST_NAME[a.dist||'5'];
+    if(tt && tt/(dist/1000) >= 2.5 && tt/(dist/1000) <= 12) out.target = vdot(dist,tt);
+    return out;
+  }
   // Seçilen mesafedeki mevcut derece (yoksa eski 5K alanı); makul tempo aralığı: 2:30–10:00 /km
   let vd = null;
   const tc = parseTime(a.tc), t5 = parseTime(a.t5);
@@ -65,6 +75,8 @@ function runPaces(p){
 
 /* ---------- Nabız ve güç bölgeleri ---------- */
 function hrZones(p, rhrBase){
+  if(p.zt && p.zt.hr1 && p.zt.hr2){ const z=p.zt, max=+p.maxHr||z.hrPeak||Math.round(208-0.7*(+p.age||30));
+    return {max, est:!p.maxHr&&!z.hrPeak, method:'Test', z2:`${Math.round(z.hr1*0.9)}–${z.hr1} atım/dk`, thr:`${z.hr2-3}–${z.hr2+3} atım/dk`, hiit:`${z.hr2+4}–${Math.max(z.hr2+10, z.hrPeak||0)} atım/dk`}; }
   const age = +p.age || 30;
   const max = +p.maxHr || Math.round(208 - 0.7*age); // Tanaka formülü (tahmini)
   const rhr = rhrBase || +p.rhrManual || null;
@@ -97,14 +109,18 @@ function goalPhase(p){
 
 function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const b = BRANCHES.find(x=>x.id===p.branch) || BRANCHES[0];
-  const inj = new Set(p.injuries||[]);
+  const painRecent = (p.painAreas||[]).filter(x=>x && x.date && (Date.now()-new Date(x.date+'T12:00'))/864e5 <= 28);
+  const inj = new Set([...(p.injuries||[]), ...painRecent.map(x=>(PAIN_AREAS.find(a=>a.k===x.k)||{}).inj).filter(Boolean)]);
   const phase = goalPhase(p);
-  const c = { p, b, notes:[], flags, volMul:phase.volMul, phase,
+  const runAdj = b.id==='running' ? Math.min(1.2, Math.max(0.7, +p.runAdj||1)) : 1;
+  const c = { p, b, notes:[], flags, volMul:phase.volMul*runAdj, phase,
     paces: b.id==='running' ? runPaces(p) : null,
     zones: hrZones(p, rhrBase), pz: ['cycling','triathlon'].includes(b.id) ? powerZones(+p.ans.ftp) : null };
   const team = +(p.ans.team||0);
   const baseC = [40,70,100][LV[p.level]];
   c.contacts = Math.round(baseC * (team>=4?0.5:team>=2?0.75:1) * c.volMul);
+  if(runAdj!==1) c.notes.push(`Koşu sonrası geri bildirimlerine göre koşu hacmi %${Math.abs(Math.round((runAdj-1)*100))} ${runAdj>1?'artırıldı':'azaltıldı'}.`);
+  if(p.runNote) c.notes.push(p.runNote);
   if(phase.volMul<1) c.notes.push(`${phase.label}: hacim %${Math.round((1-phase.volMul)*100)} azaltıldı, şiddet korunuyor.`);
 
   let list = [...(b.priority[p.level] || b.priority.all)];
@@ -266,7 +282,9 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
       s.corrective = {name:blk.name, why:blk.why, date:blk.date};
       s.ex = [...rows, ...(s.ex||[]).filter(x=>!rows.some(r=>r.id===x.id))];
     });
-    c.notes.push(`Düzeltici program: 3D testindeki ${[...new Set(corr.map(b=>b.why))].join(', ')} için haftada ${pick.length} gün 10–12 dakikalık ısınma bloğu eklendi. 3 hafta sonra testi tekrarla.`);
+    const cT=corr.filter(b=>!b.pain), cP=corr.filter(b=>b.pain);
+    if(cP.length) c.notes.push(`Bildirdiğin ${[...new Set(cP.map(b=>b.why))].join(', ')} için destekleyici kas programı eklendi ve koşu hacmi azaltıldı. Bu bir teşhis değildir; ağrı 2 haftadan uzun sürer, koşarken artar ya da topallatırsa bir fizyoterapiste görün.`);
+    if(cT.length) c.notes.push(`Düzeltici program: 3D testindeki ${[...new Set(cT.map(b=>b.why))].join(', ')} için haftada ${pick.length} gün 10–12 dakikalık ısınma bloğu eklendi. 3 hafta sonra testi tekrarla.`);
   }
   if(flags.landingRisk) c.notes.push('3D iniş testinde dizin içe kaçtığı görüldü: yüksek etkili sıçramalar iniş drilleriyle değiştirildi. Tekrar test ettiğinde kilit açılır.');
   if(out.some(s=>(s.ex||[]).some(x=>x.swapped && x.swapped.startsWith('seviye')))) c.notes.push('Başlangıç seviyesi: yüksek etkili sıçramalar yerine iniş mekaniği drilleri.');
