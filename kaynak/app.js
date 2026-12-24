@@ -252,10 +252,10 @@ function obRender(){
   if(step==='schedule'){
     const r=d.recurring||{busy:[],match:[]}, st=k=>(r.match||[]).includes(k)?'match':(r.busy||[]).includes(k)?'busy':'free';
     h=`<h2 class="disp">Haftan nasıl geçiyor?</h2><p class="q">Her hafta düzenli olarak meşgul olduğun günler ya da maçın (halı saha, lig maçı) varsa işaretle. Dokundukça değişir: Müsait → Meşgul → Maç.</p>
-      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
+      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(225,10,35,.6);background:rgba(225,10,35,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
-  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#2B50FF','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
+  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#E10A23','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
     h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span class="eqimg"><img src="img/equip-${o[0]}.jpg" alt="" loading="lazy" decoding="async"></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
   if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
     <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
@@ -362,7 +362,7 @@ function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
 
 /* ---------- Ortak: banner, footer ---------- */
 function hero({id, kick, title, text, stats=[], tag='h2', extra=''}){
-  return `<header class="phead" style="--bc:${BCOL[id]||'#2B50FF'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
+  return `<header class="phead" style="--bc:${BCOL[id]||'#E10A23'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
     ${stats.length?`<div class="pst">${stats.map(s=>`<span><b>${s[0]}</b> ${s[1]}</span>`).join('')}</div>`:''}${extra}</header>`;
 }
 function branchFooter(b){
@@ -508,7 +508,7 @@ function sessionHTML(s, big, inCard){
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
       <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''}">
-        <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
+        <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
     ${coolHTML(s)}`;
@@ -572,7 +572,7 @@ const BR_TESTS = {
 function branchAnalysisHTML(){
   const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
-    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#2B50FF','#12A150','#E07A1F'][i%3], ic={lc:ICONS['live-coach'],__lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
+    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#E10A23','#12A150','#E07A1F'][i%3], ic={lc:ICONS['live-coach'],__lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
       return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px">${/^t:(run|jump|sls|squat|posture)$/.test(k)?`<span class="bpd bpimg"><img src="img/test-${k.slice(2)}.jpg" alt="" loading="lazy"></span>`:`<span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span>`}<div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
@@ -882,14 +882,14 @@ function renderPlan(){
     .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.kv span{color:var(--mute)}
     .week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
     @media(max-width:760px){.week{grid-template-columns:1fr}}
-    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(43,80,255,.35)}
+    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(225,10,35,.35)}
     .day.missed{opacity:.7}
     .wkcard,.corrcard{margin-bottom:16px}
     .corrcard{border-color:rgba(16,150,130,.3)}
     .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
     .wkd{min-height:64px;border-radius:14px;background:var(--el);border:1px solid var(--line);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     .wkd span{font-size:12px;color:var(--mute);font-weight:800}.wkd b{font-size:12px;line-height:1.15;text-align:center}
-    .wkd.busy{background:rgba(43,80,255,.12);border-color:rgba(43,80,255,.5)}.wkd.busy b{color:#2440c8}
+    .wkd.busy{background:rgba(225,10,35,.12);border-color:rgba(225,10,35,.5)}.wkd.busy b{color:#2440c8}
     .wkd.match{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6)}.wkd.match b{color:#b4530a}
     .wkd.now{box-shadow:0 0 0 2px var(--gold)}.wkd.past{opacity:.45}
     @media(max-width:520px){.wkd b{font-size:11px}}
@@ -898,7 +898,7 @@ function renderPlan(){
     .wd{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;border-top:4px solid var(--el2)}
     .wd span{font-size:13px;color:var(--mute);font-weight:800}.wd b{display:block;font-size:13px;line-height:1.25;margin-top:4px}
     .wd.hard{border-top-color:var(--risk)}.wd.mod{border-top-color:var(--warn)}.wd.easy{border-top-color:var(--ok)}.wd.rest b{color:var(--mute)}
-    .wd.on{border-color:var(--gold);background:rgba(43,80,255,.08)}
+    .wd.on{border-color:var(--gold);background:rgba(225,10,35,.08)}
     @media(max-width:760px){.wstrip{display:flex;overflow-x:auto}.wd{flex:0 0 120px}}
   </style>
   ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
@@ -1056,7 +1056,7 @@ function accountHTML(){
     <div class="row" style="margin-top:14px"><a class="btn sm" href="/api/export" download>Verilerimi indir (JSON)</a><button class="btn sm" data-act="acLogout">Çıkış yap</button><button class="btn sm" data-act="acDelete" style="color:var(--risk)">Hesabı sil</button></div></div>`;
 }
 function toast(msg){
-  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(43,80,255,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(225,10,35,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
   t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),5000);
 }
 window.onCloudError = e => { toast(e.status===402 ? e.message+' Bu sonuç yalnızca bu cihazda kaldı.' : 'Senkron hatası: '+e.message); if(tab==='profile') renderProfile(); };
@@ -1082,7 +1082,7 @@ function evidenceHTML(bid){
   const ks=BRANCH_EVIDENCE[bid]||[];
   return `<div class="card" style="margin-top:16px"><div class="row" style="gap:12px;align-items:flex-start"><span class="bpd" style="background:#12A1501f;color:#12A150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.evidence}</svg></span>
     <div style="flex:1"><h3 style="font-size:17px;margin:0">Bilimsel dayanak</h3><p class="small" style="margin:4px 0 0">${esc(EVIDENCE_NOTE)}</p></div></div>
-    ${ks.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#1D3BB8">Kaynak çalışmalar (${ks.length})</summary><ul style="margin:10px 0 0;padding-left:18px">${ks.map(k=>{ const e=EVIDENCE_SRC[k]; return `<li style="margin:8px 0"><span>${esc(e[0])}</span><br><span class="tiny mute">${esc(e[1])}</span></li>`; }).join('')}</ul></details>`:''}</div>`;
+    ${ks.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--ink)">Kaynak çalışmalar (${ks.length})</summary><ul style="margin:10px 0 0;padding-left:18px">${ks.map(k=>{ const e=EVIDENCE_SRC[k]; return `<li style="margin:8px 0"><span>${esc(e[0])}</span><br><span class="tiny mute">${esc(e[1])}</span></li>`; }).join('')}</ul></details>`:''}</div>`;
 }
 function renderBody(){
   $('tab-body').innerHTML = hero({id:'strength', kick:'Kamera + mezura · cihazında', title:'Vücut ve beslenme', text:'Yağ oranını tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori ve makro hedefini hesaplar.'}) + BD.html();
@@ -1359,7 +1359,7 @@ const A = {
     <style>
       .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
       .tests button{text-align:left;padding:14px;border-radius:16px;background:var(--el);border:1px solid var(--line);min-height:70px}
-      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(43,80,255,.1)}
+      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(225,10,35,.1)}
       .tf{height:80px;margin-bottom:6px}
       .tests b{display:block}.tests span{font-size:13px;color:var(--mute)}
       .stage{position:relative;width:100%;max-height:70vh;background:#000;border-radius:20px;overflow:hidden;margin:0 auto;border:1px solid var(--line)}
@@ -2378,10 +2378,10 @@ function renderZT(){
     .ztrun .top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#9aa3b2}
     .ztrun .spd{font-size:clamp(64px,22vw,120px);font-weight:900;line-height:1;margin:6px 0 0;letter-spacing:-.02em}.ztrun .spd small{font-size:.28em;font-weight:700;color:#9aa3b2;margin-left:6px}
     .ztrun .tm{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.ztrun .msg{font-size:18px;font-weight:600;line-height:1.35;margin:10px 0;min-height:50px}
-    .ztrun .bar{height:8px;border-radius:9px;background:#1b1f27;overflow:hidden}.ztrun .bar i{display:block;height:100%;background:#2F55FF;width:0}
+    .ztrun .bar{height:8px;border-radius:9px;background:#1b1f27;overflow:hidden}.ztrun .bar i{display:block;height:100%;background:#E10A23;width:0}
     .ztrun .rpe{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.ztrun .rpe button,.ztrun .tk button{min-height:50px;border-radius:12px;background:#151923;border:1px solid #2a3040;color:#fff;font-size:20px;font-weight:800}
     .ztrun .tk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.ztrun .tk button{font-size:14px}
-    .ztrun button[aria-pressed=true]{background:#2F55FF!important;border-color:#2F55FF!important}
+    .ztrun button[aria-pressed=true]{background:#E10A23!important;border-color:#E10A23!important}
     .ztrun .lab{font-size:13px;color:#9aa3b2;margin-top:12px}.ztrun .sent{background:#11151d;border-radius:12px;padding:10px 12px;font-size:16px;margin-top:6px}
     .zt table{width:100%;border-collapse:collapse;font-size:14px}.zt td,.zt th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.zt td input,.zt td select{width:100%;min-height:38px;padding:4px 6px}
     .zt .res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.zt .res div{background:var(--el);border-radius:14px;padding:12px}.zt .res span{display:block;font-size:12.5px;color:var(--mute)}.zt .res b{font-size:20px}
@@ -2594,7 +2594,7 @@ function ztCard(){
     <p class="small" style="margin:0">Telefonu koşu bandının ekranına koyarsın. Hız her 3 dakikada bir artar, uygulama sesli söyler. Her kademenin sonunda ekrandaki cümleyi yüksek sesle söylersin. Rahat konuşamadığın noktada test biter; sonuna kadar zorlaman gerekmez. Puanlamayı test bitince yaparsın.</p>
     <h3 style="margin:14px 0 6px">Sonunda ne öğrenirsin?</h3>
     <p class="small" style="margin:0">Kolay temponu, eşik temponu, saatin varsa nabız bölgelerini ve 5K, 10K ve yarı maraton için tahmini derecelerini.</p>
-    <details style="margin-top:12px"><summary class="small" style="font-weight:700;color:#1D3BB8;cursor:pointer">Bu yöntemin dayandığı çalışmalar</summary>
+    <details style="margin-top:12px"><summary class="small" style="font-weight:700;color:var(--ink);cursor:pointer">Bu yöntemin dayandığı çalışmalar</summary>
       <ul class="small" style="margin:8px 0 0;padding-left:18px">
         <li>Konuşma testi ile eşik tespiti: Foster ve ark., 2008, J Strength Cond Res; Reed &amp; Pipe, 2014.</li>
         <li>Zorluk puanı (Borg CR10) ile laktat eşikleri: Dantas ve ark., 2015, J Strength Cond Res (95 koşucu).</li>
@@ -2621,7 +2621,7 @@ const RACE_MIN_W = {'5':6,'10':8,'21.1':10,'42.2':16,'trail':12};
 function racePhases(dateStr, dist){
   const W=Math.floor((new Date(dateStr+'T12:00')-new Date())/(7*864e5));
   const taper = dist==='42.2'?3:2, peak=Math.min(3, Math.max(0,W-taper)), build=Math.min(8, Math.max(0,W-taper-peak)), base=Math.max(0,W-taper-peak-build);
-  return {W, list:[['Temel',base,'Kolay hacim, kuvvet, teknik. Haftada en fazla %10 artış.','#94a3b8'],['Gelişim',build,'Eşik ve interval seansları devreye girer, uzun koşu uzar.','#2F55FF'],['Zirve',peak,'Yarış temposunda en zor haftalar.','#E07A1F'],['Taper',taper,'Hacim %40–60 azalır, şiddet korunur: yarışa dinç gir.','#12A150']].filter(x=>x[1]>0)};
+  return {W, list:[['Temel',base,'Kolay hacim, kuvvet, teknik. Haftada en fazla %10 artış.','#94a3b8'],['Gelişim',build,'Eşik ve interval seansları devreye girer, uzun koşu uzar.','#E10A23'],['Zirve',peak,'Yarış temposunda en zor haftalar.','#E07A1F'],['Taper',taper,'Hacim %40–60 azalır, şiddet korunur: yarışa dinç gir.','#12A150']].filter(x=>x[1]>0)};
 }
 function raceDateTR(d){ return new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'short'}); }
 let RACE_SEL=null;
@@ -2643,7 +2643,7 @@ function renderRaces(){
     </div>`; };
   let plan='';
   if(cur){ const ph=racePhases(cur.date, cur.dist), min=RACE_MIN_W[cur.dist]||8;
-    plan=`<div class="card" style="margin-bottom:14px"><div class="tlab" style="color:#1D3BB8;font-weight:700">Hedef yarışın</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(cur.name)} · ${esc(DIST_NAME[cur.dist]||'Patika')}</h3>
+    plan=`<div class="card" style="margin-bottom:14px"><div class="tlab" style="color:#B80018;font-weight:700">Hedef yarışın</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(cur.name)} · ${esc(DIST_NAME[cur.dist]||'Patika')}</h3>
       <p class="small mute" style="margin:0">${raceDateTR(cur.date)} · ${ph.W} hafta kaldı</p>
       ${ph.W<min?`<div class="banner warn" style="margin-top:10px">${esc(DIST_NAME[cur.dist]||'Bu yarış')} için önerilen en kısa hazırlık ${min} hafta. Kalan sürede hedefini "bitirmek" olarak tut, hacmi zorlama.</div>`:''}
       <div class="phbar">${ph.list.map(([n,w,,c])=>`<div style="flex:${w};background:${c}"><span>${n}</span><b>${w} hf</b></div>`).join('')}</div>
@@ -2735,14 +2735,14 @@ function grRouteSVG(pts){
   const lat0=P[0].lat*Math.PI/180, xy=P.map(p=>[p.lon*Math.cos(lat0), -p.lat]);
   const xs=xy.map(a=>a[0]), ys=xy.map(a=>a[1]), mnx=Math.min(...xs), mny=Math.min(...ys), w=Math.max(...xs)-mnx||1e-6, h=Math.max(...ys)-mny||1e-6, sc=280/Math.max(w,h);
   const d=xy.map((a,i)=>`${i?'L':'M'}${(10+(a[0]-mnx)*sc).toFixed(1)} ${(10+(a[1]-mny)*sc).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#2F55FF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
+  return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#E10A23" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
 }
 function renderGR(){
   const el=$('tab-gps'); if(!el) return;
   const css=`<style>.grrun{position:fixed;inset:0;z-index:60;background:#07080b;color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
     .grrun .top{display:flex;justify-content:space-between;align-items:center;color:#9aa3b2;font-size:14px}.grrun .big{font-size:clamp(70px,24vw,128px);font-weight:900;line-height:1;letter-spacing:-.02em;margin-top:10px}.grrun .big small{font-size:.25em;color:#9aa3b2;margin-left:6px;font-weight:700}
     .grrun .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.grrun .g3 div{background:#11151d;border-radius:14px;padding:12px}.grrun .g3 span{display:block;font-size:12px;color:#9aa3b2}.grrun .g3 b{font-size:24px;font-variant-numeric:tabular-nums}
-    .grrun .acts{margin-top:auto;display:grid;gap:10px}.grrun .acts button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;border:0}.grrun .go{background:#2F55FF;color:#fff}.grrun .alt{background:#1b1f27;color:#fff}.grrun .stop{background:#e83b46;color:#fff}
+    .grrun .acts{margin-top:auto;display:grid;gap:10px}.grrun .acts button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;border:0}.grrun .go{background:#E10A23;color:#fff}.grrun .alt{background:#1b1f27;color:#fff}.grrun .stop{background:#e83b46;color:#fff}
     .grrun .msg{color:#9aa3b2;font-size:14px;margin-top:10px;min-height:20px}.grsum table{width:100%;border-collapse:collapse;font-size:15px}.grsum td{padding:6px 4px;border-bottom:1px solid var(--line)}</style>`;
   if(GR.st==='done'){ const r=GR.res;
     el.innerHTML=css+`<div class="card grsum"><h2 style="font-size:24px;font-weight:850;margin:0 0 8px">Koşu özeti</h2>

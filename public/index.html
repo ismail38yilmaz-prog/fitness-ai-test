@@ -17,7 +17,7 @@
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
 <style>
-:root{color-scheme:light;--bg:#F2F4F3;--card:#FFFFFF;--el:#EEF1F3;--el2:#E3E7EB;--line:#E1E5E9;--ink:#1A1D21;--ink2:#3D434B;--mute:#68707A;--gold:#2B50FF;--gold2:#1E3FE0;--ok:#12A150;--warn:#C77D00;--risk:#E5484D;--info:#2B50FF;--night:#0F1216;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--disp:'Archivo',Inter,sans-serif}
+:root{color-scheme:light;--bg:#F2F4F3;--card:#FFFFFF;--el:#EEF1F3;--el2:#E3E7EB;--line:#E1E5E9;--ink:#1A1D21;--ink2:#3D434B;--mute:#68707A;--gold:#E10A23;--gold2:#B80018;--ok:#12A150;--warn:#C77D00;--risk:#E5484D;--info:#1A1D21;--night:#0F1216;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--disp:'Archivo',Inter,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.01em}
@@ -77,8 +77,8 @@ a{color:var(--gold)}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:22px 18px}.hero .art{order:-1;height:170px}}
 .banner{border-radius:16px;padding:12px 14px;font-size:14px;border:1px solid}
 .banner.risk{background:rgba(255,77,94,.08);border-color:rgba(255,77,94,.35);color:#a3222e}
-.banner.info{background:rgba(43,80,255,.08);border-color:rgba(43,80,255,.3);color:#1f3aa8}
-.banner.gold{background:rgba(43,80,255,.08);border-color:rgba(43,80,255,.3);color:#1f3aa8}
+.banner.info{background:rgba(225,10,35,.08);border-color:rgba(225,10,35,.3);color:#1f3aa8}
+.banner.gold{background:rgba(225,10,35,.08);border-color:rgba(225,10,35,.3);color:#1f3aa8}
 .sec-h{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:26px 0 12px}
 .sec-h h3{font-family:var(--disp);font-style:italic;font-weight:800;font-size:32px;line-height:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -102,7 +102,7 @@ el.addEventListener('click',done);setTimeout(done,2100);})();</script>
 .lhero h1{font-size:clamp(50px,7.4vw,96px)}
 .lhero h1 span{color:var(--gold)}
 .lhero .lead{color:var(--ink2);font-size:clamp(17px,2vw,20px);max-width:560px;margin:18px 0 26px}
-.lhero .art{height:clamp(280px,42vw,520px);border-radius:32px;background:radial-gradient(80% 80% at 60% 30%,rgba(43,80,255,.18),transparent 70%),#0b0c11;border:1px solid var(--line);position:relative;padding:18px}
+.lhero .art{height:clamp(280px,42vw,520px);border-radius:32px;background:radial-gradient(80% 80% at 60% 30%,rgba(225,10,35,.18),transparent 70%),#0b0c11;border:1px solid var(--line);position:relative;padding:18px}
 .tag{position:absolute;background:rgba(14,15,20,.92);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 12px;font-size:13px;color:var(--mute)}
 .tag b{display:block;color:#fff;font-size:20px;font-family:var(--disp);font-style:italic;line-height:1}
 @media(max-width:820px){.lhero{grid-template-columns:1fr;padding:28px 0}.lhero .art{order:-1}}
@@ -123,7 +123,7 @@ el.addEventListener('click',done);setTimeout(done,2100);})();</script>
 .bcard:hover{border-color:color-mix(in srgb,var(--bc) 60%,transparent)}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .steps .card{padding:24px;border-radius:24px}
-.steps .ic{width:54px;height:54px;border-radius:16px;background:rgba(43,80,255,.12);color:var(--gold);display:grid;place-items:center;margin-bottom:16px}
+.steps .ic{width:54px;height:54px;border-radius:16px;background:rgba(225,10,35,.12);color:var(--gold);display:grid;place-items:center;margin-bottom:16px}
 .steps h4{font-family:var(--disp);font-style:italic;font-size:30px;margin-bottom:6px}
 .steps p{color:var(--ink2);margin:0}
 @media(max-width:820px){.steps{grid-template-columns:1fr}}
@@ -181,7 +181,7 @@ el.addEventListener('click',done);setTimeout(done,2100);})();</script>
 .side button.nv{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;font-weight:700;color:var(--mute);text-align:left;min-height:48px}
 .side button.nv svg{width:22px;height:22px;flex:none}
 .side button.nv:hover{background:var(--el);color:var(--ink)}
-.side button.nv[aria-current=page]{background:rgba(43,80,255,.12);color:var(--gold)}
+.side button.nv[aria-current=page]{background:rgba(225,10,35,.12);color:var(--gold)}
 .side .mini{margin-top:auto;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .topbar{display:none}
 #shell main{margin-left:240px;padding:24px 28px calc(var(--sb) + 40px);max-width:1340px}
@@ -195,7 +195,7 @@ nav.tabs{display:none}
 nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 nav.tabs button{min-height:52px;border-radius:14px;font-size:13px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button svg{width:22px;height:22px}
-nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.1)}
+nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(225,10,35,.1)}
 </style>
 <div id="shell" class="hidden">
   <aside class="side" aria-label="Menü">
@@ -253,7 +253,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
 .opts{display:grid;gap:10px}
 .opt{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:64px;font-size:16px}
 .opt b{display:block;font-size:17px}.opt span{color:var(--mute);font-size:14px}
-.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(43,80,255,.1);box-shadow:0 0 0 1px var(--gold)}
+.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(225,10,35,.1);box-shadow:0 0 0 1px var(--gold)}
 .opt .ic{width:44px;height:44px;border-radius:14px;background:var(--el);display:grid;place-items:center;flex:none;font-weight:900;color:var(--gold)}
 .obgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .obb{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:var(--card);height:120px;text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:flex-end}
@@ -283,7 +283,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
 <style>
 .bigfoot{margin-top:56px;border-top:1px solid var(--line);background:linear-gradient(180deg,#0a0a0e,#050507);padding:48px 0 calc(var(--sb) + 28px)}
 .bigfoot .fw{max-width:1200px;margin:0 auto;padding:0 20px}
-.bigfoot .big{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(40px,12.5vw,150px);line-height:.85;color:#14151c;-webkit-text-stroke:1px rgba(43,80,255,.35);margin-bottom:30px;white-space:nowrap;overflow:hidden}
+.bigfoot .big{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(40px,12.5vw,150px);line-height:.85;color:#14151c;-webkit-text-stroke:1px rgba(225,10,35,.35);margin-bottom:30px;white-space:nowrap;overflow:hidden}
 .bigfoot .cols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:24px}
 .bigfoot h5{margin:0 0 10px;font-size:14px;color:var(--gold)}
 .bigfoot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px;color:var(--ink2)}
@@ -3067,10 +3067,10 @@ function obRender(){
   if(step==='schedule'){
     const r=d.recurring||{busy:[],match:[]}, st=k=>(r.match||[]).includes(k)?'match':(r.busy||[]).includes(k)?'busy':'free';
     h=`<h2 class="disp">Haftan nasıl geçiyor?</h2><p class="q">Her hafta düzenli olarak meşgul olduğun günler ya da maçın (halı saha, lig maçı) varsa işaretle. Dokundukça değişir: Müsait → Meşgul → Maç.</p>
-      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(43,80,255,.6);background:rgba(43,80,255,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
+      <div class="opts">${[0,1,2,3,4,5,6].map(k=>{const s=st(k);return `<button class="opt" style="min-height:56px;padding:12px 16px;justify-content:space-between;${s==='busy'?'border-color:rgba(225,10,35,.6);background:rgba(225,10,35,.1)':s==='match'?'border-color:rgba(255,138,61,.7);background:rgba(255,138,61,.12)':''}" data-obsched="${k}"><b style="font-size:16px">${DAYS[k]}</b><span style="font-weight:800;color:${s==='busy'?'#2440c8':s==='match'?'#b4530a':'var(--mute)'}">${DSTATE[s][0]}</span></button>`;}).join('')}</div>
       <p class="small mute" style="margin-top:12px">Maç günlerinden önceki ve sonraki gün zorlu antrenman koymayız. Değişen haftaları Plan sekmesinden ayrıca düzenleyebilirsin.</p>`;
   }
-  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#2B50FF','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
+  if(step==='equip'){ const EQ=[['gym','Spor salonu','Barbell, makineler, kablolar','#E10A23','<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>'],['home','Evde','Dambıl, kettlebell ve direnç lastiği','#12A150','<circle cx="12" cy="15" r="5"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/>'],['none','Ekipmansız','Sadece vücut ağırlığı','#E07A1F','<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6l-3 6M12 15l3 6"/>']];
     h=`<h2 class="disp">Nerede çalışacaksın?</h2><p class="q">Hareketler ekipmanına göre seçilir.</p><div class="grid" style="gap:10px">${EQ.map(o=>`<button class="opt" data-obequip="${o[0]}" aria-pressed="${d.equip===o[0]}" style="gap:14px;align-items:center"><span class="eqimg"><img src="img/equip-${o[0]}.jpg" alt="" loading="lazy" decoding="async"></span><span style="text-align:left"><b style="display:block;font-size:17px">${o[1]}</b><span class="small mute">${o[2]}</span></span></button>`).join('')}</div>`; }
   if(step==='lifts') h=`<h2 class="disp">Hangi ağırlıklarla çalışıyorsun?</h2><p class="q">Son antrenmanında ne yaptığını yaz: kaç kilo, kaç set, her sette kaç tekrar. Örnek: 100 kg, 3 set, 5 tekrar. Bilmiyorsan atla; ilk seansta ayarlarız.</p>
     <div class="grid" style="gap:14px">${LIFTS.map(([k,l])=>{ const v=(d.lifts||{})[k]||{}; return `<div><div style="font-weight:800;margin-bottom:8px">${l}${d.equip==='home'&&k!=='squat'?' <span class="tiny mute">(dambılla da olur)</span>':''}</div><div class="lifts3"><label><input id="obl_${k}_w" type="number" inputmode="decimal" min="0" max="400" value="${esc(v.w||'')}"><span>kg</span></label><label><input id="obl_${k}_s" type="number" inputmode="numeric" min="1" max="10" value="${esc(v.s||'')}"><span>set</span></label><label><input id="obl_${k}_r" type="number" inputmode="numeric" min="1" max="20" value="${esc(v.r||'')}"><span>tekrar</span></label></div></div>`; }).join('')}</div>`;
@@ -3177,7 +3177,7 @@ function dialog(html, onOk, okText='Tamam', cancelText='Vazgeç'){
 
 /* ---------- Ortak: banner, footer ---------- */
 function hero({id, kick, title, text, stats=[], tag='h2', extra=''}){
-  return `<header class="phead" style="--bc:${BCOL[id]||'#2B50FF'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
+  return `<header class="phead" style="--bc:${BCOL[id]||'#E10A23'}"><div class="pk">${kick}</div><${tag} class="pt">${String(title).replace(/<br\s*\/?>/g,' ')}</${tag}>${text?`<p class="pp">${text}</p>`:''}
     ${stats.length?`<div class="pst">${stats.map(s=>`<span><b>${s[0]}</b> ${s[1]}</span>`).join('')}</div>`:''}${extra}</header>`;
 }
 function branchFooter(b){
@@ -3323,7 +3323,7 @@ function sessionHTML(s, big, inCard){
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
       <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''}">
-        <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny" style="color:var(--gold)">${esc(x.note)}</div>`:''}</div>
+        <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
     ${coolHTML(s)}`;
@@ -3387,7 +3387,7 @@ const BR_TESTS = {
 function branchAnalysisHTML(){
   const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
-    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#2B50FF','#12A150','#E07A1F'][i%3], ic={lc:ICONS['live-coach'],__lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
+    <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#E10A23','#12A150','#E07A1F'][i%3], ic={lc:ICONS['live-coach'],__lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
       return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px">${/^t:(run|jump|sls|squat|posture)$/.test(k)?`<span class="bpd bpimg"><img src="img/test-${k.slice(2)}.jpg" alt="" loading="lazy"></span>`:`<span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span>`}<div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
@@ -3697,14 +3697,14 @@ function renderPlan(){
     .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.kv span{color:var(--mute)}
     .week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
     @media(max-width:760px){.week{grid-template-columns:1fr}}
-    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(43,80,255,.35)}
+    .day.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(225,10,35,.35)}
     .day.missed{opacity:.7}
     .wkcard,.corrcard{margin-bottom:16px}
     .corrcard{border-color:rgba(16,150,130,.3)}
     .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
     .wkd{min-height:64px;border-radius:14px;background:var(--el);border:1px solid var(--line);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     .wkd span{font-size:12px;color:var(--mute);font-weight:800}.wkd b{font-size:12px;line-height:1.15;text-align:center}
-    .wkd.busy{background:rgba(43,80,255,.12);border-color:rgba(43,80,255,.5)}.wkd.busy b{color:#2440c8}
+    .wkd.busy{background:rgba(225,10,35,.12);border-color:rgba(225,10,35,.5)}.wkd.busy b{color:#2440c8}
     .wkd.match{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6)}.wkd.match b{color:#b4530a}
     .wkd.now{box-shadow:0 0 0 2px var(--gold)}.wkd.past{opacity:.45}
     @media(max-width:520px){.wkd b{font-size:11px}}
@@ -3713,7 +3713,7 @@ function renderPlan(){
     .wd{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;border-top:4px solid var(--el2)}
     .wd span{font-size:13px;color:var(--mute);font-weight:800}.wd b{display:block;font-size:13px;line-height:1.25;margin-top:4px}
     .wd.hard{border-top-color:var(--risk)}.wd.mod{border-top-color:var(--warn)}.wd.easy{border-top-color:var(--ok)}.wd.rest b{color:var(--mute)}
-    .wd.on{border-color:var(--gold);background:rgba(43,80,255,.08)}
+    .wd.on{border-color:var(--gold);background:rgba(225,10,35,.08)}
     @media(max-width:760px){.wstrip{display:flex;overflow-x:auto}.wd{flex:0 0 120px}}
   </style>
   ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
@@ -3871,7 +3871,7 @@ function accountHTML(){
     <div class="row" style="margin-top:14px"><a class="btn sm" href="/api/export" download>Verilerimi indir (JSON)</a><button class="btn sm" data-act="acLogout">Çıkış yap</button><button class="btn sm" data-act="acDelete" style="color:var(--risk)">Hesabı sil</button></div></div>`;
 }
 function toast(msg){
-  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(43,80,255,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 90px);z-index:70;max-width:min(560px,92vw);background:#161821;border:1px solid rgba(225,10,35,.4);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
   t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),5000);
 }
 window.onCloudError = e => { toast(e.status===402 ? e.message+' Bu sonuç yalnızca bu cihazda kaldı.' : 'Senkron hatası: '+e.message); if(tab==='profile') renderProfile(); };
@@ -3897,7 +3897,7 @@ function evidenceHTML(bid){
   const ks=BRANCH_EVIDENCE[bid]||[];
   return `<div class="card" style="margin-top:16px"><div class="row" style="gap:12px;align-items:flex-start"><span class="bpd" style="background:#12A1501f;color:#12A150"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.evidence}</svg></span>
     <div style="flex:1"><h3 style="font-size:17px;margin:0">Bilimsel dayanak</h3><p class="small" style="margin:4px 0 0">${esc(EVIDENCE_NOTE)}</p></div></div>
-    ${ks.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#1D3BB8">Kaynak çalışmalar (${ks.length})</summary><ul style="margin:10px 0 0;padding-left:18px">${ks.map(k=>{ const e=EVIDENCE_SRC[k]; return `<li style="margin:8px 0"><span>${esc(e[0])}</span><br><span class="tiny mute">${esc(e[1])}</span></li>`; }).join('')}</ul></details>`:''}</div>`;
+    ${ks.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--ink)">Kaynak çalışmalar (${ks.length})</summary><ul style="margin:10px 0 0;padding-left:18px">${ks.map(k=>{ const e=EVIDENCE_SRC[k]; return `<li style="margin:8px 0"><span>${esc(e[0])}</span><br><span class="tiny mute">${esc(e[1])}</span></li>`; }).join('')}</ul></details>`:''}</div>`;
 }
 function renderBody(){
   $('tab-body').innerHTML = hero({id:'strength', kick:'Kamera + mezura · cihazında', title:'Vücut ve beslenme', text:'Yağ oranını tahmin eder, planındaki antrenmana ve adım sayına göre günlük kalori ve makro hedefini hesaplar.'}) + BD.html();
@@ -4174,7 +4174,7 @@ const A = {
     <style>
       .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
       .tests button{text-align:left;padding:14px;border-radius:16px;background:var(--el);border:1px solid var(--line);min-height:70px}
-      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(43,80,255,.1)}
+      .tests button[aria-pressed=true]{border-color:var(--gold);background:rgba(225,10,35,.1)}
       .tf{height:80px;margin-bottom:6px}
       .tests b{display:block}.tests span{font-size:13px;color:var(--mute)}
       .stage{position:relative;width:100%;max-height:70vh;background:#000;border-radius:20px;overflow:hidden;margin:0 auto;border:1px solid var(--line)}
@@ -5193,10 +5193,10 @@ function renderZT(){
     .ztrun .top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#9aa3b2}
     .ztrun .spd{font-size:clamp(64px,22vw,120px);font-weight:900;line-height:1;margin:6px 0 0;letter-spacing:-.02em}.ztrun .spd small{font-size:.28em;font-weight:700;color:#9aa3b2;margin-left:6px}
     .ztrun .tm{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.ztrun .msg{font-size:18px;font-weight:600;line-height:1.35;margin:10px 0;min-height:50px}
-    .ztrun .bar{height:8px;border-radius:9px;background:#1b1f27;overflow:hidden}.ztrun .bar i{display:block;height:100%;background:#2F55FF;width:0}
+    .ztrun .bar{height:8px;border-radius:9px;background:#1b1f27;overflow:hidden}.ztrun .bar i{display:block;height:100%;background:#E10A23;width:0}
     .ztrun .rpe{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.ztrun .rpe button,.ztrun .tk button{min-height:50px;border-radius:12px;background:#151923;border:1px solid #2a3040;color:#fff;font-size:20px;font-weight:800}
     .ztrun .tk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.ztrun .tk button{font-size:14px}
-    .ztrun button[aria-pressed=true]{background:#2F55FF!important;border-color:#2F55FF!important}
+    .ztrun button[aria-pressed=true]{background:#E10A23!important;border-color:#E10A23!important}
     .ztrun .lab{font-size:13px;color:#9aa3b2;margin-top:12px}.ztrun .sent{background:#11151d;border-radius:12px;padding:10px 12px;font-size:16px;margin-top:6px}
     .zt table{width:100%;border-collapse:collapse;font-size:14px}.zt td,.zt th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.zt td input,.zt td select{width:100%;min-height:38px;padding:4px 6px}
     .zt .res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.zt .res div{background:var(--el);border-radius:14px;padding:12px}.zt .res span{display:block;font-size:12.5px;color:var(--mute)}.zt .res b{font-size:20px}
@@ -5409,7 +5409,7 @@ function ztCard(){
     <p class="small" style="margin:0">Telefonu koşu bandının ekranına koyarsın. Hız her 3 dakikada bir artar, uygulama sesli söyler. Her kademenin sonunda ekrandaki cümleyi yüksek sesle söylersin. Rahat konuşamadığın noktada test biter; sonuna kadar zorlaman gerekmez. Puanlamayı test bitince yaparsın.</p>
     <h3 style="margin:14px 0 6px">Sonunda ne öğrenirsin?</h3>
     <p class="small" style="margin:0">Kolay temponu, eşik temponu, saatin varsa nabız bölgelerini ve 5K, 10K ve yarı maraton için tahmini derecelerini.</p>
-    <details style="margin-top:12px"><summary class="small" style="font-weight:700;color:#1D3BB8;cursor:pointer">Bu yöntemin dayandığı çalışmalar</summary>
+    <details style="margin-top:12px"><summary class="small" style="font-weight:700;color:var(--ink);cursor:pointer">Bu yöntemin dayandığı çalışmalar</summary>
       <ul class="small" style="margin:8px 0 0;padding-left:18px">
         <li>Konuşma testi ile eşik tespiti: Foster ve ark., 2008, J Strength Cond Res; Reed &amp; Pipe, 2014.</li>
         <li>Zorluk puanı (Borg CR10) ile laktat eşikleri: Dantas ve ark., 2015, J Strength Cond Res (95 koşucu).</li>
@@ -5436,7 +5436,7 @@ const RACE_MIN_W = {'5':6,'10':8,'21.1':10,'42.2':16,'trail':12};
 function racePhases(dateStr, dist){
   const W=Math.floor((new Date(dateStr+'T12:00')-new Date())/(7*864e5));
   const taper = dist==='42.2'?3:2, peak=Math.min(3, Math.max(0,W-taper)), build=Math.min(8, Math.max(0,W-taper-peak)), base=Math.max(0,W-taper-peak-build);
-  return {W, list:[['Temel',base,'Kolay hacim, kuvvet, teknik. Haftada en fazla %10 artış.','#94a3b8'],['Gelişim',build,'Eşik ve interval seansları devreye girer, uzun koşu uzar.','#2F55FF'],['Zirve',peak,'Yarış temposunda en zor haftalar.','#E07A1F'],['Taper',taper,'Hacim %40–60 azalır, şiddet korunur: yarışa dinç gir.','#12A150']].filter(x=>x[1]>0)};
+  return {W, list:[['Temel',base,'Kolay hacim, kuvvet, teknik. Haftada en fazla %10 artış.','#94a3b8'],['Gelişim',build,'Eşik ve interval seansları devreye girer, uzun koşu uzar.','#E10A23'],['Zirve',peak,'Yarış temposunda en zor haftalar.','#E07A1F'],['Taper',taper,'Hacim %40–60 azalır, şiddet korunur: yarışa dinç gir.','#12A150']].filter(x=>x[1]>0)};
 }
 function raceDateTR(d){ return new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'short'}); }
 let RACE_SEL=null;
@@ -5458,7 +5458,7 @@ function renderRaces(){
     </div>`; };
   let plan='';
   if(cur){ const ph=racePhases(cur.date, cur.dist), min=RACE_MIN_W[cur.dist]||8;
-    plan=`<div class="card" style="margin-bottom:14px"><div class="tlab" style="color:#1D3BB8;font-weight:700">Hedef yarışın</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(cur.name)} · ${esc(DIST_NAME[cur.dist]||'Patika')}</h3>
+    plan=`<div class="card" style="margin-bottom:14px"><div class="tlab" style="color:#B80018;font-weight:700">Hedef yarışın</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(cur.name)} · ${esc(DIST_NAME[cur.dist]||'Patika')}</h3>
       <p class="small mute" style="margin:0">${raceDateTR(cur.date)} · ${ph.W} hafta kaldı</p>
       ${ph.W<min?`<div class="banner warn" style="margin-top:10px">${esc(DIST_NAME[cur.dist]||'Bu yarış')} için önerilen en kısa hazırlık ${min} hafta. Kalan sürede hedefini "bitirmek" olarak tut, hacmi zorlama.</div>`:''}
       <div class="phbar">${ph.list.map(([n,w,,c])=>`<div style="flex:${w};background:${c}"><span>${n}</span><b>${w} hf</b></div>`).join('')}</div>
@@ -5550,14 +5550,14 @@ function grRouteSVG(pts){
   const lat0=P[0].lat*Math.PI/180, xy=P.map(p=>[p.lon*Math.cos(lat0), -p.lat]);
   const xs=xy.map(a=>a[0]), ys=xy.map(a=>a[1]), mnx=Math.min(...xs), mny=Math.min(...ys), w=Math.max(...xs)-mnx||1e-6, h=Math.max(...ys)-mny||1e-6, sc=280/Math.max(w,h);
   const d=xy.map((a,i)=>`${i?'L':'M'}${(10+(a[0]-mnx)*sc).toFixed(1)} ${(10+(a[1]-mny)*sc).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#2F55FF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
+  return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#E10A23" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
 }
 function renderGR(){
   const el=$('tab-gps'); if(!el) return;
   const css=`<style>.grrun{position:fixed;inset:0;z-index:60;background:#07080b;color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
     .grrun .top{display:flex;justify-content:space-between;align-items:center;color:#9aa3b2;font-size:14px}.grrun .big{font-size:clamp(70px,24vw,128px);font-weight:900;line-height:1;letter-spacing:-.02em;margin-top:10px}.grrun .big small{font-size:.25em;color:#9aa3b2;margin-left:6px;font-weight:700}
     .grrun .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.grrun .g3 div{background:#11151d;border-radius:14px;padding:12px}.grrun .g3 span{display:block;font-size:12px;color:#9aa3b2}.grrun .g3 b{font-size:24px;font-variant-numeric:tabular-nums}
-    .grrun .acts{margin-top:auto;display:grid;gap:10px}.grrun .acts button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;border:0}.grrun .go{background:#2F55FF;color:#fff}.grrun .alt{background:#1b1f27;color:#fff}.grrun .stop{background:#e83b46;color:#fff}
+    .grrun .acts{margin-top:auto;display:grid;gap:10px}.grrun .acts button{min-height:64px;border-radius:18px;font-size:19px;font-weight:800;border:0}.grrun .go{background:#E10A23;color:#fff}.grrun .alt{background:#1b1f27;color:#fff}.grrun .stop{background:#e83b46;color:#fff}
     .grrun .msg{color:#9aa3b2;font-size:14px;margin-top:10px;min-height:20px}.grsum table{width:100%;border-collapse:collapse;font-size:15px}.grsum td{padding:6px 4px;border-bottom:1px solid var(--line)}</style>`;
   if(GR.st==='done'){ const r=GR.res;
     el.innerHTML=css+`<div class="card grsum"><h2 style="font-size:24px;font-weight:850;margin:0 0 8px">Koşu özeti</h2>
@@ -5657,7 +5657,7 @@ h4{letter-spacing:-.01em}
 a{color:var(--gold)}
 /* kontroller */
 input,select,textarea{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink)}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(43,80,255,.15)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(225,10,35,.15)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn{border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;letter-spacing:-.005em;transition:background .15s,transform .1s,border-color .15s}
 .btn:hover{background:var(--el);border-color:var(--el2)}
@@ -5863,7 +5863,7 @@ details.more[open] summary::after{content:"–"}
 @media(max-width:760px){.hero .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* canlı sesli koç */
-.lccard{border-color:rgba(43,80,255,.35);margin-bottom:6px}
+.lccard{border-color:rgba(225,10,35,.35);margin-bottom:6px}
 #lc{position:fixed;inset:0;z-index:85;background:#000;color:#fff;display:flex;flex-direction:column}
 #lc .gptop{max-width:none}
 #lc .btn:not(.gold){background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
@@ -6034,15 +6034,15 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 #drawer h6{font-size:13px;font-weight:600;color:var(--mute);margin:16px 10px 6px}
 #drawer .di{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 10px;border-radius:12px;min-height:48px;color:var(--ink)}
 #drawer .di:hover,#drawer .di:active{background:var(--bg)}
-#drawer .di svg{width:40px;height:40px;flex:none;color:var(--gold);background:rgba(43,80,255,.09);border-radius:12px;padding:9px;box-sizing:border-box}
+#drawer .di svg{width:40px;height:40px;flex:none;color:var(--gold);background:rgba(225,10,35,.09);border-radius:12px;padding:9px;box-sizing:border-box}
 #drawer .di span{display:block}
 #drawer .di small{display:block;font-size:13px;color:var(--mute);margin-top:1px;line-height:1.3}
-#drawer .di .new{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;color:var(--gold);background:rgba(43,80,255,.1);border-radius:99px;padding:2px 8px}
+#drawer .di .new{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;color:var(--gold);background:rgba(225,10,35,.1);border-radius:99px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
 
 /* ---------- Renk geçişi (v4): branş renkli başlık bandı, renkli kart başlıkları ---------- */
 .phead{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px;margin:4px 0 16px;color:#fff;
-  background:linear-gradient(135deg, var(--bc,#2B50FF) 0%, color-mix(in srgb, var(--bc,#2B50FF) 62%, #0F1216) 100%)}
+  background:linear-gradient(135deg, var(--bc,#E10A23) 0%, color-mix(in srgb, var(--bc,#E10A23) 62%, #0F1216) 100%)}
 .phead::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
 .phead .pk{color:rgba(255,255,255,.85);font-weight:600}
 .phead .pt{color:#fff}
@@ -6051,9 +6051,9 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .phead .pst span{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.88)}
 .phead .pst b{color:#fff}
 .phead .btn{background:#fff;color:var(--ink);border-color:#fff}
-.card h3, .blk h3{color:#1D3BB8}
-.tcard{background:linear-gradient(180deg, rgba(43,80,255,.10) 0%, #fff 140px)}
-.tcard .tlab{color:#1D3BB8;font-weight:700}
+.card h3, .blk h3{color:#B80018}
+.tcard{background:linear-gradient(180deg, rgba(225,10,35,.10) 0%, #fff 140px)}
+.tcard .tlab{color:#B80018;font-weight:700}
 .tcard .tname{color:var(--ink)}
 .bpd{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
 .bpd svg{width:24px;height:24px}
@@ -6062,12 +6062,12 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .proP{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .proO{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 14px 14px;border:2px solid #E3E6EE;border-radius:16px;cursor:pointer;background:#fff}
 .proO input{position:absolute;opacity:0;pointer-events:none}
-.proO.on{border-color:#2F55FF;background:#F3F6FF}
-.proO b{font-size:15px}.proV{font-size:22px;font-weight:900;color:#1D3BB8}
+.proO.on{border-color:#E10A23;background:#F3F6FF}
+.proO b{font-size:15px}.proV{font-size:22px;font-weight:900;color:#B80018}
 .proB{position:absolute;top:-10px;right:10px;background:#16A34A;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px}
 .proF{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
 .proF li{display:grid;gap:1px;padding-left:26px;position:relative}
-.proF li:before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:#2F55FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l4 4 10-10'/%3E%3C/svg%3E") center/10px no-repeat}
+.proF li:before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:#E10A23 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l4 4 10-10'/%3E%3C/svg%3E") center/10px no-repeat}
 [data-soon]{position:relative;filter:grayscale(.9);opacity:.72}
 [data-soon]::before{content:"Yakında";position:absolute;top:10px;right:10px;z-index:3;background:rgba(15,18,22,.82);color:#fff;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:99px;letter-spacing:.01em}
 .bpt[data-pickbr]:not([data-soon]){grid-column:1/-1;min-height:200px}
@@ -6141,21 +6141,21 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .wlSteps span{display:block;color:#AEB8C6;font-size:14px;line-height:1.5}
 .wlHowNote{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#94A3B8;font-size:13px;line-height:1.5}
 .warm{margin:8px 0 2px;border:1px solid #E3E8F2;border-radius:12px;padding:8px 12px;background:#F7F9FD}
-.warm summary{cursor:pointer;font-weight:800;font-size:14px;color:#1D3BB8}
+.warm summary{cursor:pointer;font-weight:800;font-size:14px;color:#B80018}
 .warm ul{margin:6px 0 2px;padding-left:18px}
 .rech details.rex{border-top:1px solid #E8ECF3;padding:10px 0}
 .rech details.rex summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
 .rech details.rex summary::-webkit-details-marker{display:none}
 .rech details.rex summary b::after{content:" ›";color:#94A3B8}
 .rech details.rex[open] summary b::after{content:" ⌄"}
-.rech .tiny{color:#2F55FF;font-weight:700}
+.rech .tiny{color:#E10A23;font-weight:700}
 .rech ol{margin:8px 0 0;padding-left:20px}
 .wcl li{margin:6px 0}.wcl li b{display:block;font-weight:700}.wcl li span{display:block;color:#5B6677;font-size:13px;line-height:1.4}
-.goalc .goalnow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#1D3BB8,#2F55FF);color:#fff;border-radius:14px;padding:12px 14px}
+.goalc .goalnow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#B80018,#E10A23);color:#fff;border-radius:14px;padding:12px 14px}
 .goalc .goalnow span{font-size:14px;font-weight:700;opacity:.92}.goalc .goalnow b{font-size:26px;font-weight:900}
 .goalc .goalrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .goalc .goalrow div{background:#F3F6FF;border-radius:10px;padding:8px 6px;text-align:center}
-.goalc .goalrow span{display:block;font-size:11px;color:#5B6677;font-weight:700}.goalc .goalrow b{display:block;font-size:15px;font-weight:900;color:#1D3BB8}
+.goalc .goalrow span{display:block;font-size:11px;color:#5B6677;font-weight:700}.goalc .goalrow b{display:block;font-size:15px;font-weight:900;color:#B80018}
 .goalc .goalrow i{display:block;font-style:normal;font-size:10px;color:#8A94A6}
 .gl li{margin:6px 0;line-height:1.45}
 /* Test kartları: fotoğraflı */
@@ -6177,16 +6177,16 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 /* ===== Premium derinlik (Gemini Bölüm 5'ten seçilerek uyarlandı) =====
    Yalnızca gölge, kenar rengi ve odak halkası. Köşe yuvarlaklığı, renk,
    boşluk ve yerleşim değişmez. Hover efektleri sadece fareli cihazlarda. */
-.card{border-color:rgba(29,59,184,.08);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -6px rgba(29,59,184,.08);transition:box-shadow .22s ease,border-color .22s ease}
-.btn:not(.gold){box-shadow:0 1px 2px rgba(15,23,42,.05),0 4px 12px -4px rgba(29,59,184,.10)}
-.btn.gold{box-shadow:0 2px 6px rgba(47,85,255,.18),0 10px 22px -8px rgba(47,85,255,.40)}
+.card{border-color:rgba(184,0,24,.08);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -6px rgba(184,0,24,.08);transition:box-shadow .22s ease,border-color .22s ease}
+.btn:not(.gold){box-shadow:0 1px 2px rgba(15,23,42,.05),0 4px 12px -4px rgba(184,0,24,.10)}
+.btn.gold{box-shadow:0 2px 6px rgba(225,10,35,.18),0 10px 22px -8px rgba(225,10,35,.40)}
 .wl .btn.gold{box-shadow:0 2px 6px rgba(229,193,88,.22),0 10px 24px -6px rgba(229,193,88,.38)}
 .hero .btn:not(.gold),#gp .btn:not(.gold){box-shadow:none}
-.btn:focus-visible,.pill:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(47,85,255,.35)}
-.banner{box-shadow:0 1px 2px rgba(15,23,42,.03),0 8px 20px -10px rgba(29,59,184,.12)}
+.btn:focus-visible,.pill:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(225,10,35,.35)}
+.banner{box-shadow:0 1px 2px rgba(15,23,42,.03),0 8px 20px -10px rgba(184,0,24,.12)}
 .warm{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px -8px rgba(15,23,42,.08)}
 @media (hover:hover){
-  .card:hover{border-color:rgba(47,85,255,.20);box-shadow:0 2px 6px rgba(15,23,42,.05),0 14px 32px -8px rgba(29,59,184,.14)}
+  .card:hover{border-color:rgba(225,10,35,.20);box-shadow:0 2px 6px rgba(15,23,42,.05),0 14px 32px -8px rgba(184,0,24,.14)}
 }
 @media (prefers-reduced-motion:reduce){.card,.btn{transition:none}}
 /* Bugün kartı: ertele satırı */
@@ -6208,7 +6208,7 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .pfig{background:var(--el);border-radius:16px;padding:8px}
 .pfig svg{width:100%;max-height:240px;display:block}
 .pbody{fill:#dfe4ee;stroke:#c3cad8;stroke-width:1}
-.pspot{fill:rgba(47,85,255,.10);stroke:rgba(47,85,255,.45);stroke-width:1.2;cursor:pointer}
+.pspot{fill:rgba(225,10,35,.10);stroke:rgba(225,10,35,.45);stroke-width:1.2;cursor:pointer}
 .pspot.on{fill:rgba(232,59,70,.55);stroke:#e83b46}
 .plab{font-size:11px;fill:var(--mute);text-anchor:middle;font-weight:700}
 .race.cur{border-color:var(--gold)}
@@ -6261,8 +6261,8 @@ body{font-size:var(--t-body);line-height:1.5}
 .tname{font-family:'Archivo',Inter,sans-serif!important;font-stretch:100%!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.02em!important;line-height:1.2!important}
 /* Bilgi kutuları: başlık ve metin ayrışsın */
 .banner b:first-child{font-weight:750}
-.banner.info{background:#eef2ff;border:1px solid #d9e1ff;color:#1f2a4d}
-.banner.info .small{color:#3a4566}
+.banner.info{background:#f4f4f5;border:1px solid #e4e4e7;color:#1A1D21}
+.banner.info .small{color:#4a4f57}
 /* Ertele satırı */
 .ppn span{font-size:13.5px!important;font-weight:600!important}
 .card.lvl{margin-bottom:12px}
@@ -6273,6 +6273,28 @@ body{font-size:var(--t-body);line-height:1.5}
 .lvg b{display:block;font-family:'Archivo',Inter,sans-serif;font-size:22px;font-weight:800;letter-spacing:-.01em;margin-top:2px}
 .lvg em{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
 .lvl-ul{margin:0;padding-left:18px}.lvl-ul li{margin:6px 0;font-size:14.5px;line-height:1.5}
+/* ===== Renk: siyah · beyaz · kırmızı ===== */
+:root{--bg:#F4F4F5!important;--el:#F0F0F2!important;--el2:#E6E6E9!important;--line:#E4E4E7!important;--ink:#0E0E10!important;--ink2:#34363B!important;--mute:#6B6E76!important;--gold:#E10A23!important;--gold2:#B80018!important}
+.phead{background:#0E0E10!important}
+.phead::after{background:radial-gradient(circle,rgba(225,10,35,.55) 0%,transparent 70%)!important;opacity:.6}
+.phead .pk{color:#b4b6bc!important}
+.btn.gold{background:#E10A23!important;border-color:#E10A23!important;color:#fff!important}
+.btn.gold:active{background:#B80018!important}
+.btn:not(.gold){background:#fff;color:var(--ink);border-color:var(--line)}
+.logo{background:#0E0E10!important}
+.wd.on{background:rgba(225,10,35,.06)!important}
+.card.lvl0{border-color:rgba(225,10,35,.35)!important}
+.day.today{border-color:#0E0E10!important}
+.pill.ok{background:#0E0E10!important;color:#fff!important;border-color:#0E0E10!important}
+/* Kırmızı yalnızca vurgu: butonlar, seçili durum, ikon. Metin siyah/gri. */
+.card.lvl h3,.lvl-ul b{color:var(--ink)!important}
+.ex .ld{color:var(--ink)!important;font-weight:700}
+.warm summary{color:var(--ink)!important}
+.warm summary .wic{color:var(--gold)}
+.warm summary .wcn{color:var(--mute)!important}
+details summary{color:var(--ink)}
+a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
+.tcard{background:linear-gradient(180deg,#fff 0%,#fff 100%)!important;border:1px solid var(--line)!important}
 </style>
 </body>
 </html>
