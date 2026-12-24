@@ -3311,7 +3311,7 @@ function branchAnalysisHTML(){
   const b=branch(), L=BR_TESTS[b.id]||BR_TESTS.strength;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:18px;font-weight:700;margin:0">${esc(b.name)} analizleri</h3><button class="tiny" data-nav="profile" style="color:var(--gold);font-weight:700">Branşı değiştir</button></div>
     <div style="display:grid;gap:8px;margin-top:10px">${L.map(([k,t,sub],i)=>{ const col=['#2B50FF','#12A150','#E07A1F'][i%3], ic={lc:'<path d="M4 9v6M8 6v12M12 9v6M16 4v16M20 9v6"/>','t:run':'<circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 9l3-1"/>','t:jump':'<path d="M4 20h16M8 16c2-8 6-8 8 0"/><path d="M12 4v4M10 6l2-2 2 2"/>','t:sls':'<path d="M12 3v7l-3 5v6M12 10l4 3h3"/>','t:posture':'<path d="M12 3v18M8 7h8M9 21h6"/>','t:squat':'<circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 3 2 6M12 12l4 3-2 6"/>'}[k]||'<circle cx="12" cy="12" r="8"/>';
-      return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px"><span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
+      return `<button data-dm="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--el);border:1px solid var(--line);border-radius:14px;padding:12px 14px">${/^t:(run|jump|sls|squat|posture)$/.test(k)?`<span class="bpd bpimg"><img src="img/test-${k.slice(2)}.jpg" alt="" loading="lazy"></span>`:`<span class="bpd" style="background:${col}1f;color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span>`}<div style="flex:1"><b>${esc(t)}</b><div class="small mute">${esc(sub)}</div></div><span style="color:var(--gold);font-weight:700">Başla</span></button>`; }).join('')}</div>
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
 
@@ -4113,7 +4113,7 @@ const A = {
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
     <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
-    <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf">${figureSVG({squat:'strength',jump:'basketball',run:'running',sls:'running',posture:'posture'}[k],{small:true})}</div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
+    <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf"><img src="img/test-${k}.jpg" alt="" loading="lazy" decoding="async"></div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
         <div class="seg2" style="display:flex;gap:6px">${Object.entries(T.views).map(([k,l])=>`<button class="btn sm" data-view="${k}" style="${k===this.view?'background:var(--gold);color:#fff;border-color:var(--gold)':''}">${l}</button>`).join('')}</div>
@@ -5566,6 +5566,14 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .goalc .goalrow span{display:block;font-size:11px;color:#5B6677;font-weight:700}.goalc .goalrow b{display:block;font-size:15px;font-weight:900;color:#1D3BB8}
 .goalc .goalrow i{display:block;font-style:normal;font-size:10px;color:#8A94A6}
 .gl li{margin:6px 0;line-height:1.45}
+/* Test kartları: fotoğraflı */
+.tests button{display:flex!important;flex-direction:column;align-items:stretch!important;text-align:left;padding:0!important;overflow:hidden}
+.tests .tf{display:block!important;aspect-ratio:4/3!important;height:auto!important;max-height:none!important;width:100%!important;background:#EEF1F6;overflow:hidden}
+.tests .tf img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
+.tests button[aria-pressed=true] .tf img{transform:scale(1.04)}
+.tests button b{padding:10px 12px 0}.tests button span{padding:2px 12px 12px;display:block}
+.bpd.bpimg{width:56px!important;height:56px!important;padding:0!important;overflow:hidden;border-radius:12px;flex:none}
+.bpd.bpimg img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </body>
 </html>
