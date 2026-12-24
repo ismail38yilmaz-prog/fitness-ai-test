@@ -302,8 +302,9 @@ function obRender(){
       <p class="small mute" style="margin-top:14px">İstersen şimdi bir form testi yap: hareketini analiz edip programını buna göre güncelleriz.</p>`;
     next='Planımı gör';
   }
-  $('obBody').innerHTML=h; $('obNext').textContent=next;
-  $('obBody').scrollTop=0;
+  const _ob=$('obBody'), _same=OB._lastStep===step+':'+OB.slide, _y=_ob.scrollTop;
+  _ob.innerHTML=h; $('obNext').textContent=next;
+  _ob.scrollTop = _same ? _y : 0; OB._lastStep=step+':'+OB.slide;
   loadPhotos($('onb'));
 }
 function obCollect(){
@@ -598,8 +599,10 @@ function branchAnalysisHTML(){
     <p class="tiny mute" style="margin:8px 0 0">Analiz bir hata bulursa düzeltici hareketler planına kendiliğinden eklenir.</p></div>`;
 }
 
-function renderToday(){
+function renderToday(){ const _y=window.scrollY, _t=tab; renderTodayInner(); if(_t==='today' && tab==='today') requestAnimationFrame(()=>window.scrollTo(0,_y)); }
+function renderTodayInner(){
   if(!profile.onboarded){ $('hdrScore').innerHTML=''; $('hdrScore').style.display='none'; $('tab-today').innerHTML = welcomeHTML(); return; }
+  if(needsLevel()){ $('hdrScore').innerHTML=''; $('hdrScore').style.display='none'; $('tab-today').innerHTML = levelGateHTML(true); return; }
   autofillFromSessions();
   const e = todayEntry(), r = e ? readiness(e, hist) : null;
   const P = plan(), dow = dowIdx();
@@ -875,8 +878,10 @@ function autofillFromSessions(){
 }
 
 /* ---------- PLAN ---------- */
-function renderPlan(){
+function renderPlan(){ const _y=window.scrollY, _t=tab; renderPlanInner(); if(_t==='plan' && tab==='plan') requestAnimationFrame(()=>window.scrollTo(0,_y)); }
+function renderPlanInner(){
   if(!profile.onboarded){ $('tab-plan').innerHTML = welcomeHTML(); return; }
+  if(needsLevel()){ $('tab-plan').innerHTML = levelGateHTML(false); return; }
   const P = plan(), b=P.branch, c=P.c, dow=dowIdx();
   const e = todayEntry(), r = e?readiness(e,hist):null;
   let goal = '';
@@ -925,15 +930,16 @@ function renderPlan(){
   ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
     text:`${esc(c.phase.label)} dönemindesin. Bu program şunları geliştirir: ${esc(String(b.needs).replace(/^./,ch=>ch.toLocaleLowerCase('tr-TR')))}`, stats:[[profile.days,'gün antrenman'],[P.week.filter(s=>s.kind==='hard').length,'zorlu antrenman'],[7-profile.days,'gün dinlenme']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  <div class="wstrip">${P.week.map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.pre?'Başlamadan önce':s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
+  <div class="wstrip">${P.week.filter(s=>!s.pre&&!s.ext).map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.pre?'Başlamadan önce':s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
   ${firstWeekHTML(P)}
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
   <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
+  ${preWeekHTML(P)}
   <div class="week">${P.week.map(s=>{
     const show = s.d===dow ? todayAdapt(s, r).sess : s;
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button><button class="btn sm" data-act="actOpen" data-d="${s.d}">Başka antrenman yaptım</button>` : s.d===dow ? dayActions() : '';
-    if(s.pre || s.ext) return `<div class="day pre" id="d${s.d}"><b>${DAYS[s.d]}</b>${s.ext?`<span>${esc(s.name)}</span>`:`<button class="lnk" data-act="actOpen" data-d="${s.d}">Bu gün antrenman yaptım</button>`}</div>`;
+    if(s.pre || s.ext) return '';
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
@@ -1117,6 +1123,13 @@ function saveActual(){
   if(min){ const list=Store.get('sessions',[]); list.unshift({date, start:new Date().toISOString(), name:nm, minutes:min, source:'manual'}); Store.set('sessions', list.slice(0,1000)); }
   $('dlg').classList.add('hidden'); renderPlan(); renderToday(); toast('Kaydedildi. Plan buna göre yeniden kuruldu.');
 }
+function preWeekHTML(P){
+  const pre=P.week.filter(s=>s.pre||s.ext); if(!pre.length) return '';
+  const span = pre.length===1 ? DAYS[pre[0].d] : `${DAYS[pre[0].d]} – ${DAYS[pre[pre.length-1].d]}`;
+  return `<details class="more prewk" style="margin:0 0 12px"><summary>${span}: program başlamadan önce${pre.some(s=>s.ext)?' · kayıt var':''}</summary>
+    <p class="tiny mute" style="margin:8px 0 6px">Bu günlerde ağır bir antrenman yaptıysan işaretle; plan, ertesi güne zorlu antrenman koymaz.</p>
+    ${pre.map(s=>`<div class="day pre"><b>${DAYS[s.d]}</b>${s.ext?`<span>${esc(s.name)} <button class="lnk" data-act="actOpen" data-d="${s.d}">düzenle</button></span>`:`<button class="lnk" data-act="actOpen" data-d="${s.d}">Bu gün antrenman yaptım</button>`}</div>`).join('')}</details>`;
+}
 function firstWeekHTML(P){
   const pre=P.week.filter(s=>s.pre).length; if(!pre) return '';
   const n=P.week.filter(s=>!s.pre&&!s.rest&&!s.busy).length;
@@ -1129,6 +1142,24 @@ function nextWeekHTML(){
     <p class="tiny mute" style="margin:8px 0 0">Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
 }
 function P_PRE(){ try{ return plan().week.some(s=>s.pre); }catch(e){ return false; } }
+function needsLevel(){
+  if(branch().id!=='running' || profile.zt) return false;
+  const a=profile.ans||{}; return !(parseTime(a.tc) || parseTime(a.t5));
+}
+function levelGateHTML(home){
+  const h=new Date().getHours(), gr=h<11?'Günaydın':h<18?'İyi günler':'İyi akşamlar', nm=(profile.name||'').trim().split(' ')[0];
+  const head = home ? hero({id:'running', kick:`${DAYS[dowIdx()]}, ${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`, title:gr+(nm?`, ${esc(nm)}`:'')+'.', text:'Planını kurmadan önce seviyeni bilmemiz gerekiyor. Tahminle plan yapmıyoruz: ya kısa bir test yap ya da yakın zamanda koştuğun bir sürenin bilgisini gir.'})
+    : hero({id:'running', kick:'Koşu', title:'Planın hazırlanmayı bekliyor', text:'Antrenman tempoların seviyene göre hesaplanır. Önce seviye testini yap ya da son koşu süreni gir; plan hemen oluşur.'});
+  const a=profile.ans||{};
+  return head + ztCard() + `<div class="card lvl"><h2 style="margin:0 0 4px">Son koşu sürem var</h2>
+    <p class="small mute" style="margin:0 0 12px">Son 2 ay içinde bir yarışta ya da antrenmanda tüm gücünle koştuğun bir mesafe ve süre. Bilmiyorsan teste başla; daha doğru sonuç verir.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <label><span class="tiny mute" style="display:block;font-weight:700;margin-bottom:4px">Mesafe</span><select id="rt_dist">${[['5','5 km'],['10','10 km'],['21.1','Yarı maraton'],['42.2','Maraton']].map(([k,l])=>`<option value="${k}" ${k===(a.dist||'5')?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label><span class="tiny mute" style="display:block;font-weight:700;margin-bottom:4px">Süre</span><input id="rt_time" data-time inputmode="numeric" placeholder="örn. 28:30"></label>
+    </div>
+    <button class="btn" style="margin-top:12px" data-act="recentSave">Bu süreyle planımı kur</button>
+    <p class="tiny mute" style="margin:8px 0 0">Sonra seviye testini yaptığında tempoların ve nabız bölgelerin teste göre güncellenir.</p></div>`;
+}
 function calibHTML(){ const n=calibDay(); if(n==null) return '';
   return `<div class="banner info calib" style="margin-bottom:12px"><b>Tanıma haftası${n?` · ${n}. gün`:''}</b><p class="small" style="margin:4px 0 0">İlk hafta seni tanıyoruz. Her antrenmandan sonra ağırlıkları, koşu süreni ve nasıl hissettiğini kaydet; sonraki haftaların planı bu verilere göre ayarlanır.</p></div>`; }
 function evidenceHTML(bid){
@@ -2265,6 +2296,10 @@ document.addEventListener('click', e=>{
   if(d.actt){ ACT.sid=d.actt; ACT.min=(($('act_min')||{}).value)||''; return paintActual(); }
   if(d.act==='actSave'){ return saveActual(); }
   if(d.act==='actClear'){ const w=weekState(); if(w.actual) delete w.actual[ACT.d]; w.done=(w.done||[]).filter(x=>x!==ACT.d); saveWeek(w); $('dlg').classList.add('hidden'); renderPlan(); renderToday(); return toast('Kayıt silindi.'); }
+  if(d.act==='recentSave'){ const ds=$('rt_dist').value, km=+ds, tm=parseTime($('rt_time').value); if(!tm) return toast('Süreyi dakika:saniye olarak gir (örn. 28:30).');
+    const pace=tm/km; if(pace<2.5||pace>12) return toast('Bu süre bu mesafe için gerçekçi görünmüyor; kontrol et.');
+    profile.ans=profile.ans||{}; if(ds===(profile.ans.dist||'5')) profile.ans.tc=$('rt_time').value; else profile.ans.t5=fmtMin(tm*Math.pow(5/km,1.06));
+    Store.set('profile',profile); renderToday(); renderPlan(); return toast('Planın son koşu süreye göre kuruldu.'); }
   if(d.act==='ztOpen'){ return ztOpen(); }
   if(d.act==='ztGo'){ return ztGo(); }
   if(d.act==='ztEnd'){ return ztFinish(); }
