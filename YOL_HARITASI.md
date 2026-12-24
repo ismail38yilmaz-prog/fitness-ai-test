@@ -204,3 +204,4 @@
 - 2026-12-24: Sadece koşu olan kolay günlerde, ertesi gün zorlu antrenman ya da kuvvet yoksa 'İsteğe bağlı: 15 dk kuvvet' (baldır, split squat, yan plank, köprü; ekipman ve sakatlığa göre). Plana sayılmaz.
 - 2026-12-24: Her koşu gününde 'Nerede koşacaksın? Dışarıda / Koşu bandında' seçimi. Metin o güne göre: dışarıda sadece dk/km, bantta sadece km/s + eğim; ısınma da buna göre. Seçilmemişse öneri: kolay/uzun dışarıda, eşik/interval/fartlek bantta.
 - 2026-12-24: Kuvvet içeren günlerde 'Kuvveti nerede yapacaksın? Spor salonu / Evde (dambıl) / Ekipmansız-dış alan' seçimi; hareketler ve ağırlıklar o güne göre değişir.
+- 2026-12-24: Koşucu kuvvet seansına kontrast (kompleks) eşleşme: orta/ileri seviyede 6. haftadan sonra ağır split squat seti → 3–4 dk → pogo sıçraması; yeni başlayanda ve yarışa ≤2 hafta kala ayrı. Kaynak: Li ve ark. 2019, Seitz ve Haff 2016.

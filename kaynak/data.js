@@ -262,9 +262,12 @@ const BRANCHES = [
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
       'Kaliteli koşuyla aynı güne düşerse koşudan sonra yap; ertesi gün kolay koşu.','Sondaki iki üst vücut hareketi performans için değil, genel sağlık için: Dünya Sağlık Örgütü yetişkinlere haftada en az 2 gün tüm büyük kas gruplarını çalıştırmayı önerir. Koşuyu yormasın diye düşük hacimde tutuldu.','Ağırlık nasıl seçilir: ilk antrenmanda uygulamanın verdiği deneme ağırlığıyla başla. Her seti, 2–3 tekrar daha yapabilecek gibi hissederek bitir (RIR 2–3). Form bozuluyorsa ağırlığı azalt, çok rahat geçiyorsa bir sonraki antrenmanda biraz artır. Yaptığın kilo ve tekrarı gir; sonraki antrenmanların ağırlıkları bu kayıtlardan hesaplanır.', raceNear(c)?'Yarışa az kaldı: bakım dozu.':''],
-      ex:[COMMON.heavyMain(c,'split'), R('slrdl',3,'6–8/bacak','90 sn','RIR 2 · kalça arka zinciri, tek bacak'), R('stepup',2,'8/bacak','90 sn','Koşu adımına benzer itiş'),
+      ex:[...(c.p.level!=='beg' && weeksIn(c)>=6 && !raceNear(c)
+          ? PAIR(COMMON.heavyMain(c,'split'), R('pogo',3,'10 temas','2 dk','Maksimum niyet, en kısa yer teması'))
+          : [COMMON.heavyMain(c,'split')]),
+        R('slrdl',3,'6–8/bacak','90 sn','RIR 2 · kalça arka zinciri, tek bacak'), R('stepup',2,'8/bacak','90 sn','Koşu adımına benzer itiş'),
         R('calf',3,'8/bacak (ağır)','90 sn','Baldır ve aşil koşunun yaylanma kasıdır'), R('slbal',2,'30 sn/bacak','30 sn','Ayak bileği stabilitesi'),
-        R('pogo',by(c,[2,3,3]),'15 temas','60 sn','Kısa yer teması'), R('latwalk',2,'12/yön','30 sn','Kalça orta kası: dizin içe kaçmasını önler'),
+        ...(c.p.level!=='beg' && weeksIn(c)>=6 && !raceNear(c) ? [] : [R('pogo',by(c,[2,3,3]),'15 temas','60 sn', c.p.level==='beg'?'Kısa yer teması · Ağır set + sıçrama eşleşmesine (kontrast) 6 hafta kuvvet temelinden sonra geçilir':'Kısa yer teması · 6. haftadan sonra ağır setle eşleşir (kontrast)')]), R('latwalk',2,'12/yön','30 sn','Kalça orta kası: dizin içe kaçmasını önler'),
         R('row',2,'8–10','60 sn','Üst vücut (sağlık ve duruş) · RIR 2–3: seti bitirdiğinde 2–3 tekrar daha yapabilecek kadar ağırlık'), R('push',2,'8–10','60 sn','Üst vücut (sağlık) · RIR 2–3: seti bitirdiğinde 2–3 tekrar daha yapabilecek kadar ağırlık')]})}
   }
 },
@@ -613,6 +616,7 @@ const EVIDENCE_SRC = {
   storen:   ['Maksimal kuvvet antrenmanı (yarım squat 4×4) uzun mesafe koşucularında koşu ekonomisini iyileştirdi.','Støren ve ark., 2008 · Medicine & Science in Sports & Exercise'],
   ronnestad:['Ağır kuvvet antrenmanı antrenmanlı bisikletçilerde performans belirleyicilerini ve performansı iyileştirdi.','Rønnestad ve ark., 2010 · European Journal of Applied Physiology'],
   rmreview: ['Dayanıklılık sporcularında kuvvet antrenmanının nasıl planlanacağına dair derleme (yükler, sıklık, periyotlama).','Rønnestad ve Mujika, 2014 · Scandinavian Journal of Medicine & Science in Sports'],
+  li2019:   ['Antrenmanlı uzun mesafe koşucularında kompleks (ağır set + sıçrama) antrenman, yalnız ağır kuvvete göre koşu ekonomisi ve 5 km derecesinde benzer ya da biraz daha iyi gelişme sağladı.','Li ve ark., 2019 · PeerJ'],
   seitz:    ['Ağır kuvvet sonrası sıçrama ve sprint performansının artışı (kontrast antrenman); dinlenme süresinin etkisi.','Seitz ve Haff, 2016 · Sports Medicine (meta-analiz)'],
   petersen: ['Nordic hamstring egzersizi futbolcularda hamstring yaralanmalarını azalttı.','Petersen ve ark., 2011 · American Journal of Sports Medicine'],
   fifa11:   ['Yapılandırılmış ısınma programı (FIFA 11+) genç futbolcularda yaralanmaları azalttı.','Soligard ve ark., 2008 · BMJ'],
@@ -649,7 +653,7 @@ const EVIDENCE_SRC = {
   schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
 };
 const BRANCH_EVIDENCE = {
-  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn','talktest','rpecr10','tanaka','mtss','pfpcons','itbs','plantar','hsr','treadmill1','taper'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
+  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn','talktest','rpecr10','tanaka','mtss','pfpcons','itbs','plantar','hsr','treadmill1','taper','seitz','li2019'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
   football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
   swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
 };
