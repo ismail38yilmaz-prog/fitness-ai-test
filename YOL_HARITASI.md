@@ -180,3 +180,4 @@
 - 2026-12-24: Koş-yürü modu (başlangıç / son 2 ayda düzenli koşmayan / haftalık <10 km): nabız kuralı, haftalık ilerleyen koşu bölümleri, ilk 4 hafta eşik/interval yok.
 - 2026-12-24: Isınma/soğuma blokları (her hareket nasıl yapılır, dinamik/statik açıklaması); analiz sonucunda "Önerilen çalışmalar" (adımlar, ne zaman, video arama); ayak basışı içe/dışa tutarsızlığı düzeltildi.
 - 2026-12-24: Kanıta dayalı koşu ısınması (RAMP): kolay koşuda 8 dk, kaliteli seansta ~20 dk (kolay koşu, dinamik hareketlilik, aktivasyon, pogo, açılma). Kaynaklar: McGowan 2015, Jeffreys RAMP, Kay ve Blazevich 2012, Panascì 2024, pliometrik ısınma 2020, Goulding 2023.
+- 2026-12-24: Koşu rehberi sayfası (yoğunluk dağılımı, yük artışı, sık hatalar, soğuma gerçekleri, hedefe göre beslenme), hedef gerçekçiliği kartı (3 ay/6 ay/1-3 yıl tahmin, ara hedefler), yeni kurulum soruları (koşu geçmişi, amaç), 7 yeni kaynak.

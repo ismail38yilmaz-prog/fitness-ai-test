@@ -152,6 +152,8 @@ const BRANCHES = [
   intake:[
     {k:'dist',l:'Ana hedef mesafe',o:[['5','5K'],['10','10K'],['21.1','Yarı maraton'],['42.2','Maraton']]},
     {k:'km',l:'Şu anki haftalık koşu (km)',t:'num',min:5,max:150,d:25},
+    {k:'yrs',l:'Ne kadar süredir koşuyorsun?',o:[['0','1 yıldan az'],['1','1–3 yıl'],['3','3 yıldan fazla']]},
+    {k:'rgoal',l:'Koşmaktaki asıl amacın?',o:[['perf','Daha hızlı koşmak'],['weight','Kilo vermek'],['health','Sağlık ve keyif']]},
     {k:'recent',l:'Son 2 ayda düzenli koştun mu?',o:[['yes','Evet, haftada 2 ve üzeri'],['no','Hayır, ara verdim ya da yeni başlıyorum']]},
     {k:'surf',l:'Koşularını nerede yapacaksın?',o:[['out','Dışarıda'],['tm','Koşu bandında'],['both','İkisi de']]},
     {k:'tc',l:a=>`${DIST_NAME[a.dist||'5']} için şu anki süren (bilmiyorsan boş bırak)`,t:'text',ph:a=>({'5':'örn. 27:30','10':'örn. 55:00','21.1':'örn. 2:05:00','42.2':'örn. 4:30:00'})[a.dist||'5'],d:''},
@@ -572,11 +574,92 @@ const EVIDENCE_SRC = {
   panasci:  ['Isınmada orta süreli dinamik esneme, rekreasyonel koşucularda koşu ekonomisini ve tükenme süresini iyileştirdi; 60 sn statik esneme iyileştirmedi.','Panascì ve ark., 2024 · rekreasyonel koşucular'],
   plyowu:   ['Pliometrik ısınma (sıçrama drilleri) rekreasyonel dayanıklılık sporcularında koşu ekonomisini iyileştirdi.','Frontiers in Physiology, 2020 · randomize çapraz desen'],
   priming:  ['Zorlu bir efordan önce yapılan kısa yoğun ısınma (priming) oksijen alım hızını artırır ve dayanıklılık performansını destekleyebilir.','Goulding, Burnley ve Wüst, 2023 · Sports Medicine (derleme)'],
+  tid:      ['Elit dayanıklılık sporcuları antrenmanın yaklaşık %80’ini düşük yoğunlukta yapıyor; piramit ve polarize dağılım eşik ağırlıklı antrenmandan etkili.','Stöggl ve Sperlich, 2015 · Frontiers in Physiology; Kenneally ve ark., 2018 (derleme)'],
+  nielsen14:['Yeni başlayanlarda iki haftada %30’dan fazla mesafe artışı, mesafeye bağlı sakatlık riskini artırdı.','Nielsen ve ark., 2014 · Journal of Orthopaedic & Sports Physical Therapy'],
+  nielsen25:['Tek bir koşunun son 30 günün en uzun koşusunu %10’dan fazla geçmesi aşırı kullanım sakatlığı riskini artırdı (5.205 koşucu, 18 ay).','Nielsen ve ark., 2025 · British Journal of Sports Medicine'],
+  heider:   ['Adım sıklığını %5–10 artırmak diz ve kalçanın emdiği yükü azalttı.','Heiderscheit ve ark., 2011 · Medicine & Science in Sports & Exercise'],
+  cooldown: ['Aktif soğuma nabız ve solunumun normale dönüşünü hızlandırıyor; kas ağrısını ve sakatlığı belirgin azaltmıyor.','Van Hooren ve Peake, 2018 · Sports Medicine (derleme)'],
+  yr1:      ['Yeni başlayanlarda dayanıklılık ilk 6 ayda hızla gelişti, sonra yavaşladı (1 yıllık antrenman çalışması).','Scharhag-Rosenberger ve ark., 2009 · Medicine & Science in Sports & Exercise'],
+  issn:     ['Sporcu beslenmesi: karbonhidrat, protein ve zamanlama önerileri; yavaş kilo kaybı performansı daha iyi korur.','ISSN pozisyon bildirileri, 2017 ve 2019'],
   schoenfeld:['Kas kütlesi için haftalık set sayısı ile hipertrofi arasındaki doz-yanıt ilişkisi.','Schoenfeld ve ark., 2017 · Journal of Sports Sciences (meta-analiz)']
 };
 const BRANCH_EVIDENCE = {
-  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
+  running:['storen','rmreview','ferber','mulligan','who2020','arellano','mcgowan','ramp','kay2012','panasci','plyowu','priming','tid','nielsen14','nielsen25','heider','cooldown','yr1','issn'], triathlon:['storen','ronnestad','rmreview','ferber','who2020'], cycling:['ronnestad','rmreview'],
   football:['seitz','petersen','fifa11','haroy'], basketball:['seitz','hewett'], volleyball:['seitz','hewett'], tennis:['seitz','hewett'],
   swimming:['rmreview'], strength:['schoenfeld','falatic'], posture:['ferber']
 };
 const EVIDENCE_NOTE = 'Bu program, hakemli bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenmiştir; seviyene, ekipmanına, saat verine ve analiz sonuçlarına göre FormCoach tarafından uyarlanır. Program tıbbi bir tedavi değildir.';
+
+
+/* ---------- HEDEF GERÇEKÇİLİĞİ ----------
+   Kaynaklar: 1 yıllık antrenman çalışmasında başlangıç seviyesindekilerin dayanıklılığı ilk 6 ayda hızla gelişip sonra yavaşladı (Scharhag-Rosenberger 2009);
+   başlangıç seviyesindeki koşucular ilk yılda temposunu %10–15, deneyimliler %3–5 geliştirebiliyor (antrenör derlemeleri). Kazanç yıllar içinde azalır. */
+const IMPROVE = { beg:[0.12,0.07,0.045,0.03,0.022,0.018,0.015,0.012], mid:[0.065,0.045,0.03,0.022,0.018,0.015,0.012,0.01], adv:[0.03,0.022,0.017,0.013,0.011,0.01,0.008,0.007] };
+function goalForecast(p){
+  const a=p.ans||{}, cur=parseTime(a.tc), tgt=parseTime(a.tt);
+  if(!cur || !tgt || tgt>=cur) return null;
+  const yrs=+(a.yrs??1), km=+(a.km||0);
+  const tier = (yrs<1 || a.recent==='no' || km<15) ? 'beg' : (yrs>=3 && km>=40) ? 'adv' : 'mid';
+  const age=+p.age||30, ageK = age>=60?0.6: age>=50?0.75: age>=40?0.88:1;
+  const sim = k => { let t=cur; const pts=[]; for(let y=0;y<8;y++){ t*= (1-IMPROVE[tier][y]*k*ageK); pts.push(t); } return pts; };
+  const base=sim(1), opt=sim(1.35), cons=sim(0.7);
+  const when = pts => { const i=pts.findIndex(t=>t<=tgt); return i<0?null:i+1; };
+  const need=(cur-tgt)/cur;
+  const yb=when(base), yo=when(opt);
+  const dist=a.dist||'10', dn=DIST_NAME[dist];
+  const lvl = need<=0.06?'yakın': need<=0.15?'orta': need<=0.25?'iddialı':'çok iddialı';
+  const verdict = yo===1 ? 'Bir yıl içinde ulaşılabilir görünüyor.' :
+    yb && yb<=2 ? `Düzenli antrenmanla yaklaşık ${yb} yılda ulaşılabilir.` :
+    yo && yo<=4 ? `Uzun vadeli bir hedef: iyimser senaryoda ${yo}, olağan gidişte ${yb?yb+' yıl':'4 yılı aşkın'}.` :
+    (yo ? `Çok uzun vadeli bir hedef: iyimser senaryoda yaklaşık ${yo} yıl, olağan gidişte daha uzun sürer. Ara hedeflerle ilerle.` : 'Çok uzun vadeli bir hedef: önümüzdeki 8 yılın tahmininde bile zor görünüyor. Ara hedeflerle ilerle; gelişimine göre tahmin güncellenir.');
+  // ara hedefler: her biri yaklaşık bir sezonluk (%5–8) adım
+  const steps=[]; let t=cur; while(steps.length<5){ t=t*(tier==='beg'?0.92:tier==='mid'?0.95:0.97); if(t<=tgt){ steps.push(tgt); break; } steps.push(t); }
+  const kmNeed = tgt<= (dist==='10'?42:dist==='5'?20:dist==='21.1'?95:200) ? (dist==='42.2'?'70–100':'50–70') : (dist==='42.2'?'50–70':'30–50');
+  // ilk aylar en hızlı gelişim dönemi: ilk yılın kazancının yaklaşık %45'i ilk 3 ayda, %75'i ilk 6 ayda
+  const g1=cur-base[0], m3=Math.max(tgt, cur-g1*0.45), m6=Math.max(tgt, cur-g1*0.75);
+  return {cur,tgt,dn,tier,need,lvl,base,opt,cons,yb,yo,verdict,steps,kmNeed,yr1:base[0],yr1o:opt[0],yr1c:cons[0],m3,m6};
+}
+
+/* ---------- KOŞU REHBERİ (araştırma özeti) ---------- */
+const RUN_GUIDE = [
+  {t:'Antrenmanın büyük kısmı kolay olmalı', p:[
+    'Elit dayanıklılık sporcuları antrenmanlarının yaklaşık %80’ini düşük, %20’sini yüksek yoğunlukta yapıyor; haftada iki zorlu seans gelişim için yeterli görünüyor.',
+    'Koşucularda piramit (en çok kolay, biraz eşik, az interval) ve polarize (kolay + interval) dağılım, sürekli orta tempoda koşmaktan daha etkili bulundu.',
+    'Uygulamada: kolay koşularda konuşabileceğin tempoda kal. "Kolay" günleri hızlı koşmak, zorlu günlerin kalitesini düşüren en yaygın hatadır.']},
+  {t:'Yükü nasıl artırmalı', p:[
+    'Yeni başlayanlarda iki haftada %30’dan fazla mesafe artışı sakatlık riskini yükseltti; %10’dan az artış daha güvenliydi.',
+    '5.205 koşucuyu 18 ay izleyen çalışmada risk, tek bir koşunun son 30 gündeki en uzun koşuyu %10’dan fazla geçmesiyle belirgin arttı. Haftalık oran hesapları bu kadar net ilişki göstermedi.',
+    'Uygulamada: uzun koşunu bir seferde son ayın en uzun koşusundan en fazla %10 uzat. Mesafeyi ve hızı aynı hafta birlikte artırma.']},
+  {t:'Sık yapılan hatalar', p:[
+    'Kolay koşuyu fazla hızlı koşmak; her antrenmanı yarış gibi koşmak.',
+    'Tek seferde mesafeyi zıplatmak (ör. 8 km’den 14 km’ye).',
+    'Kuvvet antrenmanını atlamak: ağır kuvvet çalışması koşu ekonomisini ve derecesini iyileştiriyor.',
+    'Aşırı uzun adım: adım sıklığını %5–10 artırmak diz ve kalçadaki yükü belirgin azaltıyor; özellikle ağrısı olanlar için faydalı.',
+    'Ağrıyla koşmaya devam etmek; uykuyu ve dinlenme gününü ihmal etmek.',
+    'Isınmayı sadece bekleyerek esneme ile geçmek (bkz. ısınma bölümü).']},
+  {t:'Soğuma: ne işe yarar, ne yapmaz', p:[
+    'Hafif tempoda soğuma nabzı ve solunumu daha hızlı normale döndürüyor, kandaki laktatı daha hızlı temizliyor.',
+    'Ancak araştırmaların çoğu, aktif soğumanın ertesi günkü kas ağrısını belirgin azaltmadığını ve sakatlığı önlemediğini gösteriyor.',
+    'Uygulamada: 5 dk yürüyüş ve hafif esneme rahatlatıcıdır, yapmak iyidir; ama asıl toparlanma uyku, beslenme ve kolay günlerle olur.']}
+];
+
+/* Hedefe göre beslenme: genel çerçeve, kişisel tıbbi öneri değildir. */
+function runNutrition(p){
+  const w=+p.weight||70, g=(p.ans||{}).rgoal||'health', r=x=>Math.round(x/5)*5;
+  if(g==='weight') return {t:'Kilo vermek için', p:[
+    `Günde yaklaşık 300–500 kcal açık yeterli. Yavaş kilo kaybı (haftada vücut ağırlığının yaklaşık %0,5–0,7’si) performansı hızlı kayıptan daha iyi korudu.`,
+    `Protein: kas kaybını önlemek için günde ${r(w*1.6)}–${r(w*2)} g (kilogram başına 1,6–2 g), öğünlere yay.`,
+    'Karbonhidratı antrenmana göre ayarla: kolay ve kısa koşuların olduğu günlerde daha az; eşik, interval ve uzun koşu günlerinde koşudan önce ve sonra yeterli al. Aç karna zorlu seans yapma.',
+    'Koşu iştahı artırır: “koştum, hak ettim” diye fazla yemek açığı kapatır. Sebze, protein ve lifli besinlerle tok kal.',
+    'Çok düşük kalori almak sakatlık ve hastalık riskini artırır; hızlı sonuç yerine sürdürülebilir açık hedefle.']};
+  if(g==='perf') return {t:'Performans için', p:[
+    `Karbonhidrat: orta yoğunlukta antrenman dönemlerinde günde yaklaşık ${r(w*5)}–${r(w*7)} g (kilogram başına 5–7 g); hafif haftalarda daha az, yoğun haftalarda daha fazla.`,
+    `Protein: günde ${r(w*1.4)}–${r(w*1.7)} g; antrenman sonrası 20–40 g protein toparlanmayı destekler.`,
+    'Zorlu seanstan 2–3 saat önce karbonhidrat ağırlıklı, hafif bir öğün; 75 dakikayı aşan koşularda saatte 30–60 g karbonhidrat (jel, muz, hurma).',
+    'Antrenman sonrası karbonhidrat + protein birlikte alınırsa glikojen ve kas toparlanması hızlanır.',
+    'Sıvı: vücut ağırlığının %2–3’ünden fazla su kaybı performansı düşürür; sıcakta düzenli iç.']};
+  return {t:'Sağlık ve keyif için', p:[
+    'Ekstra bir diyete gerek yok: dengeli öğünler, yeterli protein (günde kilogram başına yaklaşık 1,2–1,6 g), sebze, meyve ve tam tahıl.',
+    'Bir saatten kısa kolay koşularda koşu sırasında yiyecek almana gerek yok; su yeterli.',
+    'Koşudan önce ağır yemek yeme; 1–2 saat önce hafif bir atıştırmalık yeterli.']};
+}

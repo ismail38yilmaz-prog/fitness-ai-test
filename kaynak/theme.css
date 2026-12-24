@@ -502,3 +502,10 @@ details.more summary{padding:12px 16px;font-size:14.5px}
 .rech .tiny{color:#2F55FF;font-weight:700}
 .rech ol{margin:8px 0 0;padding-left:20px}
 .wcl li{margin:6px 0}.wcl li b{display:block;font-weight:700}.wcl li span{display:block;color:#5B6677;font-size:13px;line-height:1.4}
+.goalc .goalnow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#1D3BB8,#2F55FF);color:#fff;border-radius:14px;padding:12px 14px}
+.goalc .goalnow span{font-size:14px;font-weight:700;opacity:.92}.goalc .goalnow b{font-size:26px;font-weight:900}
+.goalc .goalrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.goalc .goalrow div{background:#F3F6FF;border-radius:10px;padding:8px 6px;text-align:center}
+.goalc .goalrow span{display:block;font-size:11px;color:#5B6677;font-weight:700}.goalc .goalrow b{display:block;font-size:15px;font-weight:900;color:#1D3BB8}
+.goalc .goalrow i{display:block;font-style:normal;font-size:10px;color:#8A94A6}
+.gl li{margin:6px 0;line-height:1.45}

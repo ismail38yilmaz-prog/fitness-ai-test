@@ -902,6 +902,7 @@ function renderPlan(){
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Yaptım, geri al':'Bu seansı kaçırdım'}</button>` : s.d===dow ? dayActions() : '';
     return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span></div>${s.busy?'<div class="mute small">Meşgul gün: dinlen. Program bu güne seans koymadı.</div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Kaçırıldı</span></div>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+  ${goalHTML()}
   ${evidenceHTML(branch().id)}
   <details class="more" style="margin-top:18px"><summary>Programın ayrıntıları: tempolar, nabız bölgeleri, mantığı</summary><div style="margin-top:12px">
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:0">
@@ -1092,6 +1093,7 @@ const DRAWER = [
     ['a:fileImport','Antrenman dosyası yükle','Strava/Garmin GPX veya TCX','<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>']]],
   ['Bağlantılar', [
     ['a:pro','FormCoach Pro','Sınırsız analiz, düzeltici program, Koça sor','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',1],
+    ['guide','Koşu rehberi','Hedefin gerçekçi mi, sık hatalar, beslenme','<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/>',1],
     ['voice','Koç sesi','Kendi sesinle kaydet, cihaz sesini seç','<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',1],
     ['a:wearSheet','Saat bağla','Garmin, Apple Watch, nabız bandı','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'],
     ['priv','Gizlilik politikası','Verilerin nerede, nasıl tutulur','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>']]]
@@ -1114,6 +1116,7 @@ function drawerGo(k){
   if(k.startsWith('t:')){ go('analyze'); A.stopLive(); A.test=k.slice(2); A.view=Object.keys(TESTS[A.test].views)[0]; A.render(); return scrollTo('#tab-analyze .tests'); }
   if(k==='body'){ renderBody(); return go('body'); }
   if(k==='voice'){ Voice.init(); renderVoice(); return go('voice'); }
+  if(k==='guide'){ renderGuide(); return go('guide'); }
   if(k==='lc'){ go('analyze'); return scrollTo('.lccard'); }
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
@@ -2238,6 +2241,35 @@ Cloud.init().then(async changed=>{
 let last=null; try{ last=sessionStorage.getItem('fc.tab'); }catch(e){}
 try{ Voice.init(); }catch(e){}
   enter(last || 'today');   // tanıtım sayfası yok: ilk açılışta kurulum, sonra doğrudan uygulama (mobil uygulama davranışı)
+/* ---------- HEDEF GERÇEKÇİLİĞİ KARTI ---------- */
+function goalHTML(){
+  if(branch().id!=='running') return '';
+  const f=goalForecast(profile); if(!f) return '';
+  const T=fmtMin, tierTR={beg:'yeni başlayan ya da ara vermiş',mid:'düzenli koşan',adv:'deneyimli'}[f.tier];
+  const col={yakın:'ok',orta:'ok',iddialı:'warn','çok iddialı':'risk'}[f.lvl];
+  return `<div class="card goalc">
+    <div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin:0">Hedefin gerçekçi mi?</h3><span class="pill ${col}">${f.lvl}</span></div>
+    <p class="small" style="margin:6px 0 10px">${esc(f.dn)}: şu an <b>${T(f.cur)}</b> → hedef <b>${T(f.tgt)}</b> (%${Math.round(f.need*100)} gelişim). ${esc(f.verdict)}</p>
+    <div class="goalnow"><span>3 ay düzenli antrenmanla yeni hedefin</span><b>${T(f.m3)}</b></div>
+    <div class="goalrow"><div><span>6 ay</span><b>${T(f.m6)}</b></div><div><span>1 yıl</span><b>${T(f.yr1)}</b><i>${T(f.yr1o)}–${T(f.yr1c)}</i></div><div><span>2 yıl</span><b>${T(f.base[1])}</b></div><div><span>3 yıl</span><b>${T(f.base[2])}</b></div></div>
+    ${f.steps.length>1?`<p class="tiny" style="margin:10px 0 0"><b>Ara hedefler:</b> ${f.steps.map(T).join(' → ')}</p>`:''}
+    <p class="tiny mute" style="margin:8px 0 0">Tahmin; ${tierTR} koşucuların tipik gelişim hızına, yaşına ve haftalık km’ne göre hesaplandı. Gelişim ilk 3–6 ayda hızlı, sonra yavaş olur. ${f.need>0.15?`Bu hedef için uzun vadede haftada yaklaşık ${f.kmNeed} km düzenli koşu gerekir. `:''}3 ay sonra yeni süreni girersen tahmin gerçek gelişimine göre güncellenir.</p>
+  </div>`;
+}
+
+/* ---------- KOŞU REHBERİ SAYFASI ---------- */
+function renderGuide(){
+  const el=$('tab-guide'); if(!el) return;
+  const n=runNutrition(profile);
+  el.innerHTML = `<div class="phead"><h2>Koşu rehberi</h2><p>Hakemli çalışmalar ve antrenör derlemelerinden özet. Planın bu ilkelerle kuruluyor.</p></div>
+    ${goalHTML()}
+    ${RUN_GUIDE.map(g=>`<div class="card"><h3>${esc(g.t)}</h3><ul class="small gl">${g.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+    <div class="card"><h3>Beslenme · ${esc(n.t)}</h3><ul class="small gl">${n.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="tiny mute" style="margin:8px 0 0">Amacını Profil’den değiştirebilirsin. Genel çerçevedir, kişisel tıbbi beslenme önerisi değildir; sağlık sorunun varsa bir diyetisyene danış.</p></div>
+    <div class="card"><h3>Isınma ve soğuma</h3><p class="small">Her koşu ve kuvvet seansının içinde, hareketlerin nasıl yapıldığıyla birlikte yer alıyor. Kolay koşu öncesi 8 dk; eşik ve interval öncesi yaklaşık 20 dk.</p></div>
+    <p class="tiny mute">Kaynakların tam listesi Plan sekmesindeki “Bilimsel dayanak” kartında.</p>`;
+}
+
 }
 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('drawer') && $('drawer').classList.contains('open')) drawer(false); });
@@ -2277,4 +2309,6 @@ function openPro(){
   dialog(proHTML(), ()=>{ toast('Satın alma, uygulamanın App Store sürümünde açılacak.'); }, `${PRICE.trial} gün ücretsiz dene`, 'Şimdi değil');
   document.querySelectorAll('.proO input').forEach(r=>r.addEventListener('change',()=>document.querySelectorAll('.proO').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked))));
 }
+
+
 
