@@ -177,6 +177,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
     sc += coordPen(d, sid);
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
+    if(wk.prefer && wk.prefer.sid===sid && wk.prefer.day===d) sc -= 20;   // "şu güne ertele"
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
       if(match.has((d+1)%7)) return Infinity;            // maçtan önceki gün zorlu seans yok

@@ -141,7 +141,7 @@ el.addEventListener('click',done);setTimeout(done,2100);})();</script>
         <div class="pill" style="color:var(--gold)">Biyomekanik analiz + adaptif koçluk</div>
         <h1 class="disp" style="margin-top:16px">Hareketini ölç.<br><span>Branşına göre</span> planla.</h1>
         <p class="lead">Telefon kamerasıyla cihazında çalışan form analizi ve her sabah hazırlık durumuna göre uyarlanan haftalık antrenman. Akıllı saatin yoksa verileri elle gir.</p>
-        <div class="row"><button class="btn gold lg" data-go="profile">Ücretsiz başla</button><button class="btn lg" data-go="analyze">Form testini dene</button></div>
+        <div class="row"><button class="btn gold lg" data-go="profile">Ücretsiz başla</button><button class="btn lg" data-go="analyze">3D analizni dene</button></div>
       </div>
       <div class="art" id="heroArt">
         <div class="tag" style="left:16px;top:16px">Diz içe kaçışı<b class="ok">5° iyi</b></div>
@@ -203,7 +203,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
     <button class="nv" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Bugün</button>
     <button class="nv" data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Haftalık plan</button>
     <button class="nv" data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Koça sor</button>
-    <button class="nv" data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>Form testi</button>
+    <button class="nv" data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>3D analiz</button>
     <button class="nv" data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Sporcu profili</button>
     <button class="nv" data-act="wearSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/></svg><span id="sideWear">Saat bağla</span></button>
     <button class="nv" data-act="drawerOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Tüm araçlar</button>
@@ -232,7 +232,7 @@ nav.tabs button[aria-current=page]{color:var(--gold);background:rgba(43,80,255,.
     <button data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Bugün</button>
     <button data-nav="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Plan</button>
     <button data-nav="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Koça sor</button>
-    <button data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>Form testi</button>
+    <button data-nav="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/></svg>3D analiz</button>
     <button data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
   </div></nav>
 </div>
@@ -1313,6 +1313,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const s=S(sid), h=hardLike(sid); let sc = d*0.01;
     sc += coordPen(d, sid);
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
+    if(wk.prefer && wk.prefer.sid===sid && wk.prefer.day===d) sc -= 20;   // "şu güne ertele"
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla
     if(h){
       if(match.has((d+1)%7)) return Infinity;            // maçtan önceki gün zorlu seans yok
@@ -2815,7 +2816,7 @@ const plan = () => {
     w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
   }
   for(let d=0; d<=t; d++) locked[d] = w.snap[d];
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked, start, pull});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:w.missed, today:t, locked, start, pull, prefer:w.prefer});
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && (w.missed||[]).includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -2840,7 +2841,7 @@ function correctiveCardHTML(){
   if(!blocks.length){
     return `<div class="card corrcard"><div class="row" style="justify-content:space-between"><div><h4 style="font-size:20px;font-weight:900">Düzeltici program <span class="pill" style="color:var(--gold)">Pro</span></h4>
       <div class="small mute">${analyses.length?'Son testlerinde düzeltilmesi gereken bir bulgu yok. 3–4 haftada bir tekrar test et.':'3D form testi yap; bulduğumuz hatalara göre programına hedefli düzeltici çalışmalar ekleyelim.'}</div></div>
-      <button class="btn sm gold" data-go="analyze">Form testi yap</button></div></div>`;
+      <button class="btn sm gold" data-go="analyze">3D analiz yap</button></div></div>`;
   }
   const retest = addDays(blocks[0].date, 21), due = retest<=TODAY;
   if(!isPro()) return `<div class="card corrcard"><h4 style="font-size:20px;font-weight:900">Düzeltici program <span class="pill" style="color:var(--gold)">Pro</span></h4>
@@ -3121,7 +3122,7 @@ function bigFooter(){
     <div class="cols">
       <div><div class="brand" style="margin-bottom:10px"><div class="logo">FC</div>FORMCOACH</div>
         <p class="small mute" style="margin:0;max-width:360px">Biyomekanik form analizi ve hazırlık durumuna göre uyarlanan antrenman. Analiz cihazında yapılır, video hiçbir yere gönderilmez.</p></div>
-      <div><h5>Uygulama</h5><ul><li><button data-go="today">Bugün</button></li><li><button data-go="plan">Haftalık plan</button></li><li><button data-go="analyze">Form testi</button></li><li><button data-go="profile">Sporcu profili</button></li></ul></div>
+      <div><h5>Uygulama</h5><ul><li><button data-go="today">Bugün</button></li><li><button data-go="plan">Haftalık plan</button></li><li><button data-go="analyze">3D analiz</button></li><li><button data-go="profile">Sporcu profili</button></li></ul></div>
       <div><h5>Branşlar</h5><ul>${BRANCHES.slice(0,5).map(b=>`<li><button data-pick="${b.id}"${soonAttr(b.id)}>${esc(b.name)}</button></li>`).join('')}</ul></div>
       <div><h5>&nbsp;</h5><ul>${BRANCHES.slice(5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
     </div>
@@ -3145,7 +3146,7 @@ const kindTxt = {hard:['Zorlu','risk'],mod:['Orta','warn'],easy:['Kolay','ok'],r
 function dayActions(){
   const w=weekState(), t=dowIdx(), done=(w.done||[]).includes(t), skip=(w.missed||[]).includes(t);
   if(done) return `<span class="pill ok">Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button>`;
-  if(skip) return `<span class="pill warn">Bugün yapılmayacak</span><button class="btn sm" data-act="dayUndo">Geri al</button>`;
+  if(skip) return `<span class="pill warn">${w.prefer?'Ertelendi':'Bugün yapılmayacak'}</span><button class="btn sm" data-act="dayUndo">Geri al</button>`;
   return `<button class="btn sm gold" data-act="dayDone">Tamamladım</button><button class="btn sm" data-act="daySkip">Bugün yapamayacağım</button>`;
 }
 
@@ -3200,8 +3201,8 @@ function coolFor(s){
 }
 const WC_NOTE = 'Isınma hareketlidir (dinamik): kasları ısıtır, eklemleri açar. Antrenmandan önce bir kasta 60 saniye ve üzeri bekleyerek esneme güç ve koşu ekonomisini düşürebilir; bekleyerek esneme (20–30 sn) soğumada yapılır. Sıra: yükselt → hareketlilik → aktivasyon → hazırla (RAMP modeli).';
 const wcList = w => `${w.why?`<p class="tiny" style="margin:6px 0 0;color:#334155">${esc(w.why)}</p>`:''}<ul class="small wcl">${w.items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
-function coolHTML(s){ const w=coolFor(s); return w?`<details class="warm"><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.cooldown}</svg>${w.t}</summary>${wcList(w)}</details>`:''; }
-function warmHTML(s){ const w=warmupFor(s); return w?`<details class="warm"><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.warmup}</svg>${w.t}</summary>${wcList(w)}</details>`:''; }
+function coolHTML(s,open){ const w=coolFor(s); return w?`<details class="warm"${open?' open':''}><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.cooldown}</svg><span style="flex:1">${w.t}</span><span class="wcn">${(w.items||[]).length?(w.items.length+' hareket · göster'):'göster'}</span></summary>${wcList(w)}</details>`:''; }
+function warmHTML(s,open){ const w=warmupFor(s); return w?`<details class="warm"${open?' open':''}><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.warmup}</svg><span style="flex:1">${w.t}</span><span class="wcn">${(w.items||[]).length?(w.items.length+' hareket · göster'):'göster'}</span></summary>${wcList(w)}</details>`:''; }
 
 /* ---------- ÖNERİLEN HAREKETLER: nasıl yapılır, ne zaman ---------- */
 const HOW = {
@@ -3236,11 +3237,11 @@ function recHTML(res){
     </details>`).join('')}</div>`;
 }
 
-function sessionHTML(s, big){
+function sessionHTML(s, big, inCard){
   if(!s || s.rest) return `<div class="mute small">Dinlenme günü. İstersen 20–30 dk yürüyüş ve hafif mobilite.</div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
   return `
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>
+    ${inCard?'':`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · RPE ${esc(s.rpe)}`:''}</span></div>`}
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
     ${warmHTML(s)}
@@ -3371,7 +3372,6 @@ function renderToday(){
   ${profile.redflags&&profile.redflags.length?`<div class="banner risk" style="margin-bottom:12px"><b>Önce bir doktora görün.</b> Profilinde işaretlediğin belirtiler egzersizden önce tıbbi değerlendirme gerektirebilir.</div>`:''}
   ${!profile.saved?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Program şu an varsayılan ayarlarla. Branşını, seviyeni ve hedefini gir.</span><button class="btn sm gold" data-go="profile">Profili oluştur</button></div>`:''}
   ${calibHTML()}
-  ${branchAnalysisHTML()}
   <div class="two">
     <div class="grid">
       ${todayCardHTML(ad, sess, dow)}
@@ -3403,6 +3403,12 @@ function estMin(s){
   const sec=s.ex.reduce((a,x)=>{ const n=Math.max(1,Math.round(numOf(x.sets)||1)); return a+n*(45+restSec(x.rest,x)); },0);
   return Math.max(10, Math.round(sec/60/5)*5 + 5);
 }
+function postponeHTML(dow){
+  const w=weekState(), P=plan(), free=[];
+  for(let d=dow+1; d<7; d++){ const x=P.week[d]; if(!(w.busy||[]).includes(d) && !(x&&(x.busy||x.cat==='match'))) free.push(d); }
+  if(!free.length) return `<p class="tiny mute" style="margin:10px 0 0;text-align:center">Bu hafta ertelenecek gün kalmadı. Yapamazsan seans gelecek haftaya taşınmaz; plan kaldığı yerden devam eder.</p>`;
+  return `<div class="ppn"><span>Ertele:</span>${free.map(d=>`<button class="chip" data-act="dayMove" data-d="${d}">${d===dow+1?'Yarın':DAYS[d]}</button>`).join('')}</div>`;
+}
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
   if(!s || s.rest){
@@ -3419,8 +3425,9 @@ function todayCardHTML(ad, sess, dow){
     ${done?`<div class="row" style="margin-top:18px"><span class="pill ok">✓ Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button></div>`
       : skip?`<div class="row" style="margin-top:18px">${dayActions()}</div>`
       : `<button class="btn gold lg tgo" data-act="gpStart">${nEx?'Antrenmanı başlat':'Antrenmanı başlat ve kaydet'}</button>
-         <div class="row tsec"><button class="btn sm" data-act="exToggle">${nEx?'Hareketleri gör':'Detayları gör'}</button><button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bugün yapamayacağım</button></div>`}
-    <div id="exDetail" class="hidden" style="margin-top:14px">${sessionHTML(s, false)}</div>
+         <div class="row tsec"><button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
+         ${postponeHTML(dow)}`}
+    <div id="exDetail" style="margin-top:16px">${sessionHTML(s, false, true)}</div>
   </div>`;
 }
 function ringSVG(score, zone){
@@ -3603,7 +3610,7 @@ function renderPlan(){
   }
   if(['basketball','volleyball'].includes(b.id)){
     goal += `<div class="kv"><span>Son ölçülen sıçrama</span><b>${flags.jumpCm?r1(flags.jumpCm)+' cm':'—'}</b></div>`+(profile.ans.jt?`<div class="kv"><span>Hedef</span><b>${esc(profile.ans.jt)} cm</b></div>`:'')+
-      `<p class="tiny mute" style="margin:8px 0 0">Sıçramayı Form testi → Sıçrama ve iniş ile ölç. Hep aynı çekim düzenini kullan.</p>`;
+      `<p class="tiny mute" style="margin:8px 0 0">Sıçramayı 3D analiz → Sıçrama ve iniş ile ölç. Hep aynı çekim düzenini kullan.</p>`;
   }
   const z=c.zones;
   const zonesH = `<div class="kv"><span>Maks nabız${z.est?' (tahmini, yaşa göre)':''}</span><b>${z.max}</b></div><div class="kv"><span>Zone 2 (${z.method})</span><b>${z.z2}</b></div><div class="kv"><span>Yüksek şiddet interval</span><b>${z.hiit}</b></div>`+
@@ -3857,11 +3864,11 @@ function drawerGo(k){
   drawer(false);
   const scrollTo = sel => setTimeout(()=>{ const el=document.querySelector(sel); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); },80);
   if(k.startsWith('a:')){ const b=document.createElement('button'); b.dataset.act=k.slice(2); b.style.display='none'; document.body.appendChild(b); b.click(); b.remove(); return; }
-  if(k.startsWith('t:')){ go('analyze'); A.stopLive(); A.test=k.slice(2); A.view=Object.keys(TESTS[A.test].views)[0]; A.render(); return scrollTo('#tab-analyze .tests'); }
+  if(k.startsWith('t:')){ go('analyze'); A.stopLive(); A.mode='pick'; A.test=k.slice(2); A.view=Object.keys(TESTS[A.test].views)[0]; A.render(); return scrollTo('#tab-analyze .tests'); }
   if(k==='body'){ renderBody(); return go('body'); }
   if(k==='voice'){ Voice.init(); renderVoice(); return go('voice'); }
   if(k==='guide'){ renderGuide(); return go('guide'); }
-  if(k==='lc'){ go('analyze'); return scrollTo('.lccard'); }
+  if(k==='lc'){ go('analyze'); A.mode='auto'; LC.ex='auto'; A.render(); return scrollTo('.lccard'); }
   if(k==='hist'){ go('analyze'); return setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80); }
   if(k==='week'){ go('plan'); return setTimeout(()=>{ const d=document.querySelector('#tab-plan details.more'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); } },80); }
   if(k==='priv'){ location.href='gizlilik.html'; }
@@ -4103,11 +4110,16 @@ const A = {
       @media(max-width:860px){.an-two{grid-template-columns:1fr}}
       input[type=range]{padding:0;height:44px;background:none;border:0;accent-color:var(--gold)}
     </style>
-    ${hero({id:'strength', ghost:'Form testi', kick:'Cihazında çalışan poz tahmini · tahmini 3D', title:'Form<br>testi', text:'Kısa bir video çek; eklemlerin kare kare izlenir, hatalı an kırmızıyla işaretlenir. Görüntü cihazından hiç çıkmaz.',
+    ${hero({id:'strength', ghost:'3D analiz', kick:'Cihazında çalışan poz tahmini · tahmini 3D', title:'3D<br>analiz', text:'Eklemlerin kare kare izlenir, hatalı an kırmızıyla işaretlenir. Görüntü cihazından hiç çıkmaz.',
       stats:[[Object.keys(TESTS).length,'test'],[flags.jumpCm?r1(flags.jumpCm)+' cm':'—','son sıçrama'],[analyses.length,'kayıtlı test']]})}
+    <div class="amode" role="tablist">
+      <button role="tab" data-amode="pick" aria-selected="${this.mode!=='auto'}"><b>Hareketi seç</b><span>Koşu, sıçrama, squat, duruş · detaylı rapor</span></button>
+      <button role="tab" data-amode="auto" aria-selected="${this.mode==='auto'}"><b>Hareketimi tanısın</b><span>Canlı kamera · squat, deadlift, bench, row</span></button>
+    </div>
+    ${this.mode==='auto'?`
     <div class="card lccard">
       <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:22px;font-weight:850">Canlı sesli koç</h3>
-        <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div><span class="pill">Yeni</span></div>
+        <p class="small mute" style="margin:4px 0 0;max-width:560px">Telefonu karşına koy, kulaklığını tak. Tekrarlarını sayar, formun bozulduğu anda sesli olarak söyler, set sonunda ağırlık önerir.</p></div></div>
       <div class="row" style="margin-top:14px;gap:8px">${[['auto','Otomatik'],...Object.entries(COACH_EX).map(([k,x])=>[k,x.name])].map(([k,n])=>`<button class="btn sm" data-lcex="${k}" style="${k===LC.ex?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${n}</button>`).join('')}
         ${LC.ex==='auto'?'':`<span style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>${Object.entries(COACH_EX[LC.ex].views).map(([k,l])=>`<button class="btn sm" data-lcview="${k}" style="${k===LC.view?'background:var(--ink);color:#fff;border-color:var(--ink)':''}">${l}</button>`).join('')}`}</div>
       <p class="small" style="margin:12px 0">${LC.ex==='auto'?'Hiçbir şey seçmene gerek yok: telefonu 2–3 m uzağa, kalça yüksekliğine koy, hareketine başla. Squat, deadlift, bench press ya da barbell row yaptığını ve çekim açısını kendim anlarım.':esc(COACH_EX[LC.ex].how[LC.view])}</p>
@@ -4115,7 +4127,8 @@ const A = {
       ${anaLeft()===Infinity?'':`<p class="tiny mute" style="margin:8px 0 0;text-align:center">Bugün ${Math.max(0,anaLeft())} ücretsiz analiz hakkın kaldı (video raporu ve canlı koç dahil). Pro ile sınırsız.</p>`}
       ${Voice.supported()?'':'<p class="tiny warn" style="margin:8px 0 0">Bu tarayıcı sesli okumayı desteklemiyor; komutlar sadece ekranda görünür.</p>'}
     </div>
-    <h3 style="font-size:17px;font-weight:700;margin:24px 0 10px">Detaylı form testi (video ile rapor)</h3>
+    `:`
+    <p class="small mute" style="margin:0 0 10px">Hareketi seç, kısa bir video çek ya da canlı kamerayı aç. Diz içe/dışa kaçması, ayağın içe/dışa basması, kalça düşüşü ve gövde açısı kare kare ölçülür.</p>
     <div class="tests" role="group" aria-label="Test">${Object.entries(TESTS).map(([k,t])=>`<button data-test="${k}" aria-pressed="${k===this.test}"><div class="tf"><img src="img/test-${k}.jpg" alt="" loading="lazy" decoding="async"></div><b>${esc(t.name)}</b><span>${t.kind==='image'?'Fotoğraf':'Kısa video'} · ${Object.values(t.views).join(' / ')}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between">
@@ -4133,6 +4146,7 @@ const A = {
       <div id="anStatus" class="small mute" style="margin-top:12px"></div>
       <div id="anProg" class="prog hidden" style="margin-top:8px"><div></div></div>
     </div>
+    `}
     <div id="anOut" style="margin-top:16px"></div>
     ${this.historyHTML()}`;
   },
@@ -4823,6 +4837,7 @@ document.addEventListener('click', e=>{
     if(d.act==='lcNew'){ LC.newSet(); Voice.say('Yeni set. Hazır olduğunda başla.',{key:'new'+Date.now(),prio:3,cool:0}); return; }
     if(d.act==='lcMute'){ Voice.on=!Voice.on; if(!Voice.on) Voice.stop(); t.textContent=Voice.on?'🔊 Ses açık':'🔇 Ses kapalı'; return; }
     return; }
+  if(d.amode){ A.mode=d.amode; if(d.amode==='auto') LC.ex='auto'; A.stopLive&&A.stopLive(); return A.render(); }
   if(d.lcex){ LC.ex=d.lcex; if(LC.ex!=='auto') LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
   if(d.act==='lcStart') return anaGate(()=>withConsent(()=>{ anaUse(); LC.start(); }));
@@ -4864,8 +4879,14 @@ document.addEventListener('click', e=>{
   if(d.lfb){ const f=+d.lfb, bases=($('dlgBox').dataset.bases||'').split(',').filter(Boolean); profile.liftAdj=profile.liftAdj||{};
     bases.forEach(k=>profile.liftAdj[k]=Math.round((+(profile.liftAdj[k])||1)*f*1000)/1000); Store.set('profile',profile); $('dlg').classList.add('hidden'); renderToday(); renderPlan();
     toast(f>1?'Sonraki seanslarda kilolar biraz artırıldı.':f<1?'Sonraki seanslarda kilolar hafifletildi. Formun her zaman öncelikli.':'Kilolar aynı kalıyor. Güzel iş.'); return; }
+  if(d.act==='dayMove'){ const w=weekState(), t=dowIdx(), to=+d.d, sid=(w.snap||[])[t];
+    w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; w.prefer={sid, day:to}; saveWeek(w);
+    const P=plan(), at=P.week.findIndex((x,i)=>i>t && x && x.sid===sid);
+    renderToday(); renderPlan();
+    toast(at>=0 ? `${P.week[at].name||'Seans'} ${at===t+1?'yarına':DAYS[at]+' gününe'} taşındı.${at!==to?' Seçtiğin gün iki zorlu seansı yan yana getiriyordu, en yakın uygun güne koyduk.':''}` : (P.c.coach || 'Bu hafta yer kalmadı; plan yeniden düzenlendi.'));
+    return; }
   if(d.act==='daySkip'){ const w=weekState(), t=dowIdx(); w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; saveWeek(w); renderToday(); renderPlan(); const P=plan(); toast(P.c.coach || 'Plan yeniden düzenlendi.'); return; }
-  if(d.act==='dayUndo'){ const w=weekState(), t=dowIdx(); w.done=(w.done||[]).filter(x=>x!==t); if((w.missed||[]).includes(t)){ w.missed=w.missed.filter(x=>x!==t); w.busy=w.busy.filter(x=>x!==t); } saveWeek(w); renderToday(); renderPlan(); return; }
+  if(d.act==='dayUndo'){ const w=weekState(), t=dowIdx(); if(w.prefer) delete w.prefer; w.done=(w.done||[]).filter(x=>x!==t); if((w.missed||[]).includes(t)){ w.missed=w.missed.filter(x=>x!==t); w.busy=w.busy.filter(x=>x!==t); } saveWeek(w); renderToday(); renderPlan(); return; }
   if(d.act==='dayMissed'){ const w=weekState(), dd=+d.d; w.missed = (w.missed||[]).includes(dd) ? w.missed.filter(x=>x!==dd) : [...(w.missed||[]), dd]; saveWeek(w); renderPlan(); renderToday(); return; }
   if(d.act==='obAgain') return obStart(true);
   if(d.act==='wimpNo'){ $('dlg').classList.add('hidden'); return; }
@@ -5600,6 +5621,20 @@ details.more summary{padding:12px 16px;font-size:14.5px}
   .card:hover{border-color:rgba(47,85,255,.20);box-shadow:0 2px 6px rgba(15,23,42,.05),0 14px 32px -8px rgba(29,59,184,.14)}
 }
 @media (prefers-reduced-motion:reduce){.card,.btn{transition:none}}
+/* Bugün kartı: ertele satırı */
+.ppn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-top:10px}
+.ppn span{font-size:13px;color:var(--mute);font-weight:700;margin-right:2px}
+.ppn .chip{cursor:pointer;padding:7px 12px;font-size:13px}
+.ppn .chip:active{background:var(--gold);color:#fff;border-color:var(--gold)}
+.warm summary .wcn{font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap;margin-left:8px}
+.warm[open] summary .wcn{visibility:hidden}
+/* 3D analiz: iki net yol */
+.amode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.amode button{text-align:left;padding:14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.amode button b{font-size:15px;font-weight:800}
+.amode button span{font-size:12.5px;color:var(--mute);line-height:1.35}
+.amode button[aria-selected=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,var(--card))}
+.amode button[aria-selected=true] b{color:var(--gold)}
 </style>
 </body>
 </html>
