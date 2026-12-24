@@ -257,7 +257,11 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
+    // Gün bazında zemin: kullanıcı o gün için seçtiyse o; "ikisi de" diyene öneri: kolay/uzun dışarıda, hız seansları bantta
+    const chosen = (wk.surf||{})[d], base = (p.ans&&p.ans.surf)||'both';
+    c.daySurf = s.cat==='run' ? (chosen || (base==='both' ? (/INT|THR|FART/.test(inst.sid) ? 'tm' : 'out') : null)) : null;
     const r = s.build(c, inst);
+    r.surfDay = c.daySurf; r.surfChosen = !!chosen; c.daySurf = null;
     const seen = new Set();
     r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean).filter(x=>{ if(seen.has(x.id)) return false; seen.add(x.id); return true; });
     if(s.cat==='plyo') fitContacts(r, c.contacts);

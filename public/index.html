@@ -603,7 +603,7 @@ COMMON.heavyMain = (c, id) => {
 /* Koşu bandı: tempo (dk/km) → bant hızı (km/s). Bant %1 eğimde dış koşuya yakın efor verir. */
 const kmhOf = pace => { const m=String(pace).match(/(\d{1,2}):(\d{2})/); if(!m) return null; return 60/(+m[1]+ +m[2]/60); };
 const kmhTxt = pace => { const v=String(pace).match(/\d{1,2}:\d{2}/g)||[]; const k=v.map(kmhOf).filter(Boolean).sort((a,b)=>a-b).map(x=>x.toFixed(1).replace('.',',')); return k.length? [...new Set(k)].join('–')+' km/s' : ''; };
-const surfOf = c => (c.p && c.p.ans && c.p.ans.surf) || 'both'; // soruyu cevaplamamış eski kullanıcılar: tempo + bant hızı birlikte
+const surfOf = c => c.daySurf || (c.p && c.p.ans && c.p.ans.surf) || 'both'; // soruyu cevaplamamış eski kullanıcılar: tempo + bant hızı birlikte
 /* Kolay koşu hedefi: hız + nabız + "nabız yükselirse yavaşla" kuralı */
 function kmMin(c, km){ // km'nin kolay tempoda yaklaşık süresi
   if(!c.paces) return ''; const m=String(c.paces.E).match(/(\d+):(\d+)\D+(\d+):(\d+)/); if(!m) return '';
@@ -1461,7 +1461,11 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     if(inst.pre) return {d, rest:true, pre:true};
     if(inst.busy) return {d, rest:true, busy:true};
     const s = b.sessions[inst.sid] || GENERIC[inst.sid];
+    // Gün bazında zemin: kullanıcı o gün için seçtiyse o; "ikisi de" diyene öneri: kolay/uzun dışarıda, hız seansları bantta
+    const chosen = (wk.surf||{})[d], base = (p.ans&&p.ans.surf)||'both';
+    c.daySurf = s.cat==='run' ? (chosen || (base==='both' ? (/INT|THR|FART/.test(inst.sid) ? 'tm' : 'out') : null)) : null;
     const r = s.build(c, inst);
+    r.surfDay = c.daySurf; r.surfChosen = !!chosen; c.daySurf = null;
     const seen = new Set();
     r.ex = (r.ex||[]).map(row=>checkExercise(row, p, inj, flags)).filter(Boolean).filter(x=>{ if(seen.has(x.id)) return false; seen.add(x.id); return true; });
     if(s.cat==='plyo') fitContacts(r, c.contacts);
@@ -2921,7 +2925,7 @@ const plan = () => {
   const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
   const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
   const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act, surf:w.surf});
   P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
@@ -3261,7 +3265,7 @@ function dayActions(){
 /* ---------- ISINMA VE SOĞUMA (her hareketin nasıl yapıldığıyla) ---------- */
 function warmupFor(s){
   if(!s || s.rest || s.cat==='match') return null;
-  const tm = (profile.ans&&profile.ans.surf)==='tm';
+  const tm = s.surfDay ? s.surfDay==='tm' : (profile.ans&&profile.ans.surf)==='tm';
   if(s.cat==='run'){
     const hard = s.kind==='hard' && !/^Uzun koşu/.test(s.name||'');
     const mob = [
@@ -3361,6 +3365,7 @@ function sessionHTML(s, big, inCard){
     ${inCard?'':`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · zorluk ${esc(s.rpe)}/10`:''}</span></div>`}
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
+    ${s.surfDay && s.d!=null && s.d>=dowIdx() && !(weekState().done||[]).includes(s.d) ? `<div class="surfq"><span>${s.surfChosen?'Koşu yeri':'Nerede koşacaksın?'}</span><button data-act="surfSet" data-d="${s.d}" data-v="out" aria-pressed="${s.surfDay==='out'}">Dışarıda</button><button data-act="surfSet" data-d="${s.d}" data-v="tm" aria-pressed="${s.surfDay==='tm'}">Koşu bandında</button></div>` : ''}
     ${warmHTML(s)}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
@@ -5097,6 +5102,7 @@ document.addEventListener('click', e=>{
   if(d.act==='grSave') return grSave();
   if(d.act==='grDiscard'){ GR.st='idle'; GR.res=null; renderGR(); return toast('Kayıt silindi.'); }
   if(d.act==='dlgClose'){ $('dlg').classList.add('hidden'); return; }
+  if(d.act==='surfSet'){ const w=weekState(); w.surf={...(w.surf||{}), [+d.d]:d.v}; saveWeek(w); renderPlan(); renderToday(); return toast(d.v==='tm'?'Koşu bandına göre ayarlandı: hız km/s, eğim %1.':'Dışarıya göre ayarlandı: tempo dk/km.'); }
   if(d.act==='actOpen'){ return openActual(+d.d); }
   if(d.actt){ ACT.sid=d.actt; ACT.min=(($('act_min')||{}).value)||''; return paintActual(); }
   if(d.act==='actSave'){ return saveActual(); }
@@ -6402,6 +6408,10 @@ a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
 .optstr summary::-webkit-details-marker{display:none}
 .optstr[open] summary .wcn{visibility:hidden}
 .optstr .wcn{font-size:12px;font-weight:700;color:var(--mute)}
+.surfq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.surfq span{font-size:13px;font-weight:650;color:var(--mute);margin-right:2px}
+.surfq button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:650;font-size:13.5px}
+.surfq button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 </style>
 </body>
 </html>

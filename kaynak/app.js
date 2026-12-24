@@ -81,7 +81,7 @@ const plan = () => {
   const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
   const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
   const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act});
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act, surf:w.surf});
   P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
@@ -421,7 +421,7 @@ function dayActions(){
 /* ---------- ISINMA VE SOĞUMA (her hareketin nasıl yapıldığıyla) ---------- */
 function warmupFor(s){
   if(!s || s.rest || s.cat==='match') return null;
-  const tm = (profile.ans&&profile.ans.surf)==='tm';
+  const tm = s.surfDay ? s.surfDay==='tm' : (profile.ans&&profile.ans.surf)==='tm';
   if(s.cat==='run'){
     const hard = s.kind==='hard' && !/^Uzun koşu/.test(s.name||'');
     const mob = [
@@ -521,6 +521,7 @@ function sessionHTML(s, big, inCard){
     ${inCard?'':`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="font-size:${big?22:17}px;font-weight:900">${esc(s.name)}</h4><span class="pill ${k[1]}">${k[0]}${s.rpe?` · zorluk ${esc(s.rpe)}/10`:''}</span></div>`}
     ${s.orig?`<div class="tiny warn" style="margin-bottom:6px">Planlanan: ${esc(s.orig)}</div>`:''}
     ${s.corrective?`<div class="corrtag">Düzeltici blok · ${esc(s.corrective.name)} <span>(3D testindeki ${esc(s.corrective.why)} için, ısınmada)</span></div>`:''}
+    ${s.surfDay && s.d!=null && s.d>=dowIdx() && !(weekState().done||[]).includes(s.d) ? `<div class="surfq"><span>${s.surfChosen?'Koşu yeri':'Nerede koşacaksın?'}</span><button data-act="surfSet" data-d="${s.d}" data-v="out" aria-pressed="${s.surfDay==='out'}">Dışarıda</button><button data-act="surfSet" data-d="${s.d}" data-v="tm" aria-pressed="${s.surfDay==='tm'}">Koşu bandında</button></div>` : ''}
     ${warmHTML(s)}
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
@@ -2257,6 +2258,7 @@ document.addEventListener('click', e=>{
   if(d.act==='grSave') return grSave();
   if(d.act==='grDiscard'){ GR.st='idle'; GR.res=null; renderGR(); return toast('Kayıt silindi.'); }
   if(d.act==='dlgClose'){ $('dlg').classList.add('hidden'); return; }
+  if(d.act==='surfSet'){ const w=weekState(); w.surf={...(w.surf||{}), [+d.d]:d.v}; saveWeek(w); renderPlan(); renderToday(); return toast(d.v==='tm'?'Koşu bandına göre ayarlandı: hız km/s, eğim %1.':'Dışarıya göre ayarlandı: tempo dk/km.'); }
   if(d.act==='actOpen'){ return openActual(+d.d); }
   if(d.actt){ ACT.sid=d.actt; ACT.min=(($('act_min')||{}).value)||''; return paintActual(); }
   if(d.act==='actSave'){ return saveActual(); }

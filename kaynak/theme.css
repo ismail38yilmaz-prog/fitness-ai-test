@@ -658,3 +658,7 @@ a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
 .optstr summary::-webkit-details-marker{display:none}
 .optstr[open] summary .wcn{visibility:hidden}
 .optstr .wcn{font-size:12px;font-weight:700;color:var(--mute)}
+.surfq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.surfq span{font-size:13px;font-weight:650;color:var(--mute);margin-right:2px}
+.surfq button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:650;font-size:13.5px}
+.surfq button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
