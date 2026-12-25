@@ -75,8 +75,8 @@ function runPaces(p){
 
 /* ---------- Nabız ve güç bölgeleri ---------- */
 function hrZones(p, rhrBase){
-  if(p.zt && p.zt.hr1 && p.zt.hr2){ const z=p.zt, max=+p.maxHr||z.hrPeak||Math.round(208-0.7*(+p.age||30));
-    return {max, est:!p.maxHr&&!z.hrPeak, method:'Test', z2:`${Math.round(z.hr1*0.9)}–${z.hr1} atım/dk`, thr:`${z.hr2-3}–${z.hr2+3} atım/dk`, hiit:`${z.hr2+4}–${Math.max(z.hr2+10, z.hrPeak||0)} atım/dk`}; }
+  if(p.zt && p.zt.hr1 && p.zt.hr2){ const z=p.zt, ageMax=Math.round(208-0.7*(+p.age||30)), max=+p.maxHr||Math.max(z.hrPeak||0, ageMax);  // test maksimal değilse en yüksek test nabzı maksimum sayılmaz
+    return {max, est:!p.maxHr&&!(z.hrPeak>=ageMax), method:'Test', z2:`${Math.round(z.hr1*0.9)}–${z.hr1} atım/dk`, thr:`${z.hr2-3}–${z.hr2+3} atım/dk`, hiit:`${z.hr2+4}–${Math.max(z.hr2+10, z.hrPeak||0)} atım/dk`}; }
   const age = +p.age || 30;
   const max = +p.maxHr || Math.round(208 - 0.7*age); // Tanaka formülü (tahmini)
   const rhr = rhrBase || +p.rhrManual || null;

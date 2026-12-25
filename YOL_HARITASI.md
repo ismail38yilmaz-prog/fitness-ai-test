@@ -220,3 +220,5 @@
 - 25.12.2026: Bant koşusu yönlendirmesi: koşu günlerinde "Antrenmanı başlat" adım adım hız/eğim gösterir ve sesli söyler (ısınma, eşik/interval/fartlek, soğuma); bitince "kaydediliyor" ekranı, otomatik kayıt, bugünü tamamlandı yapar; zorluk isteğe bağlı. Dışarı seçiliyse GPS açılır. ?trfast test modu.
 - 25.12.2026: Plan: haftada 4 ve altı antrenmanda en fazla 2 gün art arda; tepe sprintli kolay koşu zorlu günün yanına konmaz.
 - 25.12.2026: Eski sürümde bugün kaydedilen seviye testi açılışta bugünün antrenmanı olarak işlenir ve Antrenmanlarım'a eklenir.
+- 25.12.2026: Seviye testi: hareketlilik (bacak sallama, ayak bileği) testten önceye alındı (0. adım); ısınma yürüyüşünde yalnızca "tempolu yürü, bandı durdurma". Maksimal olmayan testte en yüksek nabız maksimum sayılmaz (yaş formülü ya da girilen maks. nabız ile büyüğü).
+- 25.12.2026: Canlı nabız kutusu (bant koşusu ve seviye testi ekranı): saat bağlıyken büyük nabız ve hedef aralık uyarısı (yeşil/kırmızı); bağlı değilken "saat bağlandığında burada görünür".

@@ -2551,6 +2551,7 @@ function renderZT(){
       ${z&&(profile.ztHist||[]).slice(-1)[0]?.res?`<button class="btn" style="width:100%;margin-top:12px" data-act="ztShowLast">Son test sonucunu gör (${esc(z.date)})</button>`:''}${z?`<div class="banner info" style="margin-top:12px">Son testin: <b>${esc(z.date)}</b>. Kondisyonun geliştikçe bölgelerin değişir; testi 6–8 haftada bir tekrarla.</div>`:''}
       <h3 style="font-size:16px;margin:16px 0 4px">En doğru sonuç koşu bandında</h3>
       <div class="stp">
+        <div><b class="n">0</b><span><b>Testi başlatmadan önce</b> 2–3 dakika hareketlilik yap: bacak sallama (öne-arkaya, yana) ve ayak bileği çevirme. Sayaç başladıktan sonra durmadan yürüyüp koşacaksın; ara vermek nabzı düşürür ve sonucu bozar.</span></div>
         <div><b class="n">1</b><span>Telefonu koşu bandının ekranının üstüne, karşına koy. Sesi aç, sessiz modu kapat.</span></div>
         <div><b class="n">2</b><span>Bandın eğimini <b>%1</b> yap. Testi başlattığın anda bandı da başlat.</span></div>
         <div><b class="n">3</b><span>Ekrandaki hızı bandına gir. Her 3 dakikada bir 1 km/s artacak; sesli olarak da söylenecek.</span></div>
@@ -2565,7 +2566,7 @@ function renderZT(){
       <h3 style="font-size:16px;margin:4px 0 4px">Şu an koşuyla aran nasıl?</h3>
       <div class="opt" style="grid-template-columns:1fr 1fr 1fr"><button data-ztl="beg" aria-pressed="${ZT.lvl==='beg'}">Hiç / çok az</button><button data-ztl="mid" aria-pressed="${ZT.lvl==='mid'}">Ara sıra</button><button data-ztl="reg" aria-pressed="${ZT.lvl==='reg'}">Düzenli</button></div>
       ${ZT.lvl==='reg'?'<p class="tiny" style="margin:-6px 0 8px">Düzenli koşanlar için test eşiklerden sonra otomatik bitmez: istersen dayanabildiğin kadar devam et, en yüksek nabzın maksimum nabız olarak kaydedilir.</p>':''}
-      <p class="tiny mute" style="margin:-6px 0 12px">Başlangıç hızı: <b>${ztStart(ZT.lvl)} km/s</b>. Önce 5 dk ısınma: 5 km/s yürüyüş, son dakikada bacak sallama ve ayak bileği çevirme.</p>
+      <p class="tiny mute" style="margin:-6px 0 12px">Başlangıç hızı: <b>${ztStart(ZT.lvl)} km/s</b>. Test 5 dk tempolu yürüyüşle (5 km/s) başlar; bu süre de teste dahil, nabız buna göre okunur.</p>
       ${profile.redflags&&profile.redflags.length?`<div class="banner risk">Profilinde işaretlediğin belirtiler var. Bu testi yapmadan önce bir doktora danış.</div>`:''}
       <div class="banner info" style="margin:0 0 12px"><b>Güvenlik:</b> Göğüs ağrısı, baş dönmesi, nefes darlığı ya da çarpıntı olursa hemen dur. Kalp rahatsızlığın varsa önce doktoruna danış.</div>
       <button class="btn gold lg" style="width:100%" data-act="ztGo" ${ZT.watch==null?'disabled':''}>Testi başlat</button>
@@ -2582,7 +2583,8 @@ function renderZT(){
       <div class="tmrow"><span class="tm" id="ztTm">5:00</span><span>bu hızda kalan süre</span></div>
       <div class="bar"><i id="ztBar"></i></div>
       <div class="nxt" id="ztNext"></div>
-      <div class="msg" id="ztMsg">Yürüyerek ısın. Son dakikada bacak sallama ve ayak bileği çevirme yap.</div>
+      <div class="hrt" id="ztHr"></div>
+      <div class="msg" id="ztMsg">Tempolu yürü, bandı durdurma. Hareketlilik testten önce yapılır; sayaç başladıktan sonra yalnızca yürü ve koş.</div>
       <div id="ztRate"></div>
       <div class="lad" id="ztLad"></div>
     </div>`;
@@ -2652,6 +2654,7 @@ function ztPaint(force){
   }
   $('ztLab').textContent=lab; $('ztSpd').textContent=String(spd).replace('.',','); $('ztTm').textContent=ztFmt(left); $('ztBar').style.width=Math.min(100,frac*100)+'%';
   const nx=idx<0?base:spd+1, kf=v=>String(v).replace('.',','), soon=left<=10;
+  hrTile('ztHr', null);
   $('ztDo').textContent = idx<0 ? 'Bandı başlat ve bu hızda yürü' : 'Bandın hızını buna ayarla ve koş';
   $('ztSub').innerHTML = `Eğim <b>%1</b> · tempo <b>${paceOf(spd*1000/60)} /km</b>`;
   const nEl=$('ztNext'); nEl.classList.toggle('now',soon);
@@ -2664,7 +2667,7 @@ function ztPaint(force){
   if(rateWin && ZT.lastCue!=='r'+idx){ ZT.lastCue='r'+idx; ztSay('Kademe bitiyor. Ekrandaki cümleyi yüksek sesle söyle. Rahat söyleyemiyorsan testi bitir.'); force=true; }
   if(force){
     const s=ZT.stages[idx];
-    $('ztMsg').textContent = idx<0 ? 'Yürüyerek ısın. Son dakikada bacak sallama ve ayak bileği çevirme yap.' : rateWin ? 'Bu cümleyi yüksek sesle söyle. Nasıl hissettirdiğini aklında tut; puanı test bitince vereceksin.' : 'Bu hızda koş. Bir şey işaretlemen gerekmiyor.';
+    $('ztMsg').textContent = idx<0 ? 'Tempolu yürü, bandı durdurma. Hareketlilik testten önce yapılır; sayaç başladıktan sonra yalnızca yürü ve koş.' : rateWin ? 'Bu cümleyi yüksek sesle söyle. Nasıl hissettirdiğini aklında tut; puanı test bitince vereceksin.' : 'Bu hızda koş. Bir şey işaretlemen gerekmiyor.';
     $('ztRate').innerHTML = (rateWin&&s) ? `<div class="sent">“${ZT_SENT}”</div><p style="color:#9aa3b2;font-size:15px;margin:12px 0 0">Cümleyi artık rahat söyleyemiyorsan ya da devam edemiyorsan <b style="color:#fff">Testi bitir</b>’e bas.</p>` : '';
   }
 }
@@ -2757,6 +2760,13 @@ function trSteps(s, P){
   else if(/^R_(EASY|LONG)/.test(sid) && km){ add(sid==='R_LONG'?'Uzun koşu':'Kolay koşu',E,km/E*3600,'easy'); add('Soğuma yürüyüşü',W,180,'cool'); }
   return st.length? st : null;
 }
+function hrTile(id, tg){ /* saatten canlı nabız: bağlıyken büyük gösterilir; hedef aralık varsa renkle uyarır */
+  const el=$(id); if(!el) return; let bpm=null; try{ if((HR.status==='connected'||HR.status==='reconnecting') && HR.bpm) bpm=HR.bpm; }catch(e){}
+  if(!bpm){ el.className='hrt off'; el.innerHTML=`<span class="hh">♥</span><span><b>Nabız</b><small>Saatin bağlandığında nabzın burada canlı görünür; saate bakman gerekmez.</small></span>`; return; }
+  const lo=tg&&tg[0], hi=tg&&tg[1], st = hi&&bpm>hi ? 'hi' : lo&&bpm<lo ? 'lo' : 'ok';
+  el.className='hrt '+(tg?st:'');
+  el.innerHTML=`<span class="hh">♥</span><span class="hb">${bpm}</span><span><b>atım/dk</b><small>${tg? (st==='hi'?'Hedefin üstünde: hızı biraz düşür':st==='lo'?'Hedefin altında: hızlanabilirsin':'Hedef aralıkta') + ` · hedef ${lo&&hi?lo+'–'+hi:hi?'≤ '+hi:'≥ '+lo}` : 'Canlı nabız'}</small></span>`;
+}
 function trTotal(){ return TR.steps.reduce((a,x)=>a+x.sec,0); }
 function trEl(){ const now=TR.pausedAt||Date.now(); return Math.max(0,(now-TR.t0-TR.paused)/1000)*(TR.fast||1); }  // ?trfast: test için 60 kat hızlı
 function trPos(t){ let acc=0; for(let i=0;i<TR.steps.length;i++){ const d=TR.steps[i].sec; if(t<acc+d) return {i, into:t-acc, left:acc+d-t}; acc+=d; } return null; }
@@ -2774,7 +2784,7 @@ function trOpen(){
   el.innerHTML=`<div class="top"><span id="trLab"></span><span><button class="btn sm trb" data-act="trPause" id="trPB">Duraklat</button> <button class="btn sm trb" data-act="trEnd">Bitir</button></span></div>
     <div class="do" id="trDo"></div><div class="spd"><span id="trSpd"></span><small>km/s</small></div><div class="sub" id="trSub"></div>
     <div class="tmrow"><span class="tm" id="trTm"></span><span>bu adımda kalan</span></div><div class="bar"><i id="trBar"></i></div>
-    <div class="nxt" id="trNext"></div><div class="tot" id="trTot"></div><div class="lad" id="trLad"></div>`;
+    <div class="nxt" id="trNext"></div><div class="hrt" id="trHr"></div><div class="tot" id="trTot"></div><div class="lad" id="trLad"></div>`;
   TR.i=-1; clearInterval(TR.timer); TR.timer=setInterval(trPaint,250); trPaint();
 }
 function trPaint(){
@@ -2787,6 +2797,7 @@ function trPaint(){
   if(nx && pos.left<=10 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
   try{ if(HR.status==='connected' && HR.bpm && (!TR.hrT || Date.now()-TR.hrT>5000)){ TR.hr.push(HR.bpm); TR.hrT=Date.now(); } }catch(e){}
   $('trLab').textContent=`Adım ${pos.i+1}/${TR.steps.length}`;
+  { const z=profile.zt||{}; let tg=null; if(z.hr1&&z.hr2){ tg = x.kind==='work' ? (/^Eşik/.test(x.lab)?[z.hr2-3,z.hr2+3]:/^Interval/.test(x.lab)?[z.hr2,null]:null) : [null,z.hr1]; } hrTile('trHr', tg); }
   $('trDo').textContent = TR.pausedAt ? 'Duraklatıldı · devam etmek için Devam’a bas' : x.kind==='work' ? `${x.lab}: hızı buna çıkar` : x.kind==='rec' ? `${x.lab}: hızı buna düşür` : `${x.lab}: bandı bu hıza ayarla`;
   $('trSpd').textContent=kf(x.kmh); $('trSub').innerHTML=`Eğim <b>%${x.inc}</b> · tempo <b>${paceOf(x.kmh*1000/60)} /km</b>${TR.hr.length?` · nabız <b>${TR.hr[TR.hr.length-1]}</b>`:''}`;
   $('trTm').textContent=ztFmt(pos.left); $('trBar').style.width=Math.min(100,pos.into/x.sec*100)+'%';
