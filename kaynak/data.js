@@ -139,11 +139,16 @@ function kmMin(c, km){ // km'nin kolay tempoda yaklaşık süresi
   const a=Math.round(km*(+m[1]+m[2]/60)), b=Math.round(km*(+m[3]+m[4]/60)); return ` (bu hızda yaklaşık ${Math.min(a,b)}–${Math.max(a,b)} dk)`;
 }
 function easyTargets(c, tail=''){
+  // Kolay günde asıl hedef nabız; hız yalnızca başlangıç referansı
   const out=[];
-  if(c.paces) out.push(paceLine(c,'Hız',c.paces.E,tail)+(c.p.zt?'':'. Girdiğin son yarış süresinden hesaplandı; seviye testinden sonra kesinleşir.')); else out.push('Hız: cümle kurabildiğin, nefesin kesilmeyen tempo. Kesin hız ve nabız aralığın seviye testinden sonra burada yazar.');
   if(c.zones){ const top=(String(c.zones.z2).match(/(\d+)\D+(\d+)/)||[])[2];
-    out.push(`Nabız: ${c.zones.z2.replace(' atım/dk','')} atım/dk (Zone 2${c.p.zt&&c.p.zt.hr1?'':', yaşına göre tahmini; testten sonra kesinleşir'}).`);
-    if(top) out.push(`Nabzın ${top} üstüne çıkarsa hızı düşür${surfOf(c)!=='out'?' (bantta 0,5 km/s azalt)':''}; gerekirse 1 dk yürü. Kolay günde hız değil nabız esastır.`); }
+    out.push(`Asıl hedef nabız: ${c.zones.z2.replace(' atım/dk','')} atım/dk (Zone 2${c.p.zt&&c.p.zt.hr1?'':', yaşına göre tahmini; testten sonra kesinleşir'}). Bu aralıkta kalmak hızdan önemlidir.`);
+    if(c.paces) out.push(paceLine(c,'Referans hız',c.paces.E,tail)+'. Başlangıç noktasıdır, hedef değil.');
+    if(top) out.push(`Nabzın ${top} üstüne çıkarsa hızı referans alma, nabza odaklan: hızı düşür${surfOf(c)!=='out'?' (bantta 0,5 km/s azalt)':''}, gerekirse 1 dk yürü. Yorgun, uykusuz ya da sıcak bir günde aynı hızda nabız daha yüksek çıkar; o gün daha yavaş koşman normaldir. Nabız yükselince koşu kolay olmaktan çıkar, tempo koşusuna döner.`);
+  } else {
+    if(c.paces) out.push(paceLine(c,'Referans hız',c.paces.E,tail)+(c.p.zt?'':'. Girdiğin son yarış süresinden hesaplandı; seviye testinden sonra kesinleşir.')); else out.push('Hız: cümle kurabildiğin, nefesin kesilmeyen tempo.');
+    out.push('Nabız aralığın seviye testinden sonra burada yazar. O zamana kadar ölçü konuşabilmek: cümle kurabiliyorsan doğru tempodasın.');
+  }
   return out;
 }
 function paceLine(c, label, pace, tail=''){

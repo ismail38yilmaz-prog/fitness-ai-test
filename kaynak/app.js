@@ -2664,7 +2664,7 @@ function renderZT(){
     const kf=v=>String(v).replace('.',','), talkTR={ok:'Rahat',mid:'Emin değil',no:'Söyleyemedi'};
     const head = `${ZT.fresh?`<div class="zsaved"><b>✓ Testin kaydedildi</b><span>${r.date===TODAY?'Bugünün antrenmanı olarak işlendi; haftanın kalanı buna göre yeniden kuruldu. ':''}Tempoların ve nabız bölgelerin bu sonuca göre güncellendi.</span></div>`:''}
       <div class="zmean"><b>Bu ne demek?</b>
-        <p><b>Kolay koşular:</b> ${kf(r.v1)} km/s’nin altında (${paceOf(mpm(r.v1))}/km’den yavaş)${r.hr1?`, nabzın ${r.hr1}’i geçmeden`:''}. Haftanın çoğu koşusu bu tempoda.</p>
+        <p><b>Kolay koşular:</b> ${r.hr1?`asıl hedef nabız <b>${Math.round(r.hr1*0.9)}–${r.hr1}</b> atım/dk. ${kf(r.v1)} km/s (${paceOf(mpm(r.v1))}/km) yalnızca bir referans: nabzın yükselirse hızı değil nabzı takip et, yavaşla. Nabız aralığın aşılırsa koşu kolay olmaktan çıkar.`:`${kf(r.v1)} km/s’nin altında (${paceOf(mpm(r.v1))}/km’den yavaş), konuşabildiğin tempoda.`} Haftanın çoğu koşusu bu şekilde.</p>
         <p><b>Eşik antrenmanları:</b> yaklaşık ${kf(r.v2)} km/s (${paceOf(mpm(r.v2))}/km)${r.hr2?`, nabız ${r.hr2-3}–${r.hr2+3}`:''}. "Rahat-zor": 2–3 kelimelik cümle kurabilirsin.</p></div>`;
     const tbl = (ZT.stages||[]).length ? `<h3 style="font-size:16px;margin:14px 0 6px">Kademelerin</h3><table class="ztbl"><tr><th>Kademe</th><th>Hız</th><th>Konuşma</th><th>Zorluk</th>${ZT.watch?'<th>Nabız</th>':''}</tr>${ZT.stages.map((x,i)=>`<tr><td>${i+1}</td><td>${kf(x.kmh)} km/s</td><td>${talkTR[x.talk]||'–'}</td><td>${x.rpe?x.rpe+'/10':'–'}</td>${ZT.watch?`<td>${x.hr||'–'}</td>`:''}</tr>`).join('')}</table>` : '';
     el.innerHTML=css+`<div class="zt slidein"><div class="card">${head}<h2>Test sonucun</h2>
@@ -2844,14 +2844,15 @@ function trPaint(){
   const t=trEl(), tot=trTotal(), pos=trPos(t), kf=v=>String(v).replace('.',',');
   if(!pos) return trFinish(true);
   const x=TR.steps[pos.i], nx=TR.steps[pos.i+1];
-  if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); if(t>2) ztSay(`${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.`);
+  if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); const _z=(profile.zt||{}).hr1; if(t>2 || x.kind==='easy') ztSay(`${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.${x.kind==='easy'&&_z?` Bu hız bir referans. Asıl hedef nabzın ${_z} altında kalması; nabız yükselirse yavaşla.`:''}`);
     $('trLad').innerHTML=TR.steps.map((z,j)=>`<div class="${j===pos.i?'cur':j<pos.i?'ok':''}"><span>${esc(z.lab)}</span><span>${kf(z.kmh)} km/s · ${ztFmt(z.sec)}</span></div>`).join(''); }
   if(nx && pos.left<=10 && pos.left>3 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
   if(nx && x.sec>=20){ TR.cues=TR.cues||{}; [3,2,1].forEach(n=>{ const key=pos.i+':'+n; if(pos.left<=n && pos.left>n-1 && !TR.cues[key]){ TR.cues[key]=1; ztSay(['','Bir','İki','Üç'][n]); } }); }
   try{ if(HR.status==='connected' && HR.bpm && (!TR.hrT || Date.now()-TR.hrT>5000)){ TR.hr.push(HR.bpm); TR.hrT=Date.now(); } }catch(e){}
   $('trLab').textContent=`Adım ${pos.i+1}/${TR.steps.length}`;
   { const z=profile.zt||{}; let tg=null; if(z.hr1&&z.hr2){ tg = x.kind==='work' ? (/^Eşik/.test(x.lab)?[z.hr2-3,z.hr2+3]:/^Interval/.test(x.lab)?[z.hr2,null]:null) : [null,z.hr1]; } hrTile('trHr', tg); }
-  $('trDo').textContent = TR.pausedAt ? 'Duraklatıldı · devam etmek için Devam’a bas' : x.kind==='work' ? `${x.lab}: hızı buna çıkar` : x.kind==='rec' ? `${x.lab}: hızı buna düşür` : `${x.lab}: bandı bu hıza ayarla`;
+  const z1=(profile.zt||{}).hr1;
+  $('trDo').textContent = TR.pausedAt ? 'Duraklatıldı · devam etmek için Devam’a bas' : x.kind==='work' ? `${x.lab}: hızı buna çıkar` : x.kind==='rec' ? `${x.lab}: hızı buna düşür` : (x.kind==='easy' && z1) ? `${x.lab}: referans hız · asıl hedef nabız ${Math.round(z1*0.9)}–${z1}` : `${x.lab}: bandı bu hıza ayarla`;
   $('trSpd').textContent=kf(x.kmh); $('trSub').innerHTML=`Eğim <b>%${x.inc}</b> · tempo <b>${paceOf(x.kmh*1000/60)} /km</b>${TR.hr.length?` · nabız <b>${TR.hr[TR.hr.length-1]}</b>`:''}`;
   $('trTm').textContent=ztFmt(pos.left); $('trBar').style.width=Math.min(100,pos.into/x.sec*100)+'%';
   const nEl=$('trNext'), soon=nx&&pos.left<=10; nEl.classList.toggle('now',!!soon);
