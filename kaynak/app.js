@@ -88,6 +88,7 @@ const plan = () => {
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
   return P;
 };
+window.__fcPlan = () => plan();  // test ve hata ayıklama için
 const DSTATE = {free:['Müsait',''], busy:['Meşgul','busy'], match:['Maç / etkinlik','match']};
 function dayState(w, d){ return w.match.includes(d)?'match': w.busy.includes(d)?'busy':'free'; }
 function cycleDay(w, d, rec){
@@ -156,6 +157,7 @@ function go(t, o={}){
   if($('footApp')) $('footApp').classList.toggle('hidden', t==='coach');
   if(t==='coach') renderCoach();
   if(t==='menu') renderMenu();
+  if(t==='acts') renderActs();
   try{ sessionStorage.setItem('fc.tab',t); }catch(e){}
   window.scrollTo({top:0});
 }
@@ -712,6 +714,7 @@ function todayCardHTML(ad, sess, dow){
     ${done?`<div class="row" style="margin-top:18px"><span class="pill ok">✓ Tamamlandı</span><button class="btn sm" data-act="dayUndo">Geri al</button></div>`
       : skip?`<div class="row" style="margin-top:18px">${dayActions()}</div>`
       : `<button class="btn gold lg tgo" data-act="gpStart">${nEx?'Antrenmanı başlat':'Antrenmanı başlat ve kaydet'}</button>
+         ${s.cat==='run'&&!nEx?`<p class="tiny mute" style="margin:8px 0 0;text-align:center">${(((weekState().surf||{})[dow])||(profile.ans||{}).surf)==='out'?'Dışarıda: telefon GPS’i mesafe ve tempoyu kaydeder.':'Koşu bandında: her adımda hızı ekranda gösterir ve sesli söyler; bitince kendiliğinden kaydeder.'}</p>`:''}
          <div class="row tsec">${s.cat==='run' && (profile.ans||{}).surf!=='tm' ? '<button class="btn sm" data-act="grOpen">GPS ile kaydet</button>' : ''}<button class="btn sm" data-act="dayDone">Yaptım, kaydet</button><button class="btn sm" data-act="actOpen" data-d="${dow}">Başka antrenman yaptım</button><button class="btn sm" data-act="daySkip">Bu hafta yapamayacağım</button></div>
          ${postponeHTML(dow)}`}
     <div id="exDetail" style="margin-top:16px">${sessionHTML(s, false, true)}</div>
@@ -1208,11 +1211,11 @@ function renderMenu(){
   const nm=(profile.name||'Sporcu').trim(), ini=nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
   const lv={beg:'Yeni başlayan',int:'Orta seviye',adv:'İleri seviye'}[profile.level]||'';
   const ic=(k,fb)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||fb||''}</svg>`;
-  const tiles=[['an','3D analiz','Kamerayla form','<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>'],
+  const tiles=[['acts','Antrenmanlarım','Koşular ve testler','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],
+    ['an','3D analiz','Kamerayla form','<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>'],
     ['a:ztOpen','Seviye testi','Tempo ve nabız','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
-    ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'],
-    ['a:wearSheet','Saat bağla','Garmin, Apple','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>']];
-  const skip=new Set(['races','a:wearSheet','a:ztOpen','a:grOpen']);
+    ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>']];
+  const skip=new Set(['races','a:ztOpen','a:grOpen']);
   el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
     <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
     DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
@@ -1240,6 +1243,7 @@ function drawerGo(k){
   if(k==='priv'){ location.href='yasal/index.html'; }
   if(k==='prof'){ renderProfile&&renderProfile(); return go('profile'); }
   if(k==='an'){ return go('analyze'); }
+  if(k==='acts'){ ACTS.sel=null; renderActs(); return go('acts'); }
 }
 
 /* Ses stüdyosu: koç cümlelerini kendi sesinle kaydet. Klipler cihazda kalır; "Kayıtları indir" ile tek dosya (.zip) alınır,
@@ -2257,7 +2261,13 @@ document.addEventListener('click', e=>{
   if(d.lcex){ LC.ex=d.lcex; if(LC.ex!=='auto') LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
   if(d.act==='lcStart') return anaGate(()=>withConsent(()=>{ anaUse(); LC.start(); }));
-  if(d.act==='gpStart'){ const s=todayAdapt(plan().week[dowIdx()], todayEntry()?readiness(todayEntry(),hist):null).sess; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
+  if(d.act==='trPause'){ return trPauseToggle(); }
+  if(d.act==='trEnd'){ if(TR && trEl()<trTotal()-30 && !confirm('Antrenmanı şimdi bitirip yapılan kısmı kaydedeyim mi?')) return; return trFinish(false); }
+  if(d.act==='trRpe'){ if(TR&&TR.saved){ const v=+d.v, list=Store.get('sessions',[])||[], r=list.find(z=>z.start===TR.saved.start); TR.saved.rpe=v; if(r){ r.rpe=v; r.load=v*r.minutes; Store.set('sessions',list); } trSummary(); } return; }
+  if(d.act==='trDone'){ trClose(); if(d.to==='acts'){ ACTS.sel=null; renderActs(); return go('acts'); } return; }
+  if(d.act==='gpStart'){ const _dw=dowIdx(), _base=plan().week[_dw], _s=todayAdapt(_base, todayEntry()?readiness(todayEntry(),hist):null).sess;
+    if(_s && _s.cat==='run' && !(_s.ex&&_s.ex.length)){ const surf=((weekState().surf||{})[_dw]) || (profile.ans||{}).surf; if(surf==='out'){ renderGR(); return go('gps'); } if(trStart(_s, _s.sid||(_base&&_base.sid))) return; }
+    const s=_s; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
   if(d.act==='aiConsent'){ Store.set('aiConsent', true); return renderCoach(); }
   if(d.act==='aiRevoke'){ Store.set('aiConsent', false); COACH.chat=[]; coachSave(); renderProfile(); renderCoach(); toast('AI koç izni geri alındı; sohbet geçmişi bu cihazdan silindi.'); return; }
   if(d.act==='aiUsage'){ Cloud.api('/admin/ai-usage?days=30').then(u=>{ $('aiUsageBox').innerHTML=`<div class="card" style="margin-top:10px;overflow:auto"><p class="small"><b>Son 30 gün:</b> ${u.total.msgs} mesaj · ${(u.total.in_tok/1000).toFixed(0)}K giriş + ${(u.total.out_tok/1000).toFixed(0)}K çıkış token · <b>$${u.total.cost_usd.toFixed(3)}</b> (${esc(u.model)})</p>
@@ -2323,9 +2333,14 @@ document.addEventListener('click', e=>{
   if(d.act==='ztOpen'){ return ztOpen(); }
   if(d.act==='ztGo'){ return ztGo(); }
   if(d.act==='ztEnd'){ return ztFinish(); }
-  if(d.act==='ztCalc'){ return ztCalc(); }
+  if(d.act==='ztCalc'){ return workingShow('Testin analiz ediliyor',['Kademeler okunuyor','Nabızlar kademelerle eşleştiriliyor','Eşiklerin hesaplanıyor','Tempoların ve bölgelerin kaydediliyor'],2600).then(ztCalc); }
   if(d.act==='ztApply'){ return ztApply(); }
-  if(d.act==='ztShowLast'){ return ztShowLast(); }
+  if(d.act==='ztShowLast'){ ZT.fresh=false; return ztShowLast(); }
+  if(d.act==='ztShowDate'){ return ztShowDate(d.k); }
+  if(d.act==='actsOpen'){ ACTS.sel=null; renderActs(); return go('acts'); }
+  if(d.act==='actOpenOne'){ ACTS.sel=d.k; renderActs(); return window.scrollTo(0,0); }
+  if(d.act==='actsBack'){ ACTS.sel=null; return renderActs(); }
+  if(d.act==='actDel'){ if(!confirm('Bu kayıt kalıcı olarak silinsin mi? Geri alınamaz.')) return; Store.set('sessions',(Store.get('sessions',[])||[]).filter(x=>(x.start||x.date)!==d.k)); ACTS.sel=null; renderActs(); return toast('Kayıt silindi.'); }
   if(d.act==='ztRestart'){ ZT.phase='intro'; ZT.stages=[]; ztClearDraft(); return renderZT(); }
   if(d.act==='dayMove'){ const w=weekState(), t=dowIdx(), to=+d.d, sid=(w.snap||[])[t];
     w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; w.prefer={sid, day:to}; saveWeek(w);
@@ -2593,7 +2608,13 @@ function renderZT(){
   }
   if(ZT.phase==='res'){
     const r=ZT.res, mpm=k=>k*1000/60;
-    el.innerHTML=css+`<div class="zt"><div class="card"><h2>Test sonucun</h2>
+    const kf=v=>String(v).replace('.',','), talkTR={ok:'Rahat',mid:'Emin değil',no:'Söyleyemedi'};
+    const head = `${ZT.fresh?`<div class="zsaved"><b>✓ Testin kaydedildi</b><span>${r.date===TODAY?'Bugünün antrenmanı olarak işlendi; haftanın kalanı buna göre yeniden kuruldu. ':''}Tempoların ve nabız bölgelerin bu sonuca göre güncellendi.</span></div>`:''}
+      <div class="zmean"><b>Bu ne demek?</b>
+        <p><b>Kolay koşular:</b> ${kf(r.v1)} km/s’nin altında (${paceOf(mpm(r.v1))}/km’den yavaş)${r.hr1?`, nabzın ${r.hr1}’i geçmeden`:''}. Haftanın çoğu koşusu bu tempoda.</p>
+        <p><b>Eşik antrenmanları:</b> yaklaşık ${kf(r.v2)} km/s (${paceOf(mpm(r.v2))}/km)${r.hr2?`, nabız ${r.hr2-3}–${r.hr2+3}`:''}. "Rahat-zor": 2–3 kelimelik cümle kurabilirsin.</p></div>`;
+    const tbl = (ZT.stages||[]).length ? `<h3 style="font-size:16px;margin:14px 0 6px">Kademelerin</h3><table class="ztbl"><tr><th>Kademe</th><th>Hız</th><th>Konuşma</th><th>Zorluk</th>${ZT.watch?'<th>Nabız</th>':''}</tr>${ZT.stages.map((x,i)=>`<tr><td>${i+1}</td><td>${kf(x.kmh)} km/s</td><td>${talkTR[x.talk]||'–'}</td><td>${x.rpe?x.rpe+'/10':'–'}</td>${ZT.watch?`<td>${x.hr||'–'}</td>`:''}</tr>`).join('')}</table>` : '';
+    el.innerHTML=css+`<div class="zt"><div class="card">${head}<h2>Test sonucun</h2>
       <div class="res">
         <div><span>Kolay tempo üst sınırı (1. eşik)</span><b>${r.v1} km/s</b><span>${paceOf(mpm(r.v1))} /km</span></div>
         <div><span>Eşik tempo (2. eşik)</span><b>${r.v2} km/s</b><span>${paceOf(mpm(r.v2))} /km</span></div>
@@ -2601,10 +2622,11 @@ function renderZT(){
         ${r.hr2?`<div><span>Eşik nabız</span><b>${r.hr2-3}–${r.hr2+3}</b><span>atım/dk</span></div>`:''}
       </div>
       ${(()=>{ const VO2=v=>-4.60+0.182258*v+0.000104*v*v, vd=VO2(mpm(r.v2))/0.88; return `<p class="small" style="margin:8px 0 4px"><b>Bu sonuçla tahmini derecelerin</b> (o mesafeye antrenmanlı olduğunda):</p><div class="res" style="grid-template-columns:repeat(3,1fr)">${[[5000,'5K'],[10000,'10K'],[21097,'Yarı maraton']].map(([m,l])=>`<div><span>${l}</span><b style="font-size:17px">${fmtMin(racePredict(vd,m))}</b></div>`).join('')}</div>`; })()}
+      ${tbl}
       ${r.notes.map(n=>`<p class="small" style="margin:6px 0">${esc(n)}</p>`).join('')}
       <p class="tiny mute" style="margin:8px 0 0">Yöntem: kademeli test + konuşma testi (Foster ve ark.) ve 0–10 zorluk ölçeği (Borg CR10). Rahat konuşabildiğin son kademe 1. eşiğe, "emin değilim" kademesi 2. eşiğe yakındır; koşucularda zorluk 4 civarı 2 mmol/L, 6,5 civarı 4 mmol/L laktata karşılık gelir (Dantas ve ark.). Laboratuvar laktat testi kadar kesin değildir; sonuç bir tahmindir.</p>
       <p class="small" style="margin:10px 0 0"><b>Testi 6–8 haftada bir tekrarla.</b> Kondisyonun geliştikçe aynı nabızda daha hızlı koşarsın; bölgelerini güncellemezsen gereğinden yavaş antrenman yaparsın.</p>
-      <div class="row" style="margin-top:14px;gap:8px"><button class="btn gold" data-act="ztApply">Planımı gör</button><button class="btn" data-act="ztRestart">Testi tekrarla</button></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn gold" data-act="ztApply">Planımı gör</button><button class="btn" data-act="actsOpen">Antrenmanlarım</button><button class="btn" data-act="ztRestart">Testi tekrarla</button></div>
     </div></div>`;
   }
 }
@@ -2644,7 +2666,7 @@ function ztPaint(force){
   }
 }
 function ztGo(){
-  ZT.fileMsg=''; ZT.peakFile=null;
+  ZT.fileMsg=''; ZT.peakFile=null; ZT.startISO=new Date().toISOString();
   if(/ztfast/.test(location.hash+location.search)){ ZT.warm=3; ZT.stage=6; }
   ZT.phase='run'; ZT.stages=[]; ZT.i=-1; ZT.lastCue=''; ZT.t0=performance.now();
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
@@ -2698,15 +2720,149 @@ function ztCalc(){
   if(ZT.watch && !(hr1&&hr2)) notes.push('Bazı kademelerin nabzı eksik; nabız bölgeleri için o kademelerin nabzını girmen gerekiyor.');
   if(v1<7) notes.push('Kolay tempon şu an hızlı yürüyüş ile hafif koşu arasında. Bu normal: ilk haftalar yürüyüş-koşu ile başlayacaksın.');
   ZT.res={date:TODAY, v1, v2, hr1:hr1&&hr2?hr1:null, hr2:hr1&&hr2?hr2:null, hrPeak, n:S.length, notes};
-  ZT.phase='res'; ztSaveResult(); renderZT(); toast('Sonucun kaydedildi; tempoların ve bölgelerin güncellendi.');
+  ZT.phase='res'; ZT.fresh=true; ztSaveResult(); renderZT(); window.scrollTo(0,0);
 }
 function ztSaveResult(){ /* sonuç hesaplanınca otomatik kalıcı kayıt: profil + geçmiş */
   const r=ZT.res; if(!r) return;
   profile.zt={date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, n:r.n};
   profile.ztHist=[...(profile.ztHist||[]).filter(h=>h.date!==r.date), {date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, res:r, watch:ZT.watch, stages:ZT.stages.map(x=>({kmh:x.kmh, rpe:x.rpe, talk:x.talk, hr:x.hr, end:x.end}))}].slice(-12);
-  Store.set('profile', profile); ztClearDraft(); try{ renderPlan(); renderToday(); }catch(e){}
+  Store.set('profile', profile); ztClearDraft();
+  // Bugün yapıldıysa: bugünün antrenmanı "seviye testi" olarak işaretlenir, planlanan seans haftanın kalanına kayar
+  try{ if(r.date===TODAY){ const w=weekState(), d=dowIdx(); w.actual={...(w.actual||{}), [d]:'X_TEST'}; w.missed=(w.missed||[]).filter(x=>x!==d); w.done=[...new Set([...(w.done||[]), d])]; saveWeek(w); } }catch(e){}
+  try{ const st=ZT.stages||[], hrs=st.map(x=>+x.hr).filter(x=>x>40), start=ZT.startISO||(r.date+'T12:00:00.000Z');
+    const minutes=Math.round((ZT.warm||300)/60 + st.length*(ZT.stage||180)/60);
+    const dist=Math.round(((ZT.warm||300)*5/3600 + st.reduce((a,x)=>a+(+x.kmh||0)*(ZT.stage||180)/3600,0))*100)/100;
+    const rec={date:r.date, start, name:'Koşu seviye testi', minutes, distKm:dist, avgHr:hrs.length?Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):null, maxHr:r.hrPeak||null, rpe:8, load:8*minutes, source:'test'};
+    const list=(Store.get('sessions',[])||[]).filter(x=>!(x.source==='test' && x.date===r.date)); list.unshift(rec); list.sort((x,y)=>String(y.start).localeCompare(String(x.start))); Store.set('sessions', list.slice(0,1000)); }catch(e){}
+  try{ renderPlan(); renderToday(); }catch(e){}
+}
+/* ---------- BANT KOŞUSU: adım adım sesli yönlendirme, bitince otomatik kayıt ---------- */
+let TR=null;
+function trSteps(s, P){
+  const pc=(P&&P.c&&P.c.paces)||{}, k=t=>{ const a=(String(t||'').match(/\d{1,2}:\d{2}/g)||[]).map(kmhOf).filter(Boolean); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; };
+  const r5=x=>Math.round(x*2)/2, W=5;
+  const E=r5(k(pc.E)||7.5), T=r5(k(pc.T)||E+1.5), I=r5(k(pc.I)||T+1);
+  const txt=(s.lines||[]).join(' '), kmM=txt.match(/(\d+(?:[.,]\d+)?)\s*km/), km=+s.km||(kmM?parseFloat(kmM[1].replace(',','.')):null);
+  const st=[], add=(lab,kmh,sec,kind,inc)=>st.push({lab,kmh:r5(Math.max(W,kmh)),sec:Math.round(sec),kind,inc:inc||1});
+  const warm=()=>{ add('Isınma yürüyüşü',W+0.5,180,'warm'); add('Isınma koşusu',E,720,'warm'); };
+  const cool=m=>add('Soğuma',E-1,(m||10)*60,'cool');
+  const sid=s.sid||''; let m;
+  if(/^R_THR/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*dk[^,.]*,\s*aralar?\s*(\d+)\s*dk/))){ warm(); const n=+m[1]; for(let i=0;i<n;i++){ add(`Eşik ${i+1}/${n}`,T,+m[2]*60,'work'); if(i<n-1) add('Toparlanma (jog)',E-1,+m[3]*60,'rec'); } cool(); }
+  else if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*(dk|m)\b[^,.]*,\s*aralar?\s*(\d+)/))){ warm(); const n=+m[1], dur=m[3]==='dk'? +m[2]*60 : (+m[2]/1000)/I*3600; for(let i=0;i<n;i++){ add(`Interval ${i+1}/${n}`,I,dur,'work'); if(i<n-1) add('Toparlanma (jog)',E-1.5,+m[4]*60,'rec'); } cool(); }
+  else if(/^R_FART/.test(sid)){ warm(); for(let i=0;i<8;i++){ add(`Canlı tempo ${i+1}/8`,T,60,'work'); add('Rahat koşu',E,120,'rec'); } cool(); }
+  else if(/^R_EASYH/.test(sid) && km){ add('Kolay koşu',E,km/E*3600,'easy'); for(let i=0;i<6;i++){ add(`Yokuş sprinti ${i+1}/6`,E+3.5,15,'work',7); add('Yürüyüş (eğim %1)',W,120,'rec'); } add('Soğuma yürüyüşü',W,300,'cool'); }
+  else if(/^R_(EASY|LONG)/.test(sid) && km){ add(sid==='R_LONG'?'Uzun koşu':'Kolay koşu',E,km/E*3600,'easy'); add('Soğuma yürüyüşü',W,180,'cool'); }
+  return st.length? st : null;
+}
+function trTotal(){ return TR.steps.reduce((a,x)=>a+x.sec,0); }
+function trEl(){ const now=TR.pausedAt||Date.now(); return Math.max(0,(now-TR.t0-TR.paused)/1000)*(TR.fast||1); }  // ?trfast: test için 60 kat hızlı
+function trPos(t){ let acc=0; for(let i=0;i<TR.steps.length;i++){ const d=TR.steps[i].sec; if(t<acc+d) return {i, into:t-acc, left:acc+d-t}; acc+=d; } return null; }
+function trSave(){ try{ localStorage.setItem('fc.tr', JSON.stringify({...TR, timer:null, lock:null})); }catch(e){} }
+function trStart(s, sid){
+  const P=plan(), st=trSteps({...s, sid}, P); if(!st) return false;
+  TR={fast:/trfast/.test(location.search)?60:1, name:s.name, sid, steps:st, t0:Date.now(), paused:0, pausedAt:null, i:-1, hr:[], cue:'', date:TODAY, start:new Date().toISOString()};
+  try{ Voice.unlock&&Voice.unlock(); }catch(e){}
+  trSave(); trOpen(); ztSay(`Antrenman başladı. Bandı başlat, eğimi yüzde bir yap. ${st[0].lab}: hız ${String(st[0].kmh).replace('.',' virgül ')}.`); return true;
+}
+function trOpen(){
+  let el=document.getElementById('trRun'); if(!el){ el=document.createElement('div'); el.id='trRun'; el.className='ztrun trrun'; document.body.appendChild(el); }
+  el.classList.remove('hidden'); document.body.style.overflow='hidden';
+  try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>TR.lock=l).catch(()=>{}); }catch(e){}
+  el.innerHTML=`<div class="top"><span id="trLab"></span><span><button class="btn sm trb" data-act="trPause" id="trPB">Duraklat</button> <button class="btn sm trb" data-act="trEnd">Bitir</button></span></div>
+    <div class="do" id="trDo"></div><div class="spd"><span id="trSpd"></span><small>km/s</small></div><div class="sub" id="trSub"></div>
+    <div class="tmrow"><span class="tm" id="trTm"></span><span>bu adımda kalan</span></div><div class="bar"><i id="trBar"></i></div>
+    <div class="nxt" id="trNext"></div><div class="tot" id="trTot"></div><div class="lad" id="trLad"></div>`;
+  TR.i=-1; clearInterval(TR.timer); TR.timer=setInterval(trPaint,250); trPaint();
+}
+function trPaint(){
+  if(!TR || !document.getElementById('trRun')) return;
+  const t=trEl(), tot=trTotal(), pos=trPos(t), kf=v=>String(v).replace('.',',');
+  if(!pos) return trFinish(true);
+  const x=TR.steps[pos.i], nx=TR.steps[pos.i+1];
+  if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); if(t>2) ztSay(`${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.`);
+    $('trLad').innerHTML=TR.steps.map((z,j)=>`<div class="${j===pos.i?'cur':j<pos.i?'ok':''}"><span>${esc(z.lab)}</span><span>${kf(z.kmh)} km/s · ${ztFmt(z.sec)}</span></div>`).join(''); }
+  if(nx && pos.left<=10 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
+  try{ if(HR.status==='connected' && HR.bpm && (!TR.hrT || Date.now()-TR.hrT>5000)){ TR.hr.push(HR.bpm); TR.hrT=Date.now(); } }catch(e){}
+  $('trLab').textContent=`Adım ${pos.i+1}/${TR.steps.length}`;
+  $('trDo').textContent = TR.pausedAt ? 'Duraklatıldı · devam etmek için Devam’a bas' : x.kind==='work' ? `${x.lab}: hızı buna çıkar` : x.kind==='rec' ? `${x.lab}: hızı buna düşür` : `${x.lab}: bandı bu hıza ayarla`;
+  $('trSpd').textContent=kf(x.kmh); $('trSub').innerHTML=`Eğim <b>%${x.inc}</b> · tempo <b>${paceOf(x.kmh*1000/60)} /km</b>${TR.hr.length?` · nabız <b>${TR.hr[TR.hr.length-1]}</b>`:''}`;
+  $('trTm').textContent=ztFmt(pos.left); $('trBar').style.width=Math.min(100,pos.into/x.sec*100)+'%';
+  const nEl=$('trNext'), soon=nx&&pos.left<=10; nEl.classList.toggle('now',!!soon);
+  nEl.innerHTML = !nx ? `Son adım · ${ztFmt(pos.left)} sonra antrenman biter ve kaydedilir` : soon ? `<b>${Math.ceil(pos.left)} sn sonra hızı ${kf(nx.kmh)} km/s yap</b>` : `Sonraki: <b>${esc(nx.lab)} · ${kf(nx.kmh)} km/s</b>`;
+  $('trTot').textContent=`Toplam ${ztFmt(t)} / ${ztFmt(tot)}`;
+  $('trPB').textContent = TR.pausedAt ? 'Devam' : 'Duraklat';
+}
+function trPauseToggle(){ if(!TR) return; if(TR.pausedAt){ TR.paused+=Date.now()-TR.pausedAt; TR.pausedAt=null; ztSay('Devam.'); } else { TR.pausedAt=Date.now(); ztSay('Duraklatıldı.'); } trSave(); trPaint(); }
+function trFinish(auto){
+  if(!TR) return; clearInterval(TR.timer); try{ TR.lock&&TR.lock.release(); }catch(e){}
+  const t=trEl(); let acc=0;
+  const steps=TR.steps.map(z=>{ const done=Math.max(0,Math.min(z.sec,t-acc)); acc+=z.sec; return {lab:z.lab, kmh:z.kmh, inc:z.inc, sec:z.sec, done:Math.round(done)}; }).filter(z=>z.done>0);
+  const dist=Math.round(steps.reduce((a,z)=>a+z.kmh*z.done/3600,0)*100)/100, minutes=Math.max(1,Math.round(t/60));
+  const hr=TR.hr, rec={date:TR.date, start:TR.start, name:TR.name, minutes, distKm:dist, paceSec:dist>0?Math.round(t/dist):null, avgHr:hr.length?Math.round(hr.reduce((a,b)=>a+b,0)/hr.length):null, maxHr:hr.length?Math.max(...hr):null, steps, source:'bant', planned:Math.round(trTotal()/60)};
+  ztSay(auto?'Antrenman bitti. Bandı yavaşlat. Kaydediyorum.':'Antrenman kaydediliyor.');
+  workingShow('Antrenmanın kaydediliyor',['Süre ve mesafe hesaplanıyor','Antrenman kaydediliyor','Plan güncelleniyor'],1800).then(()=>{
+    const list=(Store.get('sessions',[])||[]).filter(z=>z.start!==rec.start); list.unshift(rec); Store.set('sessions', list.slice(0,1000));
+    try{ if(rec.date===TODAY){ const w=weekState(), d=dowIdx(); w.done=[...new Set([...(w.done||[]), d])]; w.missed=(w.missed||[]).filter(z=>z!==d); saveWeek(w); } }catch(e){}
+    try{ localStorage.removeItem('fc.tr'); }catch(e){}
+    TR.saved=rec; trSummary(); try{ renderToday(); renderPlan(); }catch(e){}
+  });
+}
+function trSummary(){
+  const el=document.getElementById('trRun'), x=TR.saved; if(!el||!x) return;
+  el.innerHTML=`<div class="zsaved" style="margin-top:8px"><b>✓ Antrenmanın kaydedildi</b><span>Bugünün antrenmanı tamamlandı olarak işaretlendi. Ayrıntısı Antrenmanlarım’da.</span></div>
+    <h2 style="font-size:26px;margin:16px 0 4px">${esc(x.name)}</h2><p style="color:#8E8E95;margin:0 0 12px">${esc(trDate(x.start))}${x.planned&&x.minutes<x.planned-2?` · planın ${x.planned} dakikasının ${x.minutes} dakikası yapıldı`:''}</p>
+    <div class="res2">${actStats(x).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <p style="margin:18px 0 6px;font-weight:700">Ne kadar zordu? <span style="color:#8E8E95;font-weight:500">(isteğe bağlı)</span></p>
+    <div class="rpe10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-act="trRpe" data-v="${n}" aria-pressed="${x.rpe===n}">${n}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:18px"><button class="btn gold" data-act="trDone" data-to="acts">Antrenmanlarım’da gör</button><button class="btn" data-act="trDone">Kapat</button></div>`;
+}
+function trClose(){ const el=document.getElementById('trRun'); if(el) el.classList.add('hidden'); document.body.style.overflow=''; if(TR) clearInterval(TR.timer); TR=null; }
+setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('fc.tr')||'null'); if(o && o.steps && Date.now()-o.t0<5*3600e3){ TR={...o, timer:null}; trOpen(); } }catch(e){} }, 300);
+/* ---------- ÇALIŞIYOR EKRANI: analiz / kayıt adımları ---------- */
+function workingShow(title, steps, ms){
+  ms=ms||2200; return new Promise(res=>{
+    let el=document.getElementById('working'); if(!el){ el=document.createElement('div'); el.id='working'; document.body.appendChild(el); }
+    const paint=k=>{ el.innerHTML=`<div class="wk" role="status" aria-live="polite"><div class="wkspin" aria-hidden="true"></div><h2>${esc(title)}</h2><ul>${steps.map((t,i)=>`<li class="${i<k?'ok':i===k?'on':''}"><i>${i<k?'✓':''}</i><span>${esc(t)}</span></li>`).join('')}</ul></div>`; };
+    el.classList.remove('hidden'); let k=0; paint(0);
+    const tm=setInterval(()=>{ k++; paint(k); if(k>=steps.length){ clearInterval(tm); setTimeout(()=>{ el.classList.add('hidden'); res(); },380); } }, ms/steps.length);
+  });
 }
 function ztApply(){ go('plan'); }
+function ztShowDate(dt){ const h=(profile.ztHist||[]).find(t=>t.date===dt); if(!h||!h.res) return toast('Bu testin ayrıntısı kayıtlı değil.'); ZT.res=h.res; ZT.stages=h.stages||[]; ZT.watch=h.watch; ZT.fresh=false; ZT.phase='res'; renderZT(); go('ztest'); }
+const ACTS={sel:null};
+const SRC={gps:['GPS koşusu','G'],bant:['Bant koşusu','B'],test:['Seviye testi','T'],dosya:['Saat kaydı','S'],rehber:['Rehberli','R'],manual:['Elle girildi','E'],'koç':['Koça söylendi','K'],strava:['Strava','S'],live:['Canlı kayıt','C']};
+function actList(){ return (Store.get('sessions',[])||[]).slice().sort((x,y)=>String(y.start||y.date).localeCompare(String(x.start||x.date))); }
+function trDate(iso){ try{ return new Date(iso.length<=10?iso+'T12:00':iso).toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'}); }catch(e){ return iso; } }
+function fmtDur(min){ min=Math.round(min||0); return min>=60?`${Math.floor(min/60)} sa ${min%60} dk`:`${min} dk`; }
+function actStats(x){ const pace=x.paceSec || (x.distKm>0&&x.minutes?x.minutes*60/x.distKm:null);
+  return [['Süre',x.minutes?fmtDur(x.minutes):null],['Mesafe',x.distKm?String(x.distKm).replace('.',',')+' km':null],['Ort. tempo',pace?paceOf(1000/pace*60)+' /km':null],['Ort. nabız',x.avgHr?x.avgHr+' atım/dk':null],['Maks. nabız',x.maxHr?x.maxHr+' atım/dk':null],['Zorluk',x.rpe!=null?x.rpe+'/10':null]].filter(r=>r[1]); }
+function renderActs(){
+  const el=$('tab-acts'); if(!el) return;
+  const L=actList();
+  if(ACTS.sel){ const x=L.find(a=>a.start===ACTS.sel); if(x) return el.innerHTML=actDetailHTML(x); ACTS.sel=null; }
+  const zt=profile.zt;
+  let lastMonth='';
+  el.innerHTML=`<div class="phead"><h1>Antrenmanlarım</h1><p>Yaptığın her koşu, test ve antrenman burada. Bir kayda dokun, ayrıntısını gör.</p>
+      <div class="pst"><span><b>${L.length}</b> kayıt</span>${zt?`<span>Seviye: <b>${String(zt.v1).replace('.',',')}–${String(zt.v2).replace('.',',')} km/s</b></span>`:''}</div></div>
+    ${L.length?'':`<div class="card"><h2>Henüz kayıt yok</h2><p class="small mute">Bugünün antrenmanını uygulamadan başlattığında bitince buraya kendiliğinden kaydedilir. Seviye testi, GPS koşuları ve yüklediğin saat kayıtları da burada görünür.</p><button class="btn gold" data-nav="today">Bugünün antrenmanına git</button></div>`}
+    <div class="alist">${L.map(x=>{ const m=new Date((x.start||x.date).length<=10?x.date+'T12:00':x.start).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}); const hd=m!==lastMonth?`<h2 class="mgh">${m}</h2>`:''; lastMonth=m;
+      const st=actStats(x).slice(0,3).map(r=>r[1]).join(' · '), sr=SRC[x.source]||['Kayıt','•'];
+      return hd+`<button class="arow" data-act="actOpenOne" data-k="${esc(x.start||x.date)}"><span class="aic s-${esc(x.source||'x')}">${sr[1]}</span><span class="art"><b>${esc(x.name||'Antrenman')}</b><small>${esc(trDate(x.start||x.date))} · ${esc(sr[0])}</small><small class="ast">${esc(st)}</small></span><svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`; }).join('')}</div>`;
+}
+function actDetailHTML(x){
+  const sr=SRC[x.source]||['Kayıt','•'], st=actStats(x);
+  let body='';
+  if(x.steps && x.steps.length) body+=`<h3 class="ah">Adımlar</h3><table class="ztbl"><tr><th>Adım</th><th>Hız</th><th>Süre</th></tr>${x.steps.map(z=>`<tr><td>${esc(z.lab)}</td><td>${String(z.kmh).replace('.',',')} km/s${z.inc&&z.inc!==1?` · %${z.inc}`:''}</td><td>${ztFmt(z.done!=null?z.done:z.sec)}</td></tr>`).join('')}</table>`;
+  if(x.splits && x.splits.length) body+=`<h3 class="ah">Kilometreler</h3><table class="ztbl"><tr><th>Km</th><th>Tempo</th></tr>${x.splits.map((z,i)=>`<tr><td>${i+1}</td><td>${typeof z==='number'?paceOf(1000/z*60):esc(String(z.pace||z))} /km</td></tr>`).join('')}</table>`;
+  if(x.zones){ const zz=Array.isArray(x.zones)?x.zones:Object.values(x.zones), tot=zz.reduce((a,b)=>a+(+b||0),0)||1; body+=`<h3 class="ah">Nabız bölgeleri</h3>${zz.map((v,i)=>`<div class="zbar"><span>Bölge ${i+1}</span><i style="width:${Math.round((+v||0)/tot*100)}%"></i><b>${Math.round(+v||0)} dk</b></div>`).join('')}`; }
+  if(x.setLog && x.setLog.length) body+=`<h3 class="ah">Setler</h3><table class="ztbl"><tr><th>Hareket</th><th>Ağırlık</th><th>Tekrar</th></tr>${x.setLog.map(z=>`<tr><td>${esc(z.ex||'')}</td><td>${esc(z.kg||'–')}</td><td>${esc(String(z.tekrar||'–'))}</td></tr>`).join('')}</table>`;
+  if(x.source==='test'){ const h=(profile.ztHist||[]).find(t=>t.date===x.date); if(h) body+=`<h3 class="ah">Test sonucu</h3><div class="res2"><div><span>Kolay tempo üst sınırı</span><b>${String(h.v1).replace('.',',')} km/s</b></div><div><span>Eşik tempo</span><b>${String(h.v2).replace('.',',')} km/s</b></div>${h.hr1?`<div><span>Zone 2 üst sınırı</span><b>${h.hr1} atım/dk</b></div>`:''}${h.hr2?`<div><span>Eşik nabız</span><b>${h.hr2} atım/dk</b></div>`:''}</div><button class="btn" style="margin-top:10px" data-act="ztShowDate" data-k="${esc(h.date)}">Tam test sonucunu aç</button>`; }
+  if(x.source==='gps'){ try{ const rt=(Store.get('gpsRoutes',{},true)||{})[x.start]; if(rt&&rt.length>1) body+=`<h3 class="ah">Rota</h3>${grRouteSVG(rt.map(q=>({lat:q[0],lon:q[1]})))}`; }catch(e){} }
+  return `<button class="lnk" data-act="actsBack" style="margin:4px 0 12px;display:inline-block">← Antrenmanlarım</button>
+    <div class="phead"><h1>${esc(x.name||'Antrenman')}</h1><p>${esc(trDate(x.start||x.date))} · ${esc(sr[0])}</p></div>
+    <div class="card"><div class="res2">${st.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>${body}
+    <button class="btn sm" style="margin-top:16px" data-act="actDel" data-k="${esc(x.start||x.date)}">Bu kaydı sil</button></div>`;
+}
 function ztShowLast(){ const h=(profile.ztHist||[]).slice(-1)[0]; if(!h||!h.res) return; ZT.res=h.res; ZT.stages=h.stages||[]; ZT.watch=h.watch; ZT.phase='res'; renderZT(); }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-ztw],[data-ztl],[data-ztk],[data-ztr],[data-zsv]'); if(!b) return;

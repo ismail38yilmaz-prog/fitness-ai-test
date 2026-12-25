@@ -158,7 +158,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   if(start!=null) for(let d=0; d<start; d++) week[d]={pre:true};
   Object.entries(wk.ext||{}).forEach(([d,sid])=>{ d=+d; if(start!=null && d<start && GENERIC[sid]) week[d]={sid, locked:true, ext:true}; });  // başlamadan önce yapılan antrenman: yük hesabına girer, hedefe sayılmaz
   const S = sid => b.sessions[sid] || GENERIC[sid];
-  const hardLike = sid => { const s=S(sid); return s.kind==='hard' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };
+  const hardLike = sid => { const s=S(sid); return s.kind==='hard' || sid==='R_EASYH' || sid==='X_TEST' || (s.kind==='mod' && ['strength','power','plyo','interval','speed'].includes(s.cat)); };  // tepe sprintli kolay koşu zorlu günün yanına gelmez
   const isHardDay = d => { d=(d+7)%7; return match.has(d) || (week[d] && week[d].sid && !week[d].missed && hardLike(week[d].sid)); };
   match.forEach(d=>{ week[d] = {sid: b.sessions.MATCH ? 'MATCH' : 'EXT_MATCH'}; });
 
@@ -192,7 +192,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   let useCoord = true;
   const coordPen = (d, sid) => !useCoord ? 0 : (isIntense(sid) && d>0 && at(d-1) && isStr(at(d-1)) ? 40 : 0) + (isStr(sid) && d<6 && at(d+1) && isIntense(at(d+1)) ? 40 : 0);
   // Art arda antrenman sınırı: yeni başlayan en fazla 2, diğerleri 3 gün üst üste (haftada 6+ gün seçen hariç)
-  const maxRun = n>=6 ? 3 : (p.level==='beg' ? 2 : 3);
+  const maxRun = n>=6 ? 3 : (p.level==='beg' || n<=4 ? 2 : 3);  // haftada 4 ve altı: en fazla 2 gün art arda (2–3 günde bir dinlenme)
   const trained = x => x>=0 && x<7 && week[x] && week[x].sid && !week[x].missed && !week[x].pre;
   const runLen = d => { let k=1, x=d-1; while(trained(x)){ k++; x--; } x=d+1; while(trained(x)){ k++; x++; } return k; };
   const streakPen = d => { if(n>=6) return 0; const r=runLen(d); return r===maxRun ? 3 : r>maxRun ? 20*(r-maxRun) : 0; };
@@ -311,6 +311,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
 const GENERIC = {
   X_EASY:{name:'Kolay antrenman (kendi kaydın)',kind:'easy',cat:'run',build:()=>({rpe:'3–4',lines:['Programın dışında yaptığın kolay antrenman.']})},
   X_HARD:{name:'Zorlu koşu (kendi kaydın)',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın zorlu koşu (interval, eşik, yarış ya da uzun koşu).']})},
+  X_TEST:{name:'Koşu seviye testi',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Kademeli koşu bandı testi yapıldı. Sonuçlar tempolarına ve nabız bölgelerine işlendi.']})},
   X_STR:{name:'Ağır kuvvet (kendi kaydın)',kind:'mod',cat:'strength',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın ağır kuvvet antrenmanı (örn. deadlift, squat).']})},
   EXT_MATCH:{name:'Maç / etkinlik',kind:'hard',cat:'match',build:()=>({rpe:'8',lines:['Bugün yüksek yoğunluklu bir maç ya da etkinliğin var; bu da antrenman sayılır.','Öncesinde 15–20 dk dinamik ısınma, sonrasında sıvı ve karbonhidrat + protein.']})}
 };
