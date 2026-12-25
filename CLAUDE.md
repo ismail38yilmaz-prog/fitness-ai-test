@@ -38,4 +38,4 @@ Türk sporcular için antrenman koçu uygulaması. Hedef kitle yalnızca Türkiy
 4. `YOL_HARITASI.md`'ye bir satır, sonra commit ve push.
 
 ## Tasarım
-Koyu premium tema: saf siyah zemin, grafit yüzeyler (#111113 / #1A1A1D), beyaz metin, kırmızı vurgu `#E10A23` (theme.css sonundaki v3 bloğu). Alt menü: Giriş · Plan · Koş (ortada, GPS) · Koç · Menü; sol çekmece yok, araçlar Menü sayfasında. Kırmızı yalnızca vurgu: ana buton, seçili durum, ikon. Metin siyah/gri. Yazı: başlık Archivo, metin Inter; ölçek 28 / 22 / 18 / 15.5 / 14 / 12.5. Cümleler düz ve kısa; "RPE" yerine "zorluk x/10". Ayrıntı: `docs/tasarim.md`.
+Koyu premium tema: saf siyah zemin, grafit yüzeyler (#111113 / #1A1A1D), beyaz metin, kırmızı vurgu `#E10A23` (theme.css sonundaki v3 bloğu). Alt menü: Giriş · Plan · Koş (ortada, GPS) · Koç · Menü; sol çekmece yok, araçlar Menü sayfasında. Menü altındaki sürüm satırı derleme saatidir (İstanbul değil UTC olabilir; build.sh bakın). Kırmızı yalnızca vurgu: ana buton, seçili durum, ikon. Metin siyah/gri. Yazı: başlık Archivo, metin Inter; ölçek 28 / 22 / 18 / 15.5 / 14 / 12.5. Cümleler düz ve kısa; "RPE" yerine "zorluk x/10". Ayrıntı: `docs/tasarim.md`.
