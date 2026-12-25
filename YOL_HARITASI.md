@@ -214,3 +214,4 @@
 - 25.12.2026: Seviye testi kalıcı: puanlama ekranı her girişte kaydedilir, sayfa yenilense de (Garmin Connect'e gidip dönme) kaybolmaz; uygulanan testler profile.ztHist geçmişine yazılır.
 - 25.12.2026: Sürüm etiketi yalnızca derleme saatini gösterir (kayıt kodu yanıltıcıydı).
 - 25.12.2026: Dosya yükleme: iPhone .tcx'i soluk gösterip seçtirmiyordu; accept filtresi kaldırıldı (seviye testi ve antrenman dosyası).
+- 25.12.2026: Seviye testi sonucu hesaplanınca otomatik kaydedilir (Planıma uygula gerekmez); uygulanmamış eski sonuç açılışta kurtarılır; 'Son test sonucunu gör' düğmesi.

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 12:44">
+<meta name="build" content="25.12.2026 12:49">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -5176,6 +5176,7 @@ document.addEventListener('click', e=>{
   if(d.act==='ztEnd'){ return ztFinish(); }
   if(d.act==='ztCalc'){ return ztCalc(); }
   if(d.act==='ztApply'){ return ztApply(); }
+  if(d.act==='ztShowLast'){ return ztShowLast(); }
   if(d.act==='ztRestart'){ ZT.phase='intro'; ZT.stages=[]; ztClearDraft(); return renderZT(); }
   if(d.act==='dayMove'){ const w=weekState(), t=dowIdx(), to=+d.d, sid=(w.snap||[])[t];
     w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; w.prefer={sid, day:to}; saveWeek(w);
@@ -5335,9 +5336,10 @@ function ztRestore(){ /* sayfa yenilense de yarım kalan test kaybolmasın (Garm
   try{ const o=JSON.parse(localStorage.getItem('fc.ztDraft')||'null'); if(!o || Date.now()-o.savedAt>3*864e5 || !o.stages||!o.stages.length) return;
     if(o.phase==='run') o.phase='enter';
     if(o.phase!=='enter' && o.phase!=='res') return;
-    Object.assign(ZT, o, {timer:null, lock:null}); return true; }catch(e){} }
+    Object.assign(ZT, o, {timer:null, lock:null}); if(o.phase==='res' && o.res) ztSaveResult(); return true; }catch(e){} }
 function ztClearDraft(){ try{ localStorage.removeItem('fc.ztDraft'); }catch(e){} }
-setTimeout(()=>{ try{ const z=document.getElementById('tab-ztest'); if(ZT.phase==='intro' && z && !z.classList.contains('hidden') && ztRestore()) renderZT(); }catch(e){} },0);
+setTimeout(()=>{ try{ const z=document.getElementById('tab-ztest'), d=JSON.parse(localStorage.getItem('fc.ztDraft')||'null'), on=z && !z.classList.contains('hidden');
+  if(ZT.phase==='intro' && (on || (d&&d.phase==='res')) && ztRestore() && on) renderZT(); }catch(e){} },0);
 function ztOpen(){ if(!(ZT.phase==='enter'||ZT.phase==='res') || !ZT.stages.length){ if(!ztRestore()) ZT.phase='intro'; } renderZT(); go('ztest'); }
 function ztSay(t){ try{ Voice.on=true; Voice.say(t,{prio:9,cool:0}); }catch(e){} }
 function ztFmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
@@ -5379,7 +5381,7 @@ function renderZT(){
     el.innerHTML=css+`<div class="zt"><div class="card">
       <h2>Koşu seviye testi</h2>
       <p class="small mute" style="margin:0">Süren ya da temponu bilmen gerekmiyor. 20–30 dakikalık kademeli bir testle kolay temponu, eşik temponu${'' } ve saatin varsa nabız bölgelerini buluyoruz. Plandaki bütün tempolar bu sonuca göre ayarlanır.</p>
-      ${z?`<div class="banner info" style="margin-top:12px">Son testin: <b>${esc(z.date)}</b>. Kondisyonun geliştikçe bölgelerin değişir; testi 6–8 haftada bir tekrarla.</div>`:''}
+      ${z&&(profile.ztHist||[]).slice(-1)[0]?.res?`<button class="btn" style="width:100%;margin-top:12px" data-act="ztShowLast">Son test sonucunu gör (${esc(z.date)})</button>`:''}${z?`<div class="banner info" style="margin-top:12px">Son testin: <b>${esc(z.date)}</b>. Kondisyonun geliştikçe bölgelerin değişir; testi 6–8 haftada bir tekrarla.</div>`:''}
       <h3 style="font-size:16px;margin:16px 0 4px">En doğru sonuç koşu bandında</h3>
       <div class="stp">
         <div><b class="n">1</b><span>Telefonu koşu bandının ekranının üstüne, karşına koy. Sesi aç, sessiz modu kapat.</span></div>
@@ -5453,7 +5455,7 @@ function renderZT(){
       ${r.notes.map(n=>`<p class="small" style="margin:6px 0">${esc(n)}</p>`).join('')}
       <p class="tiny mute" style="margin:8px 0 0">Yöntem: kademeli test + konuşma testi (Foster ve ark.) ve 0–10 zorluk ölçeği (Borg CR10). Rahat konuşabildiğin son kademe 1. eşiğe, "emin değilim" kademesi 2. eşiğe yakındır; koşucularda zorluk 4 civarı 2 mmol/L, 6,5 civarı 4 mmol/L laktata karşılık gelir (Dantas ve ark.). Laboratuvar laktat testi kadar kesin değildir; sonuç bir tahmindir.</p>
       <p class="small" style="margin:10px 0 0"><b>Testi 6–8 haftada bir tekrarla.</b> Kondisyonun geliştikçe aynı nabızda daha hızlı koşarsın; bölgelerini güncellemezsen gereğinden yavaş antrenman yaparsın.</p>
-      <div class="row" style="margin-top:14px;gap:8px"><button class="btn gold" data-act="ztApply">Planıma uygula</button><button class="btn" data-act="ztRestart">Testi tekrarla</button></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn gold" data-act="ztApply">Planımı gör</button><button class="btn" data-act="ztRestart">Testi tekrarla</button></div>
     </div></div>`;
   }
 }
@@ -5547,13 +5549,16 @@ function ztCalc(){
   if(ZT.watch && !(hr1&&hr2)) notes.push('Bazı kademelerin nabzı eksik; nabız bölgeleri için o kademelerin nabzını girmen gerekiyor.');
   if(v1<7) notes.push('Kolay tempon şu an hızlı yürüyüş ile hafif koşu arasında. Bu normal: ilk haftalar yürüyüş-koşu ile başlayacaksın.');
   ZT.res={date:TODAY, v1, v2, hr1:hr1&&hr2?hr1:null, hr2:hr1&&hr2?hr2:null, hrPeak, n:S.length, notes};
-  ZT.phase='res'; renderZT(); ztSave();
+  ZT.phase='res'; ztSaveResult(); renderZT(); toast('Sonucun kaydedildi; tempoların ve bölgelerin güncellendi.');
 }
-function ztApply(){
-  const r=ZT.res; profile.zt={date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, n:r.n};
-  profile.ztHist=[...(profile.ztHist||[]).filter(h=>h.date!==r.date), {date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, stages:ZT.stages.map(x=>({kmh:x.kmh, rpe:x.rpe, talk:x.talk, hr:x.hr, end:x.end}))}].slice(-12);
-  Store.set('profile', profile); ztClearDraft(); renderPlan(); renderToday(); toast('Test kaydedildi. Tempoların ve bölgelerin güncellendi.'); go('plan');
+function ztSaveResult(){ /* sonuç hesaplanınca otomatik kalıcı kayıt: profil + geçmiş */
+  const r=ZT.res; if(!r) return;
+  profile.zt={date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, n:r.n};
+  profile.ztHist=[...(profile.ztHist||[]).filter(h=>h.date!==r.date), {date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, res:r, watch:ZT.watch, stages:ZT.stages.map(x=>({kmh:x.kmh, rpe:x.rpe, talk:x.talk, hr:x.hr, end:x.end}))}].slice(-12);
+  Store.set('profile', profile); ztClearDraft(); try{ renderPlan(); renderToday(); }catch(e){}
 }
+function ztApply(){ go('plan'); }
+function ztShowLast(){ const h=(profile.ztHist||[]).slice(-1)[0]; if(!h||!h.res) return; ZT.res=h.res; ZT.stages=h.stages||[]; ZT.watch=h.watch; ZT.phase='res'; renderZT(); }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-ztw],[data-ztl],[data-ztk],[data-ztr],[data-zsv]'); if(!b) return;
   const d=b.dataset;
