@@ -2611,6 +2611,10 @@ function renderZT(){
         const who={beg:'Yeni başlayanlar ve uzun süre ara verenler için. Yürüyüşe yakın bir hızdan başlar.',mid:'Ara sıra koşanlar ve aradan dönenler için önerilen başlangıç.',reg:'Haftada en az 3 gün düzenli koşanlar için. Test eşiklerden sonra kendiliğinden bitmez; istersen dayanabildiğin kadar devam edersin, en yüksek nabzın maksimum nabız olarak kaydedilir.'}[ZT.lvl];
         return `<div class="banner info" style="margin:-4px 0 12px"><b>Seçimine göre testin:</b> 5 dk tempolu yürüyüş (5 km/s), sonra ${b0} km/s’den başlayıp her 3 dakikada 1 km/s artar (${sp} …). ${who}</div>`; })()}
       ${profile.redflags&&profile.redflags.length?`<div class="banner risk">Profilinde işaretlediğin belirtiler var. Bu testi yapmadan önce bir doktora danış.</div>`:''}
+      <div class="fuel" style="margin:0 0 12px"><b class="fh">Testten önce beslenme</b><ul>
+        <li><b>Karbonhidrat al:</b> 2–3 saat önce karbonhidrat ağırlıklı bir öğün ya da 30 dakika önce yağsız, basit karbonhidrat (muz, ballı ekmek, hurma). Test son kademelerde zorlaşır; boş depoyla erken yorulursan eşiklerin olduğundan düşük çıkar.</li>
+        <li><b>Kafein alma:</b> nabzı birkaç atım yükseltir; eşik nabızların yanlış çıkar.</li>
+        <li><b>Su:</b> öncesinde 1–2 bardak. Ağır kuvvet ya da zorlu koşudan sonraki gün test yapma; dinlenmiş gel.</li></ul></div>
       <div class="banner info" style="margin:0 0 12px"><b>Güvenlik:</b> Göğüs ağrısı, baş dönmesi, nefes darlığı ya da çarpıntı olursa hemen dur. Kalp rahatsızlığın varsa önce doktoruna danış.</div>
       <button class="btn gold lg" style="width:100%" data-act="ztGo" ${ZT.watch==null?'disabled':''}>Testi başlat</button>
       ${ZT.watch==null?'<p class="tiny mute" style="text-align:center;margin:6px 0 0">Başlamak için saat sorusunu cevapla.</p>':''}
@@ -2706,9 +2710,11 @@ function ztPaint(force){
   if(force || ZT._ladI!==idx){ ZT._ladI=idx; const rows=[['Isınma (yürüyüş)',5,-1]]; for(let k=0;k<Math.max(6,idx+3);k++) rows.push([`${k+1}. kademe`,base+k,k]);
     $('ztLad').innerHTML = `<p style="color:#8E8E95;font-size:13px;margin:4px 0 6px">Testin akışı · her kademe 3 dk</p>`+rows.filter(r=>r[1]<=20).map(([l,v,k])=>`<div class="${k===idx?'cur':k<idx?'ok':''}"><span>${l}</span><span>${kf(v)} km/s</span></div>`).join('')+`<p style="color:#8E8E95;font-size:13px;margin:8px 0 0">Cümleyi rahat söyleyemediğin kademede testi bitir. Sonuna kadar gitmen gerekmiyor.</p>`; }
   const rateWin = idx>=0 && left<=60;
-  if(idx<0 && left<=10 && ZT.lastCue!=='w'){ ZT.lastCue='w'; ztSay(`Isınma bitiyor. İlk kademe ${base} kilometre.`); }
-  if(idx>=0 && left<=10 && ZT.lastCue==='r'+idx){ ZT.lastCue='n'+idx; ztSay(`On saniye sonra hızı ${spd+1} yap.`); }
-  if(rateWin && ZT.lastCue!=='r'+idx){ ZT.lastCue='r'+idx; ztSay('Kademe bitiyor. Ekrandaki cümleyi yüksek sesle söyle. Rahat söyleyemiyorsan testi bitir.'); force=true; }
+  ZT.cues=ZT.cues||{}; const ck=k=>{ const key=idx+':'+k; if(ZT.cues[key]) return false; ZT.cues[key]=1; return true; };
+  if(idx<0 && left<=10 && left>3 && ck('w')) ztSay(`On saniye sonra ilk kademe. Hızı ${base} yap.`);
+  if(idx>=0 && left<=10 && left>3 && ck('n')) ztSay(`On saniye sonra hızı ${spd+1} yap.`);
+  [3,2,1].forEach(n=>{ if(left<=n && left>n-1 && ck('c'+n)) ztSay(['','Bir','İki','Üç'][n]); });
+  if(rateWin && left>12 && ck('r')){ ztSay('Kademe bitiyor. Ekrandaki cümleyi yüksek sesle söyle. Rahat söyleyemiyorsan testi bitir.'); force=true; }
   if(force){
     const s=ZT.stages[idx];
     $('ztMsg').textContent = idx<0 ? 'Tempolu yürü, bandı durdurma. Hareketlilik testten önce yapılır; sayaç başladıktan sonra yalnızca yürü ve koş.' : rateWin ? 'Bu cümleyi yüksek sesle söyle. Nasıl hissettirdiğini aklında tut; puanı test bitince vereceksin.' : 'Bu hızda koş. Bir şey işaretlemen gerekmiyor.';
@@ -2717,8 +2723,8 @@ function ztPaint(force){
 }
 function ztGo(){
   ZT.fileMsg=''; ZT.peakFile=null; ZT.startISO=new Date().toISOString();
-  if(/ztfast/.test(location.hash+location.search)){ ZT.warm=3; ZT.stage=6; }
-  ZT.phase='run'; ZT.stages=[]; ZT.i=-1; ZT.lastCue=''; ZT.t0=performance.now();
+  if(/ztfast/.test(location.hash+location.search)){ ZT.warm=3; ZT.stage=6; } else if(/ztmid/.test(location.hash+location.search)){ ZT.warm=15; ZT.stage=30; }
+  ZT.phase='run'; ZT.stages=[]; ZT.i=-1; ZT.lastCue=''; ZT.cues={}; ZT.t0=performance.now();
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>ZT.lock=l).catch(()=>{}); }catch(e){}
   renderZT(); ztSay('Test başladı. Bandı başlat, eğimi yüzde bir yap ve saatte 5 kilometre hızla yürüyerek ısın.');
@@ -2840,7 +2846,8 @@ function trPaint(){
   const x=TR.steps[pos.i], nx=TR.steps[pos.i+1];
   if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); if(t>2) ztSay(`${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.`);
     $('trLad').innerHTML=TR.steps.map((z,j)=>`<div class="${j===pos.i?'cur':j<pos.i?'ok':''}"><span>${esc(z.lab)}</span><span>${kf(z.kmh)} km/s · ${ztFmt(z.sec)}</span></div>`).join(''); }
-  if(nx && pos.left<=10 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
+  if(nx && pos.left<=10 && pos.left>3 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
+  if(nx && x.sec>=20){ TR.cues=TR.cues||{}; [3,2,1].forEach(n=>{ const key=pos.i+':'+n; if(pos.left<=n && pos.left>n-1 && !TR.cues[key]){ TR.cues[key]=1; ztSay(['','Bir','İki','Üç'][n]); } }); }
   try{ if(HR.status==='connected' && HR.bpm && (!TR.hrT || Date.now()-TR.hrT>5000)){ TR.hr.push(HR.bpm); TR.hrT=Date.now(); } }catch(e){}
   $('trLab').textContent=`Adım ${pos.i+1}/${TR.steps.length}`;
   { const z=profile.zt||{}; let tg=null; if(z.hr1&&z.hr2){ tg = x.kind==='work' ? (/^Eşik/.test(x.lab)?[z.hr2-3,z.hr2+3]:/^Interval/.test(x.lab)?[z.hr2,null]:null) : [null,z.hr1]; } hrTile('trHr', tg); }

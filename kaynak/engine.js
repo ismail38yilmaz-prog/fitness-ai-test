@@ -196,11 +196,19 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
   const trained = x => x>=0 && x<7 && week[x] && week[x].sid && !week[x].missed && !week[x].pre;
   const runLen = d => { let k=1, x=d-1; while(trained(x)){ k++; x--; } x=d+1; while(trained(x)){ k++; x++; } return k; };
   const streakPen = d => { if(n>=6) return 0; const r=runLen(d); return r===maxRun ? 3 : r>maxRun ? 20*(r-maxRun) : 0; };
+  // Şiddete göre toparlanma: zorlu koşudan (interval, eşik, uzun, test) sonraki gün haftada ≤3 antrenmanda boş kalır, mümkünse 2 gün; 4 günde hafif ceza
+  const hardAt = x => x>=0 && x<7 && week[x] && week[x].sid && !week[x].missed && !week[x].pre && (isIntense(week[x].sid) || /LONG|EASYH/.test(week[x].sid));
+  const recPen = (d, sid) => { if(n>=5 || b.id==='strength') return 0; const big = n<=3 ? 30 : 6; let r=0;
+    if(hardAt(d-1)) r+=big; if(n<=3 && hardAt(d-2)) r+=4;
+    if(n<=3 && hardAt(d+1)) r+=big/2;   // zorlu günün arifesi de dinlenik olsun
+    if(isIntense(sid) || /LONG|EASYH/.test(sid)){ if(trained(d+1)) r+=big; if(n<=3 && trained(d+2)) r+=4; }
+    return r; };
   const score = (d, sid) => {
     if(week[d] || busy.has(d) || match.has(d) || d < Math.max(0,today)) return Infinity;
     const rl=runLen(d); if(rl>maxRun && n<6 && (n<=4 || today>=0) && b.id!=='strength') return Infinity;
     const s=S(sid), h=hardLike(sid); let sc = d*0.01 + streakPen(d);
     sc += coordPen(d, sid);
+    sc += recPen(d, sid);
     if(d===pull) sc -= 10;                            // kullanıcının istediği gün önce dolar
     if(wk.prefer && wk.prefer.sid===sid && wk.prefer.day===d) sc -= 20;   // "şu güne ertele"
     if(d===start) sc -= (s.kind==='hard' ? 2 : 10);  // ilk gün: zorlu değil, orta/kolay seansla başla

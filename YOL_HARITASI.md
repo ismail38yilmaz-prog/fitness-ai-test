@@ -226,3 +226,6 @@
 - 25.12.2026: Seviye testi: 'Testi bitir' sonrası 4 sn 'Test bitiriliyor' adım ekranı, saat kaydı yüklenince 'Saat kaydın okunuyor' ekranı; puanlama ve sonuç ekranı kayarak gelir.
 - 25.12.2026: Beslenme ve sıvı: koşu seanslarında türe ve süreye göre blok (kolay: karbonhidrat gerekmez; eşik/interval/fartlek: önce karbonhidrat, 60 dk üstünde ~40. dk jel; uzun: önce karbonhidrat, 60 dk üstünde saatte 30–60 g; sıvı; kafein önerilmez; sonrası karbonhidrat + protein). Eski "her 45 dk su" cümlesi kaldırıldı.
 - 25.12.2026: Giriş: "Yarın · hazırlık" kartı (yarınki antrenmana göre karbonhidrat, su, kafein uyarısı).
+- 25.12.2026: Sesli komut hatası: test kademelerinde "kademe bitiyor" ile "on saniye sonra" birbirini tetikleyip tekrarlıyordu; her uyarı kademede bir kez. Son 3 saniyede sesli geri sayım (üç, iki, bir) test ve bant koşusunda. ?ztmid test modu.
+- 25.12.2026: Plan: şiddete göre toparlanma (recPen). Haftada ≤3 antrenmanda zorlu koşudan (interval, eşik, uzun, tepe sprinti) sonraki gün boş, mümkünse 2 gün; zorlu günün arifesi de boş tercih edilir. 4 günde hafif ceza.
+- 25.12.2026: Seviye testi girişinde "Testten önce beslenme" (karbonhidrat, kafein yok, su, dinlenik gel).

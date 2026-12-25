@@ -28,7 +28,7 @@ Türk sporcular için antrenman koçu uygulaması. Hedef kitle yalnızca Türkiy
 
 ## Önemli teknik tuzaklar
 - `app.js` büyük bir `{ ... }` bloğu içinde. Bloktaki `const`'lar (`$`, `esc`, `profile`, `branch`, `TODAY`, `plan` …) **global değil**. Bunları kullanan yeni kod bloğun kapanışından (`enter(last || 'today');` sonrası `}`) **önce** eklenmeli. Fonksiyon bildirimleri globale sızar.
-- Plan motoru (`engine.js` → `buildPlan`) kurallar: ağır kuvvetin ertesi günü yoğun dayanıklılık yok; iki zorlu gün yan yana yok; art arda gün sınırı (yeni başlayan 2, diğer 3; hafta ortası yeniden planlamada kesin); ilk (yarım) hafta kalan güne oranlı ve en çok 1 zorlu seans; geçmişte yapılmadı işaretlenmeyen seans yapılmış sayılmaz.
+- Plan motoru (`engine.js` → `buildPlan`) kurallar: ağır kuvvetin ertesi günü yoğun dayanıklılık yok; iki zorlu gün yan yana yok; art arda gün sınırı (yeni başlayan ve haftada ≤4 gün: 2, diğer 3; hafta ortası yeniden planlamada kesin); ilk (yarım) hafta kalan güne oranlı ve en çok 1 zorlu seans; geçmişte yapılmadı işaretlenmeyen seans yapılmış sayılmaz; şiddete göre toparlanma (`recPen`): haftada ≤3 günde zorlu koşudan sonraki gün boş.
 - Kayıtlar `Store('sessions')`: source = bant | gps | test | dosya | rehber | manual | koç. Bant koşusu adımları `trSteps()` (app.js) seans metninden üretir; seviye testi sonucu `ztSaveResult()` ile otomatik kaydolur. Hata ayıklama: `window.__fcPlan()`.
 - Gün bazında kullanıcı seçimleri `week` durumunda: `surf` (dışarı/bant), `equip` (salon/ev/ekipmansız), `actual` (gerçekte yapılan), `done`, `missed`, `prefer` (erteleme).
 
