@@ -837,7 +837,7 @@ function liveHTML(sess){
     <div class="row"><input id="lvName" type="text" value="${esc(sess&&!sess.rest?sess.name:'Antrenman')}" style="flex:1;min-width:160px" aria-label="Seans adı"><button class="btn gold" data-act="sesStart">Başlat</button></div>
     ${hrRow}
     <div class="row" style="margin-top:10px"><button class="btn sm" data-act="fileImport">Antrenman dosyası yükle (.tcx / .gpx)</button><button class="btn sm" data-act="fileHelp" style="padding-inline:10px" aria-label="Dosya nasıl alınır">?</button></div>
-    <input id="wfile" type="file" accept=".tcx,.gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
+    <input id="wfile" type="file" class="hidden">
     ${HR.status==='connected'?`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="hrvStart" ${hrvRun?'disabled':''}>${hrvRun?'Ölçülüyor…':'Sabah HRV ölç (2 dk)'}</button><span class="tiny mute" id="hrvMsg">Uzanarak, hareketsiz. Göğüs bandı gerekir; çoğu saat atım aralığı göndermez.</span></div>`:''}
     ${recent.length?`<h5 style="margin:16px 0 6px;font-size:14px">Son kayıtlar</h5>${recent.map(x=>`<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.date)} · ${esc(x.name)} · ${x.minutes} dk${x.avgHr?` · ort. ${x.avgHr}`:''}</span><span class="mute">RPE ${x.rpe??'—'} · yük ${x.load??'—'}</span></div>`).join('')}`:''}`;
   const s=Session.s, paused=!!s.pausedAt;
@@ -2581,7 +2581,7 @@ function renderZT(){
         <details style="margin-top:6px"><summary class="tiny mute">Hız farklıysa düzelt</summary><input inputmode="decimal" data-zs="${i}" data-f="kmh" value="${x.kmh}" style="margin-top:4px" placeholder="km/s ya da tempo (6:30)"></details>
       </div>`).join('')}
       ${ZT.watch&&S.length?`<div class="banner info" style="margin-top:12px"><b>Nabızları saat kaydından otomatik doldur:</b> Garmin Connect’te bu koşuyu aç → sağ üstteki ayarlar (⋯) → <b>TCX’i dışa aktar</b> (ya da GPX). Dosyayı buraya yükle; her kademenin son 30 saniyesindeki nabız ortalaması kendiliğinden girilir. Apple Watch ve diğer saatlerde de koşuyu TCX/GPX olarak dışa aktaran uygulamalar kullanılabilir.
-        <div style="margin-top:8px"><button class="btn sm" data-act="ztFile">Saat kaydını yükle (.tcx / .gpx)</button><input id="ztFileIn" type="file" accept=".tcx,.gpx,application/xml,text/xml" class="hidden"></div>
+        <div style="margin-top:8px"><button class="btn sm" data-act="ztFile">Saat kaydını yükle (.tcx / .gpx)</button><input id="ztFileIn" type="file" class="hidden"></div>
         ${ZT.fileMsg?`<p class="tiny" style="margin:6px 0 0">${esc(ZT.fileMsg)}</p>`:''}</div>`:''}
       ${S.length<2?'<p class="small warn">En az 2 tamamlanmış kademe gerekiyor (her kademe en az 2 dakika). Testi tekrar başlatabilirsin.</p>':''}
       ${S.length>=2&&!full?'<p class="tiny mute" style="margin:6px 0 0">Boş kalan olursa sonuç daha az kesin olur.</p>':''}
