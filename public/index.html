@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 14:55">
+<meta name="build" content="25.12.2026 21:07">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -140,7 +140,7 @@ el.addEventListener('click',done);setTimeout(done,2100);})();</script>
     <div class="lhero">
       <div>
         <div class="pill" style="color:var(--gold)">Biyomekanik analiz + adaptif koçluk</div>
-        <h1 class="disp" style="margin-top:16px">Hareketini ölç.<br><span>Branşına göre</span> planla.</h1>
+        <h1 class="disp" style="margin-top:16px">Seviyeni ölç.<br><span>Koşunu</span> planla.</h1>
         <p class="lead">Telefon kamerasıyla cihazında çalışan form analizi ve her sabah hazırlık durumuna göre uyarlanan haftalık antrenman. Akıllı saatin yoksa verileri elle gir.</p>
         <div class="row"><button class="btn gold lg" data-go="profile">Ücretsiz başla</button><button class="btn lg" data-go="analyze">3D analizni dene</button></div>
       </div>
@@ -2878,7 +2878,8 @@ const ICONS = {"cooldown": "<path d=\"M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9\"
 const LIVE_BR = ['running'];
 const brOpen = id => LIVE_BR.includes(id) || (profile && profile.branch===id);
 const soonAttr = id => brOpen(id) ? '' : ' data-soon="1"';
-const brSorted = () => [...BRANCHES].sort((a,b)=>(brOpen(b.id)?1:0)-(brOpen(a.id)?1:0));
+const SHOW_SOON = false;  // true: açılmamış branşlar "Yakında" diye görünür; false: arayüzde yalnızca açık branşlar
+const brSorted = () => [...BRANCHES].filter(b=>SHOW_SOON||brOpen(b.id)).sort((a,b)=>(brOpen(b.id)?1:0)-(brOpen(a.id)?1:0));
 document.addEventListener('click', e=>{
   const el = e.target.closest('[data-soon]'); if(!el) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -3087,10 +3088,11 @@ function applyGoal(d, g){ const G=OB_GOALS.find(x=>x[0]===g); if(!G) return; d.o
   if(g==='str' && (!d.ans.goal || d.ans.goal==='gen')) d.ans.goal='hyp'; }
 const FREQ_REC={beg:[3,3,4],int:[4,3,5],adv:[5,4,6]};
 function freqHint(days, lvl){ const r=FREQ_REC[lvl]||FREQ_REC.beg; if(days>r[2]) return `<span class="warn">Seviyen için haftada ${r[1]}–${r[2]} gün önerilir. ${days} gün, dinlenme fırsatını azaltır ve sakatlık riskini artırır.</span>`; if(days<r[1]) return `Seviyen için haftada ${r[1]}–${r[2]} gün önerilir. ${days} günle de ilerlersin, daha yavaş.`; return `Seviyen için uygun: önerilen haftada ${r[1]}–${r[2]} gün.`; }
-const OB_STEPS = ['intro','branch','intake','level','days','equip','body','watch','done'];
+const OB_STEPS = (SHOW_SOON || LIVE_BR.length>1) ? ['intro','branch','intake','level','days','equip','body','watch','done'] : ['intro','intake','level','days','equip','body','watch','done'];  // tek branş açıkken branş adımı yok
 function obStart(skipIntro, br){
   OB.i=skipIntro?1:0; OB.slide=0; OB.fromApp=!!skipIntro;
   OB.d = JSON.parse(JSON.stringify({...DEFAULT_PROFILE, ...profile, ans:{...(profile.ans||{})}, injuries:[...(profile.injuries||[])], redflags:[...(profile.redflags||[])]}));
+  if(!OB_STEPS.includes('branch')){ OB.d.branch=LIVE_BR[0]; OB.d.branch_set=1; OB.d._br=OB.d._br||LIVE_BR[0]; }
   $('splash').classList.add('hidden'); $('shell').classList.add('hidden'); $('onb').classList.remove('hidden');
   obRender();
   if(br){ OB.d.branch=br; OB.d.branch_set=1; OB.i=OB_STEPS.indexOf('intake'); if(BRANCHES.find(x=>x.id===br) && OB.d.ans && OB.d._br!==br){ OB.d.ans={}; } OB.d._br=br; obRender(); }
@@ -3110,7 +3112,7 @@ function obRender(){
     const S=[
       ['hero','Formunu ölç.','Telefon kamerasıyla squat, sıçrama ve duruşunu analiz et. Hatalı an kırmızıyla işaretlenir; video cihazından çıkmaz.'],
       ['running','Planın her sabah uyarlanır.','Uyku, kas ağrısı, HRV ve nabzına göre zorlu seans gerekirse kendiliğinden hafifler.'],
-      ['basketball','Branşına özel program.','Analizin bulduğu eksikleri düzelten, saat verine ve seviyene göre kurulan haftalık antrenman. Şimdi seni tanıyalım: 1 dakika.']
+      ['running','Koşuna özel program.','Seviye testine, nabız ve tempo bölgelerine göre kurulan haftalık koşu planı; koşu bandında adım adım sesli yönlendirme. Şimdi seni tanıyalım: 1 dakika.']
     ][OB.slide];
     h=`<div class="slide"><div class="photo" data-photo="${S[0]}"></div><div><div class="small" style="color:var(--gold);font-weight:800">FormCoach</div><h2 class="disp">${S[1]}</h2><p style="color:#d6d8de;margin:0;font-size:17px">${S[2]}</p></div></div>
       <div class="dots">${[0,1,2].map(k=>`<i class="${k===OB.slide?'on':''}"></i>`).join('')}</div>`;
@@ -3266,7 +3268,7 @@ function bigFooter(){
       <div><div class="brand" style="margin-bottom:10px"><div class="logo">FC</div>FORMCOACH</div>
         <p class="small mute" style="margin:0;max-width:360px">Biyomekanik form analizi ve hazırlık durumuna göre uyarlanan antrenman. Analiz cihazında yapılır, video hiçbir yere gönderilmez.</p></div>
       <div><h5>Uygulama</h5><ul><li><button data-go="today">Bugün</button></li><li><button data-go="plan">Haftalık plan</button></li><li><button data-go="analyze">3D analiz</button></li><li><button data-go="profile">Sporcu profili</button></li></ul></div>
-      <div><h5>Branşlar</h5><ul>${BRANCHES.slice(0,5).map(b=>`<li><button data-pick="${b.id}"${soonAttr(b.id)}>${esc(b.name)}</button></li>`).join('')}</ul></div>
+      <div><h5>Branşlar</h5><ul>${brSorted().slice(0,5).map(b=>`<li><button data-pick="${b.id}"${soonAttr(b.id)}>${esc(b.name)}</button></li>`).join('')}</ul></div>
       <div><h5>&nbsp;</h5><ul>${BRANCHES.slice(5).map(b=>`<li><button data-pick="${b.id}">${esc(b.name)}</button></li>`).join('')}</ul></div>
     </div>
     <div class="legal"><span>FormCoach tıbbi teşhis koymaz ve sağlık profesyonelinin yerini tutmaz. Ağrı, baş dönmesi, göğüs ağrısı veya nefes darlığında egzersizi bırak ve doktora başvur.</span><span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></span></div>
@@ -3449,12 +3451,12 @@ function welcomeHTML(){
     <section class="wlHero">
       <div class="wlKB wlHeroImg" role="img" aria-label="Koşan sporcu"></div><div class="wlShade"></div><div class="wlGlow"></div>
       <div class="wlIn">
-        <div class="wlKick">3D hareket analizi · Bilimsel planlama</div>
-        <h1>Hareketini ölç.<br><span>Branşına özel</span> planla.</h1>
-        <p>Telefon kamerasıyla cihazında çalışan form analizi; uykuna, yorgunluğuna ve saat verine göre her gün uyarlanan haftalık antrenman.</p>
-        <div class="wlBtns"><button class="wlCta" data-pickbr="running">Koşu ile başla</button><button class="wlGhost" data-wlgo="1">Branşları gör</button></div>
+        <div class="wlKick">Koşucular için bilimsel antrenman koçu</div>
+        <h1>Seviyeni ölç.<br>Koşunu planla.</h1>
+        <p>Koşu bandında seviye testi, nabız ve tempo bölgelerine göre kurulan haftalık plan, adım adım sesli yönlendirme ve telefonunda çalışan form analizi.</p>
+        <div class="wlBtns"><button class="wlCta" data-pickbr="running">Koşu ile başla</button><button class="wlGhost" data-wlgo="1">Nasıl çalışır?</button></div>
       </div>
-      <div class="wlMarq" aria-label="Branşlar"><div class="wlTrack">${list.map(b=>tile(b)).join('')}${list.map(b=>tile(b,1)).join('')}</div></div>
+      ${list.length>1?`<div class="wlMarq" aria-label="Branşlar"><div class="wlTrack">${list.map(b=>tile(b)).join('')}${list.map(b=>tile(b,1)).join('')}</div></div>`:''}
     </section>
     <section class="wlHow" aria-labelledby="wlHowT">
       <h2 id="wlHowT">Planını yapay zekâ uydurmaz</h2>
@@ -3466,14 +3468,15 @@ function welcomeHTML(){
       </ol>
       <p class="wlHowNote">"Koça sor" isteğe bağlı bir yardımcıdır: "salı işim var" ya da "yorgunum" dediğinde bunu plana aktarır. Planı yine aynı kurallar kurar.</p>
     </section>
-    <section class="wlPick" id="wlPick">
+    ${list.length>1?'':`<span id="wlPick"></span>`}
+    <section class="wlPick" ${list.length>1?'id="wlPick"':'style="display:none"'}>
       <h2>Branşını seç</h2>
       <p>Koşu hazır; diğer branşlar sırayla açılıyor. Planlar, bilimsel çalışmalarda test edilmiş antrenman yöntemlerinden derlenir.</p>
       <div class="bpg">${list.map(b=>`<button class="bpt" data-pickbr="${b.id}"${soonAttr(b.id)} style="--bc:${BCOL[b.id]}" aria-label="${esc(b.name)}"><div class="photo" data-photo="${b.id}"></div><div><b>${esc(b.name)}</b><span>${esc(b.sub)}</span></div></button>`).join('')}</div>
     </section>
   </div>`;
 }
-document.addEventListener('click', e=>{ if(e.target.closest('[data-wlgo]')){ const el=document.getElementById('wlPick'); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); } });
+document.addEventListener('click', e=>{ if(e.target.closest('[data-wlgo]')){ const el=document.getElementById('wlPick')&&document.querySelector('#wlPick').offsetParent?document.getElementById('wlPick'):document.getElementById('wlHowT'); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); } });
 /* Branşa göre önerilen analizler */
 const BR_TESTS = {
   running:   [['t:run','Koşu adımı analizi','Arkadan: ayak içe basma, diz, kalça düşüşü, kadans'],['t:sls','Tek bacak squat','Kalça ve diz kontrolü'],['t:jump','Sıçrama ve iniş','Reaktif güç, iniş kontrolü']],
@@ -3912,8 +3915,8 @@ function renderProfile(){
   ${hero({id:b.id, kick:'Program bu bilgilere göre kurulur', title:'Profil', text:'Branşını seç, seviyeni ve haftalık zamanını gir. Her değişiklik otomatik kaydedilir ve planın anında güncellenir.',
     stats:[[esc(b.name),'branş'],[({beg:'Başlangıç',int:'Orta',adv:'İleri'})[p.level],'seviye'],[p.days,'gün / hafta']], extra:`<div style="margin-top:14px"><span id="saved" class="pill ok ${p.saved?'':'hidden'}">✓ Kaydedildi</span></div>`})}
 
-  <div class="blk" style="margin-top:0"><h3>Branş</h3>
-    <div class="bgrid">${BRANCHES.map(x=>`<button data-branch="${x.id}"${soonAttr(x.id)} aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
+  <div class="blk" style="margin-top:0${brSorted().length>1?'':';display:none'}"><h3>Branş</h3>
+    <div class="bgrid">${brSorted().map(x=>`<button data-branch="${x.id}"${soonAttr(x.id)} aria-pressed="${x.id===p.branch}" style="--bc:${BCOL[x.id]}"><div class="photo" data-photo="${x.id}"></div><div class="bt"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>${x.id===p.branch?'<i class="bchk" aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>
 
   <div class="blk"><h3>${esc(b.name)} bilgileri</h3><div class="pf">
     ${b.intake.map(q=>{

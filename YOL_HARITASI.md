@@ -236,3 +236,4 @@
 - 25.12.2026: Plan okunurluğu: üstte tarihli gün şeridi (tür rengi noktası, bugün kırmızı), gün kartlarında tür rengi sol şerit (zorlu kırmızı, orta turuncu, kolay yeşil), dinlenme ve geçmiş günler sade, geçmiş gün ayrıntısı katlı.
 - 25.12.2026: Hedef kartı: bugünkü tahmini süre (testten); hedef daha hızlıysa "şu an ulaşamazsın", hedef tarihindeki tahmini süre, 3/6/12 ay beklenen gelişim ve ara hedef.
 - 25.12.2026: Menü satırlarına Gemini ikinci set 17 adet 3B ikon (satir-*.webp); menünün tamamı aynı görsel setten.
+- 25.12.2026: Koşu dışındaki branşlar arayüzden kaldırıldı (giriş sayfası, kayıt, profil, alt bilgi); kayıtta branş adımı yok; giriş metinleri koşuya özel. Kodlar duruyor (SHOW_SOON, LIVE_BR).

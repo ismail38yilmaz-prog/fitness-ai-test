@@ -1,7 +1,7 @@
 # FormCoach: proje kuralları (Claude için)
 
 Türk sporcular için antrenman koçu uygulaması. Hedef kitle yalnızca Türkiye; arayüz dili Türkçe.
-Şu an **yalnızca Koşu branşı açık**; diğer branşlar "Yakında" görünür.
+Şu an **yalnızca Koşu branşı açık**; diğer branşlar arayüzde hiç görünmez (`SHOW_SOON=false`, app.js). Kodları duruyor: açmak için id'yi `LIVE_BR`'ye ekle; "Yakında" olarak göstermek için `SHOW_SOON=true`. Tek branş açıkken kayıtta branş adımı atlanır.
 
 ## Dokunulmazlar
 - **merapusula** reposuna ve **merapusula** Cloudflare worker'ına hiçbir işlem yapma. Yalnızca bu repo (fitness-ai-test).
