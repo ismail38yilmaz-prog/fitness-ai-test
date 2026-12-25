@@ -983,7 +983,7 @@ function renderPlanInner(){
   ${hero({id:b.id, kick:`${esc(b.name)} · ${({beg:'Başlangıç',int:'Orta',adv:'İleri'})[profile.level]} seviye · ${({gym:'Salonda',home:'Evde',none:'Ekipmansız'})[profile.equip]}`, title:`Bu haftaki planın`,
     text:`${esc(c.phase.label)} dönemindesin. Bu program şunları geliştirir: ${esc(String(b.needs).replace(/^./,ch=>ch.toLocaleLowerCase('tr-TR')))}`, stats:[[profile.days,'gün antrenman'],[P.week.filter(s=>s.kind==='hard').length,'zorlu antrenman'],[7-profile.days,'gün dinlenme']],
     extra:`<div class="row" style="margin-top:16px"><button class="btn sm" data-go="profile">Ayarları değiştir</button></div>`})}
-  <div class="wstrip">${P.week.filter(s=>!s.pre&&!s.ext).map(s=>`<a href="#d${s.d}" class="wd ${s.d===dow?'on':''} ${s.rest?'rest':s.kind}"><span>${DAYS[s.d]}${s.d===dow?' · bugün':''}</span><b>${s.pre?'Başlamadan önce':s.busy?'Meşgul':s.rest?'Dinlenme':s.missed?'Kaçırıldı':esc(s.name)}</b></a>`).join('')}</div>
+  <div class="wchips">${P.week.map(s=>{ const dt=addDays(weekKey(),s.d).slice(8).replace(/^0/,''); const off=s.pre||s.ext; return `<a href="#d${s.d}" class="wc ${s.d===dow?'on':''} ${s.d<dow?'past':''} ${off?'off':''} ${s.rest||off?'rest':'k-'+(s.kind||'easy')}"><span>${DAYS_S[s.d]}</span><b>${dt}</b><i></i></a>`; }).join('')}</div>
   ${firstWeekHTML(P)}
   ${profile.goalText?`<div class="banner gold" style="margin-bottom:12px"><b>Hedef:</b> ${esc(profile.goalText)}${c.phase.weeks!=null&&c.phase.weeks>=0?` · ${c.phase.weeks} hafta kaldı · ${esc(c.phase.label)}`:''}</div>`:''}
   <details class="more" style="margin:0 0 14px"><summary>Bu haftayı düzenle: maç, meşgul ve boş günler</summary><div style="margin-top:12px">${weekEditorHTML(P)}</div></details>
@@ -993,7 +993,7 @@ function renderPlanInner(){
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button><button class="btn sm" data-act="actOpen" data-d="${s.d}">Başka antrenman yaptım</button>` : s.d===dow ? dayActions() : '';
     if(s.pre || s.ext) return '';
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}${!s.busy&&!s.missed?`<img class="dico" src="${V4(s.rest?'tur-dinlenme':sidIcon(show.sid||s.sid))}" alt="" loading="lazy">`:''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+    return `<div class="card day ${s.d===dow?'today':''} ${s.d<dow?'past':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':'k-'+((show&&show.kind)||s.kind||'easy')}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}${!s.busy&&!s.missed?`<img class="dico" src="${V4(s.rest?'tur-dinlenme':sidIcon(show.sid||s.sid))}" alt="" loading="lazy">`:''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:(s.d<dow ? `<details class="pastd"><summary>${esc(show.name||'')} · ayrıntı</summary>${sessionHTML(show)}</details>` : sessionHTML(show))}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
   ${goalHTML()}
@@ -2994,9 +2994,19 @@ function goalSummaryHTML(){
   if(profile.race) items.push(['Hedef yarış', `${esc(profile.race.name)} · ${new Date(profile.race.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`]);
   else if(a.dist) items.push(['Hedef mesafe', esc(DIST_NAME[a.dist]||a.dist)]);
   if(a.tt) items.push(['Hedef süre', esc(a.tt)]);
+  // Testten (ya da son yarıştan) bugünkü tahmini süre; hedef daha hızlıysa gerçekçi yol haritası
+  let pred=null, fc=null; try{ const pc=plan().c.paces||{}; pred=pc.pred||null; if(pred && a.tt && parseTime(pred)>parseTime(a.tt)) fc=goalForecast({...profile, ans:{...a, tc:pred}}); }catch(e){}
+  if(pred) items.push([profile.zt?'Bugünkü tahmini süren':'Tahmini süren', esc(pred)]);
   items.push(['Haftalık antrenman', `${profile.days} gün`]);
   return `<div class="card lvl"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Hedefin</h2><button class="btn sm" data-go="profile">Düzenle</button></div>
     <div class="lvg">${items.map(([k,v])=>`<div><span>${k}</span><b style="font-size:17px">${v}</b></div>`).join('')}</div>
+    ${fc?`<div class="gfc"><b>${esc(a.tt)} hedefine şu an ulaşamazsın; bugünkü tahmini süren ${esc(pred)}.</b>
+      ${(()=>{ const gd=(profile.race&&profile.race.date)||profile.goalDate; if(!gd) return ''; const wk=(new Date(gd+'T12:00')-new Date())/(7*864e5); if(wk<=0) return '';
+        const lerp=(a,b,f)=>a+(b-a)*Math.max(0,Math.min(1,f)); const t = wk<=13 ? lerp(fc.cur,fc.m3,wk/13) : wk<=26 ? lerp(fc.m3,fc.m6,(wk-13)/13) : wk<=52 ? lerp(fc.m6,fc.yr1,(wk-26)/26) : fc.yr1;
+        return `<p>Hedef tarihinde (${new Date(gd+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}, ${Math.round(wk)} hafta sonra) bu planla tahmini süren: <b>${fmtMin(t)}</b>.</p>`; })()}
+      <p>Bu planı haftada ${profile.days} gün düzenli uygularsan beklenen gelişim: 3 ayda yaklaşık <b>${fmtMin(fc.m3)}</b>, 6 ayda <b>${fmtMin(fc.m6)}</b>, 1 yılda <b>${fmtMin(fc.yr1)}</b>. ${esc(fc.verdict)}</p>
+      <p class="tiny">Ara hedef: önce <b>${fmtMin(fc.steps[0])}</b>. Tahmin ${profile.zt?'seviye testinden':'girdiğin süreden'} hesaplandı; her testte güncellenir. Gelişim kişiden kişiye değişir.</p></div>`
+     : (pred && a.tt ? `<div class="gfc ok"><b>Bugünkü tahmini süren (${esc(pred)}) hedefinle uyumlu.</b><p>Yarış temposuna hazırlanarak ${esc(a.tt)} hedefine ulaşabilirsin.</p></div>` : '')}
     ${profile.race?'':`<button class="btn sm" style="margin-top:12px" data-act="racesOpen">Bir yarışa hazırlan</button>`}</div>`;
 }
 
