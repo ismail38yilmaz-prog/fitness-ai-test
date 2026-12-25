@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 14:39">
+<meta name="build" content="25.12.2026 14:55">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -4119,6 +4119,7 @@ function drawerHTML(){
   return `<div class="dhead"><b>Tüm araçlar</b><button class="dx" data-act="drawerClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
     DRAWER.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,t,sub,ic,nw])=>`<button class="di" data-dm="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||ic}</svg><div><span>${t}</span><small>${sub}</small></div>${nw?'<em class="new">Yeni</em>':''}</button>`).join('')).join('') + `<p class="tiny mute" style="padding:14px 16px 24px;margin:0">Sürüm: ${(document.querySelector('meta[name=build]')||{}).content||'geliştirme'}</p>`;
 }
+function rowIc(k){ return ({lc:'satir-canli-koc','t:run':'satir-adim-analizi','t:jump':'satir-sicrama','t:sls':'satir-tek-bacak','t:posture':'satir-durus',hist:'satir-gecmis','a:grOpen':'satir-gps','a:gpStart':'satir-rehberli','a:qcStart':'satir-checkin',week:'satir-hafta','a:fileImport':'satir-dosya','a:pro':'satir-pro',races:'satir-yarislar',guide:'satir-rehber',voice:'satir-koc-sesi','a:wearSheet':'satir-saat',priv:'satir-yasal'})[k]||null; }
 function renderMenu(){
   const el=$('tab-menu'); if(!el) return;
   const nm=(profile.name||'Sporcu').trim(), ini=nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
@@ -4131,7 +4132,7 @@ function renderMenu(){
   const skip=new Set(['races','a:ztOpen','a:grOpen']);
   el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
     <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${({acts:'menu-antrenmanlarim',an:'menu-3d-analiz','a:ztOpen':'menu-seviye-testi',races:'menu-yarislar'})[k]?`<img src="${V4(({acts:'menu-antrenmanlarim',an:'menu-3d-analiz','a:ztOpen':'menu-seviye-testi',races:'menu-yarislar'})[k])}" alt="">`:ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
-    DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
+    DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${rowIc(k)?`<img src="${V4(rowIc(k))}" alt="" loading="lazy">`:ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
     `<p class="mver">Sürüm: ${esc((document.querySelector('meta[name=build]')||{}).content||'geliştirme')}</p>`;
 }
 function drawer(open){
@@ -7030,6 +7031,8 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .gfc{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35)}.gfc b{color:#fff}.gfc>b{display:block;font-size:15px;margin-bottom:4px}
 .gfc p{margin:4px 0 0;font-size:14px;color:#E5E5EA}.gfc .tiny{color:#8E8E95!important}
 .gfc.ok{background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.35)}
+.mri{flex:0 0 46px!important;height:46px!important;background:transparent!important;border-radius:0!important}.mri img{width:50px;height:50px;margin:-2px}
+.mrow{padding:10px 14px!important}
 </style>
 </body>
 </html>
