@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 14:25">
+<meta name="build" content="25.12.2026 14:37">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -2937,16 +2937,21 @@ const plan = () => {
   const sd = profile.startDate, start = sd && sd>=weekKey() ? dowIdx(new Date(sd+'T12:00')) : null, pull = w.pull===t ? t : null;
   if(!w.snap){ // hafta ortasında ilk açılış: geçmiş günler normal planla yapılmış sayılır
     const base = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, start});
-    w.snap = base.week.map(s=>s.sid||null); Store.set('week', w, true);
+    w.snap = base.week.map(s=>s.sid||null); w.snapDay = t; Store.set('week', w, true);
   }
+  if(w.snapDay==null){ w.snapDay = t; w.legacyFrom = t; Store.set('week', w, true); }  // eski kayıt: planı ilk gördüğü gün bilinmiyor, geriye dönük 'kaçırdın' deme
   const act = w.actual||{};
   for(let d=0; d<=t; d++) locked[d] = act[d] || w.snap[d];
   // Geçmiş günde planlanıp yapıldığı işaretlenmeyen seans "yapılmadı" sayılır; haftanın kalanına taşınır (yer varsa).
   const logged = new Set(Store.get('sessions',[]).map(x=>x.date)), wk0 = weekKey();
-  const autoMiss = []; for(let d=0; d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
+  // planı görmeden önceki ve programın başlamasından önceki günler kaçırılmış sayılmaz
+  const autoMiss = []; for(let d=Math.max(w.snapDay||0, start||0); d<t; d++){ const sid=w.snap[d]; if(!sid || sid==='MATCH' || sid==='EXT_MATCH') continue; if((w.done||[]).includes(d) || act[d] || logged.has(addDays(wk0,d))) continue; autoMiss.push(d); }
   const missedAll = [...new Set([...(w.missed||[]), ...autoMiss])].filter(d=>!act[d]);
   const tEff = act[t] ? t+1 : t;   // bugün başka bir antrenman kaydedildiyse bugün geçmiş sayılır
-  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start, pull, prefer:w.prefer, ext:act, surf:w.surf, equip:w.equip});
+  // Eski sürümden gelen hafta: planı bugünden önce takip etmiyordu; önceki günler 'program başlamadan önce' sayılır
+  const startEff = w.legacyFrom!=null ? Math.max(start||0, w.legacyFrom) : start;
+  if(w.legacyFrom!=null) for(let d=0; d<w.legacyFrom; d++) if(!act[d] && !(w.done||[]).includes(d)) delete locked[d];
+  const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start:startEff, pull, prefer:w.prefer, ext:act, surf:w.surf, equip:w.equip});
   P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
