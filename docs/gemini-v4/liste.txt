@@ -1,0 +1,49 @@
+FORMCOACH — GÖRSEL VE TASARIM PAKETİ LİSTESİ
+Tarih: 2026-12-25
+Toplam: 37 dosya (29 görsel + 7 tasarım dosyası + 1 liste.txt)
+====================================================================
+
+--- SAHNE GÖRSELLERİ (Kök klasör · 1600×1000 WebP) ---
+yaris-hero.webp              | 1600×1000 WebP | Yarışlar sayfası üst sahnesi: bitiş çizgisi ve uzaklaşan karanlık koşu pisti.
+sehir-antalya.webp           | 1600×1000 WebP | Antalya şehir sahnesi: alacakaranlıkta deniz, palmiyeler ve sur silueti.
+sehir-istanbul.webp          | 1600×1000 WebP | İstanbul şehir sahnesi: gece boğaz manzarası ve köprü silueti.
+sehir-izmir.webp             | 1600×1000 WebP | İzmir şehir sahnesi: alacakaranlıkta kordon sahili ve saat kulesi silueti.
+sehir-genel.webp             | 1600×1000 WebP | Genel şehir sahnesi: gece yüksekte koşu yolu ve kent ışıkları.
+seviye-testi-hero.webp       | 1600×1000 WebP | Seviye testi üst sahnesi: salonda tek koşu bandı ve kırmızı ekran ışığı, insan yok.
+antrenmanlarim-hero.webp     | 1600×1000 WebP | Antrenmanlarım üst sahnesi: havada süzülen koyu istatistik kartları ve kırmızı rota çizgisi.
+bos-durum.webp               | 1600×1000 WebP | Boş durum sahnesi: duvara asılı mat siyah koşu ayakkabıları.
+
+--- 3B İKONLAR (Kök klasör · 1024×1024 Şeffaf PNG, %10 kenar boşluğu) ---
+donem-temel.png              | 1024×1024 PNG  | Temel dönem ikonu: üst üste dizilmiş koyu grafit temel blokları ve kırmızı şerit.
+donem-gelisim.png            | 1024×1024 PNG  | Gelişim dönem ikonu: yükselen üç basamaklı grafit sütun ve kırmızı kenar çizgisi.
+donem-zirve.png              | 1024×1024 PNG  | Zirve dönem ikonu: geometrik koyu dağ zirvesi ve kırmızı sırt çizgisi.
+donem-azaltma.png            | 1024×1024 PNG  | Azaltma (taper) dönem ikonu: aşağı doğru incelen grafit enerji eğrisi.
+tur-kolay.png                | 1024×1024 PNG  | Kolay koşu türü ikonu: mat siyah ve kırmızı vurgulu koşu ayakkabısı.
+tur-esik.png                 | 1024×1024 PNG  | Eşik koşusu türü ikonu: kırmızı gösterge ibreli grafit performans kadranı.
+tur-interval.png             | 1024×1024 PNG  | İnterval türü ikonu: kırmızı düğmeli ve ibreli mat siyah kronometre.
+tur-uzun.png                 | 1024×1024 PNG  | Uzun koşu türü ikonu: kırmızı orta çizgili kıvrılan koyu koşu yolu.
+tur-tepe.png                 | 1024×1024 PNG  | Tepe koşusu türü ikonu: yukarı yönlü kırmızı oklu eğimli rampa.
+tur-kuvvet.png               | 1024×1024 PNG  | Kuvvet antrenmanı türü ikonu: kırmızı halkalı mat siyah kettlebell.
+tur-dinlenme.png             | 1024×1024 PNG  | Dinlenme günü türü ikonu: kırmızı biyeli ergonomik koyu yastık.
+tur-test.png                 | 1024×1024 PNG  | Seviye testi türü ikonu: kırmızı çizgili basamaklı artış grafiği.
+kaynak-bant.png              | 1024×1024 PNG  | Koşu bandı kaynak ikonu: kırmızı şeritli modern koyu koşu bandı.
+kaynak-gps.png               | 1024×1024 PNG  | GPS kaynak ikonu: konum iğnesi ve kırmızı parlayan rota şeridi.
+kaynak-saat.png              | 1024×1024 PNG  | Spor saati kaynak ikonu: nabız çizgili markasız koyu spor saati.
+kaynak-test.png              | 1024×1024 PNG  | Test kaynak ikonu: koşu bandı üzerinde yükselen kırmızı basamaklı grafik.
+kaynak-kuvvet.png            | 1024×1024 PNG  | Kuvvet kaynak ikonu: kırmızı detaylı altıgen mat siyah dambıl.
+menu-antrenmanlarim.png      | 1024×1024 PNG  | Menü ikonu (Antrenmanlarım): kırmızı vurgulu beş çubuklu grafik.
+menu-3d-analiz.png           | 1024×1024 PNG  | Menü ikonu (3B Analiz): kırmızı eklem noktalı tel kafes koşucu.
+menu-seviye-testi.png        | 1024×1024 PNG  | Menü ikonu (Seviye Testi): koşu bandı ve kırmızı nabız EKG çizgisi.
+menu-yarislar.png            | 1024×1024 PNG  | Menü ikonu (Yarışlar): koyu damalı ve kırmızı şeritli bitiş bayrağı.
+
+--- TASARIM DOSYALARI (tasarim/ klasörü) ---
+tasarim/ekran-giris.png          | 390×844 PNG    | Giriş ekranı tasarımı: İsmail, kolay tempo 6:40/km, nabız 134–149 ve menü kutuları.
+tasarim/ekran-plan.png           | 390×844 PNG    | Haftalık plan ekranı tasarımı: Temel dönem kartı, gün şeridi ve antrenman satırları.
+tasarim/ekran-antrenmanlarim.png | 390×844 PNG    | Antrenmanlarım ekranı tasarımı: hero görsel, KPI kutuları ve kayıt kaynağı ikonları.
+tasarim/ekran-yarislar.png       | 390×844 PNG    | Yarışlar ekranı tasarımı: bitiş çizgisi hero görseli ve 2027 Türkiye yarışları.
+tasarim/ekran-bant-kosusu.png    | 390×844 PNG    | Canlı koşu bandı ekranı tasarımı: hız/tempo, EKG nabız eğrisi ve adım merdiveni.
+tasarim/kurallar.txt             | Metin (TXT)    | Renk kodları, tipografi, boyutlar, köşe yuvarlaklıkları, boşluk, kart/düğme/ikon rehberi.
+tasarim/tema.css                 | Stil (CSS)     | Mevcut sınıf adlarını (.card, .btn, .phead, .hero, nav.tabs, .mtile, .arow, .ztrun) kullanan koyu tema CSS.
+
+--- PAKET LİSTESİ ---
+liste.txt                        | Metin (TXT)    | Bu paketteki tüm dosyaların adı, boyutu ve açıklaması.

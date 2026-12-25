@@ -1,0 +1,125 @@
+FORMCOACH — ÖZGÜN TASARIM SİSTEMİ VE KURALLAR (v4)
+Tarih: 2026-12-25
+Kimlik: Atletizm Pisti, Nabız Eğrisi, Tempo ve Bitiş Çizgisi
+
+====================================================================
+1. RENK PALETİ
+====================================================================
+Ana Zeminler:
+- --bg        : #000000  → Saf siyah ana ekran zemini; OLED kontrast ve yüksek odak.
+- --bg2       : #070709  → Sayfa üstü ve alt geçişlerde kullanılan derin karbon siyahı.
+- --card      : #111113  → Birincil kart yüzeyi (grafit bazlı koyu panel).
+- --el        : #1A1A1D  → İkincil yükseltilmiş yüzey (etiketler, iç kutular, pasif düğmeler).
+- --el2       : #232327  → En üst katman yüzeyi (aktif satırlar, dokunulan öğeler, alt sekme çerçevesi).
+
+Çizgiler ve Pist Dokusu:
+- --line      : rgba(255,255,255,.09)  → Kart ve satır ayırıcı ince çizgi.
+- --line2     : rgba(255,255,255,.16)  → Vurgulu çerçeve ve aktif sekme kenarlığı.
+- --lane      : rgba(255,255,255,.035) → Arka planda çok silik atletizm kulvar çizgisi dokusu.
+- --finish    : repeating-linear-gradient(90deg, #F5F5F7 0 6px, transparent 6px 12px)
+                → Yarış ve hedef kartlarında ince bitiş çizgisi detayı.
+
+Metin Renkleri:
+- --ink       : #F5F5F7  → Birincil başlıklar, ana tempo/nabız sayıları, düğme yazıları.
+- --ink2      : #C9C9CE  → İkincil açıklamalar, alt başlıklar ve veri etiketleri.
+- --mute      : #8E8E95  → Pasif sekmeler, tarih, birim ve yardımcı ipuçları.
+
+Ana Vurgu (Kırmızı):
+- --gold      : #E10A23  → Ana marka kırmızısı (birincil CTA, aktif kulvar, hedef ilerleme).
+- --gold2     : #FF2A40  → Parlak kırmızı geçiş/hover tonu.
+- --red-t     : #FF4558  → Koyu zemin üzerinde yüksek okunabilirlikli kırmızı metin tonu.
+- --red-glow  : rgba(225,10,35,.30) → Ana düğme ve bitiş çizgisi çevresinde kontrollü parıltı.
+- --red-soft  : rgba(225,10,35,.14) → Kırmızı rozet ve aktif dönem arka plan dolgusu.
+
+Durum Renkleri:
+- --ok        : #12A150  → Tamamlanan antrenman, teyitli yarış, ideal nabız bölgesi.
+- --warn      : #C77D00  → Dikkat / tahmini yarış tarihi / orta yüklenme uyarısı.
+- --risk      : #E5484D  → Yüksek yorgunluk / kaçırılan seans / kritik uyarı.
+
+====================================================================
+2. YAZI TİPLERİ VE BOYUTLARI
+====================================================================
+Başlık Tipografisi:
+- Font ailesi : 'Archivo', system-ui, -apple-system, sans-serif
+- Özellik     : Genişliği esnek (variable width) atletik karakter; tempo ve başlık hissi.
+- Ağırlıklar  : 700 (Bold), 800 (ExtraBold), 900 (Black)
+
+Gövde ve Veri Tipografisi:
+- Font ailesi : 'Inter', system-ui, -apple-system, sans-serif
+- Rakam ayarı : font-variant-numeric: tabular-nums (tempo, nabız ve kronometre hizalaması için).
+
+Boyut Hiyerarşisi:
+- Ekran Başlığı (.phead .pt)   : 28px / 1.08 satır yüksekliği / -0.025em harf aralığı / 800.
+- Hero Başlığı (.hero h1/h2)   : 26–30px / 1.06 satır yüksekliği / -0.03em harf aralığı / 900.
+- Büyük Tempo/Hız (.ztrun .spd): 52px / 0.95 satır yüksekliği / -0.04em harf aralığı / 900.
+- Süre / Sayaç (.ztrun .tm)    : 28px / 1.05 satır yüksekliği / tabular-nums / 700.
+- Kart Başlığı                 : 16px / 1.25 satır yüksekliği / 700.
+- Üst Etiket (.phead .pk)      : 11px / büyük harf / +0.10em harf aralığı / 700 / #FF4558.
+- Gövde Metni                  : 14px / 1.45 satır yüksekliği / 400–500 / #C9C9CE.
+- Küçük Yardımcı Metin (.pp)   : 12–13px / 1.4 satır yüksekliği / #8E8E95.
+- Rozet (.pill)                : 11px / 700 / +0.04em harf aralığı.
+
+====================================================================
+3. KÖŞE YUVARLAKLIKLARI (BORDER RADIUS)
+====================================================================
+- --r-xs : 8px   → İnce ilerleme çubukları, küçük iç etiketler.
+- --r-sm : 12px  → Küçük düğmeler (.btn.sm), satır içi ikon kutuları, form alanları.
+- --r-md : 16px  → Menü kutuları (.mtile), liste satırları (.arow), orta bileşenler.
+- --r-lg : 20px  → Ana kartlar (.card), koşu bandı blokları (.ztrun), bannerlar.
+- --r-xl : 26px  → Hero alanları (.hero), alt gezinme çubuğu dış kapsayıcısı (nav.tabs .in).
+- --r-full: 999px → Rozetler (.pill), merkez kırmızı "Koş" düğmesi (.tgo), nabız göstergesi.
+
+====================================================================
+4. BOŞLUK VE IZGARA SİSTEMİ (SPACING)
+====================================================================
+- Temel birim: 4px katları (4 / 8 / 12 / 16 / 20 / 24 / 32px).
+- Sayfa yan boşluğu      : 16px (390px telefonda 358px aktif içerik genişliği).
+- Kart iç boşluğu        : 16px (kompakt kartlarda 14px, hero alanlarda 20px).
+- Kartlar arası dikey    : 12px.
+- Izgara boşluğu (.mtile): 10px (2 sütunlu menü ve özellik kutularında).
+- Alt navigasyon payı    : İçerik altında en az 96px boşluk (nav.tabs altına kayma olmaması için).
+
+====================================================================
+5. KART STİLİ (.card, .tcard, .mgroup)
+====================================================================
+- Zemin: Grafit dikey geçiş (linear-gradient(180deg, #141417 0%, #101012 100%)).
+- Kenarlık: 1px solid rgba(255,255,255,.09) + üst kenarda 1px çok ince yansıma çizgisi.
+- Kimlik detayı: Üst kenarda 2px genişliğinde silik kırmızı veya kulvar çizgisi vurgusu.
+- Gölge: Yere oturan koyu derinlik gölgesi (0 10px 28px rgba(0,0,0,.45)).
+- Hero kartlar (.hero): 1600×1000 WebP sahne görselleriyle kullanılır; sol alt köşe metin okunabilirliği için koyu radyal/lineer karartma katmanı taşır.
+
+====================================================================
+6. DÜĞME STİLİ (.btn)
+====================================================================
+- Varsayılan (.btn): #1A1A1D grafit zemin, 1px solid rgba(255,255,255,.12), 14px köşe, minimum 44px dokunma yüksekliği.
+- Ana Aksiyon (.btn.gold): #E10A23 → #B8061B dikey kırmızı geçiş, beyaz yüksek kontrastlı yazı, 0 8px 24px rgba(225,10,35,.32) kontrollü parıltı.
+- Büyük (.btn.lg): 52px yükseklik, 15px kalın başlık yazı tipi (Archivo).
+- Küçük (.btn.sm): 34px yükseklik, 12px yazı, 12px yatay boşluk.
+- Basılma tepkisi: Hafif ölçek daralması (scale(.98)) ve daha net parlaklık.
+
+====================================================================
+7. ALT GEZİNME ÇUBUĞU (nav.tabs)
+====================================================================
+- Stil: Yüzen (floating) koyu cam kapsül (rgba(14,14,17,.88) + blur(18px)), 1px ince kenarlık.
+- Sekmeler: Giriş, Plan, Koş (merkez), Koç, Menü.
+- Merkez düğme (.tgo): 54×54px tam dairesel parlak kırmızı (#E10A23) yükseltilmiş düğme; pist başlangıç ışığını temsil eder.
+- Aktif sekme: Kırmızı üst çizgi göstergesi ve #F5F5F7 parlak metin/ikon rengi.
+
+====================================================================
+8. İKON VE GÖRSEL STİLİ
+====================================================================
+- İkonlar: 1024×1024 şeffaf PNG, 3B render set.
+  - Malzeme: Mat siyah gövde, fırçalanmış grafit metal, parlak #E10A23 kırmızı vurgu.
+  - Işık: Üst sağdan yumuşak stüdyo ışığı; tüm ikonlarda aynı üç çeyrek izometrik açı.
+  - Boşluk: Nesne merkezde, dört kenarda yaklaşık %10 şeffaf nefes payı.
+  - İçerik yasağı: Yazı, rakam, logo, marka ve insan yüzü bulunmaz.
+- Sahne Görselleri: 1600×1000 WebP, karanlık sinematik gece/alacakaranlık atmosfer.
+  - Yerleşim: Ana konu sağ/orta bölümde; sol alt köşe metin yerleşimi için sade ve karanlık.
+
+====================================================================
+9. KOŞU DÜNYASI İMZA DETAYLARI
+====================================================================
+- Pist çizgisi (track lanes): Sayfa başlıkları (.phead) ve hero kartlarda çok düşük opaklıklı paralel kulvar çizgileri.
+- Nabız eğrisi (EKG çizgisi): .arow ve canlı koşu bandı ekranında kırmızı akıcı nabız grafiği vurgusu.
+- Tempo tipografisi: Hız ve tempo değerleri her zaman sabit genişlikli (tabular-nums) kalın Archivo ile gösterilir.
+- Bitiş çizgisi: Hedef ve yarış kartlarının alt veya sağ ucunda zarif kesikli siyah-beyaz atletizm çizgisi vurgusu.

@@ -749,6 +749,7 @@ function todayCardHTML(ad, sess, dow){
   const k=/^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod), m=estMin(s), nEx=(s.ex||[]).length;
   const sub=[nEx?`${nEx} hareket`:'', m?`yaklaşık ${m} dk`:'', (s.lines||[])[0]&&!nEx?esc(s.lines[0]):''].filter(Boolean).join(' · ');
   return `<div class="card tcard">
+    <img class="tico" src="${V4(sidIcon(s.sid||(sess&&sess.sid)))}" alt="" loading="lazy">
     <div class="row" style="justify-content:space-between"><span class="tlab">Bugünün antrenmanı</span><span class="pill ${k[1]}">${k[0]}</span></div>
     <h3 class="disp tname">${esc(s.name)}</h3>
     ${sub?`<p class="small mute" style="margin:6px 0 0">${sub}</p>`:''}
@@ -987,7 +988,7 @@ function renderPlanInner(){
     const skippedToday = s.d===dow && (weekState().missed||[]).includes(dow);
     const act = skippedToday ? dayActions() : s.rest ? '' : s.d<dow ? `<button class="btn sm" data-act="dayMissed" data-d="${s.d}">${s.missed?'Bu antrenmanı yaptım':'Yapmadım'}</button><button class="btn sm" data-act="actOpen" data-d="${s.d}">Başka antrenman yaptım</button>` : s.d===dow ? dayActions() : '';
     if(s.pre || s.ext) return '';
-    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
+    return `<div class="card day ${s.d===dow?'today':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':''}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}${!s.busy&&!s.missed?`<img class="dico" src="${V4(s.rest?'tur-dinlenme':sidIcon(show.sid||s.sid))}" alt="" loading="lazy">`:''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:sessionHTML(show)}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
   ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
   ${goalHTML()}
@@ -1259,7 +1260,7 @@ function renderMenu(){
     ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>']];
   const skip=new Set(['races','a:ztOpen','a:grOpen']);
   el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
-    <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
+    <div class="mtiles">${tiles.map(([k,t,s,i])=>`<button class="mtile" data-dm="${k}"><span class="mti">${({acts:'menu-antrenmanlarim',an:'menu-3d-analiz','a:ztOpen':'menu-seviye-testi',races:'menu-yarislar'})[k]?`<img src="${V4(({acts:'menu-antrenmanlarim',an:'menu-3d-analiz','a:ztOpen':'menu-seviye-testi',races:'menu-yarislar'})[k])}" alt="">`:ic(k,i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`+
     DRAWER.map(([g,items])=>{ const it=items.filter(x=>!skip.has(x[0])); return it.length?`<h2 class="mgh">${g}</h2><div class="mgroup">${it.map(([k,t,sub,i,nw])=>`<button class="mrow" data-dm="${k}"><span class="mri">${ic(k,i)}</span><span class="mrt"><b>${t}</b><small>${sub}</small></span>${nw?'<em class="new">Yeni</em>':''}<svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''; }).join('')+
     `<p class="mver">Sürüm: ${esc((document.querySelector('meta[name=build]')||{}).content||'geliştirme')}</p>`;
 }
@@ -2588,6 +2589,7 @@ function renderZT(){
   if(ZT.phase==='intro'){
     const z=profile.zt;
     el.innerHTML=css+`<div class="zt"><div class="card">
+      <div class="zhero" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 40%,#111113 100%),url(${V4('seviye-testi-hero')})"></div>
       <h2>Koşu seviye testi</h2>
       <p class="small mute" style="margin:0">Süren ya da temponu bilmen gerekmiyor. 20–30 dakikalık kademeli bir testle kolay temponu, eşik temponu${'' } ve saatin varsa nabız bölgelerini buluyoruz. Plandaki bütün tempolar bu sonuca göre ayarlanır.</p>
       ${z&&(profile.ztHist||[]).slice(-1)[0]?.res?`<button class="btn" style="width:100%;margin-top:12px" data-act="ztShowLast">Son test sonucunu gör (${esc(z.date)})</button>`:''}${z?`<div class="banner info" style="margin-top:12px">Son testin: <b>${esc(z.date)}</b>. Kondisyonun geliştikçe bölgelerin değişir; testi 6–8 haftada bir tekrarla.</div>`:''}
@@ -2910,12 +2912,12 @@ function renderActs(){
   if(ACTS.sel){ const x=L.find(a=>a.start===ACTS.sel); if(x) return el.innerHTML=actDetailHTML(x); ACTS.sel=null; }
   const zt=profile.zt;
   let lastMonth='';
-  el.innerHTML=`<div class="phead"><h1>Antrenmanlarım</h1><p>Yaptığın her koşu, test ve antrenman burada. Bir kayda dokun, ayrıntısını gör.</p>
+  el.innerHTML=`<div class="phead vhero" style="--bgimg:url(${V4('antrenmanlarim-hero')})"><h1>Antrenmanlarım</h1><p>Yaptığın her koşu, test ve antrenman burada. Bir kayda dokun, ayrıntısını gör.</p>
       <div class="pst"><span><b>${L.length}</b> kayıt</span>${zt?`<span>Seviye: <b>${String(zt.v1).replace('.',',')}–${String(zt.v2).replace('.',',')} km/s</b></span>`:''}</div></div>
-    ${L.length?'':`<div class="card"><h2>Henüz kayıt yok</h2><p class="small mute">Bugünün antrenmanını uygulamadan başlattığında bitince buraya kendiliğinden kaydedilir. Seviye testi, GPS koşuları ve yüklediğin saat kayıtları da burada görünür.</p><button class="btn gold" data-nav="today">Bugünün antrenmanına git</button></div>`}
+    ${L.length?'':`<div class="card"><img src="${V4('bos-durum')}" alt="" class="emptyimg" loading="lazy"><h2>Henüz kayıt yok</h2><p class="small mute">Bugünün antrenmanını uygulamadan başlattığında bitince buraya kendiliğinden kaydedilir. Seviye testi, GPS koşuları ve yüklediğin saat kayıtları da burada görünür.</p><button class="btn gold" data-nav="today">Bugünün antrenmanına git</button></div>`}
     <div class="alist">${L.map(x=>{ const m=new Date((x.start||x.date).length<=10?x.date+'T12:00':x.start).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}); const hd=m!==lastMonth?`<h2 class="mgh">${m}</h2>`:''; lastMonth=m;
       const st=actStats(x).slice(0,3).map(r=>r[1]).join(' · '), sr=SRC[x.source]||['Kayıt','•'];
-      return hd+`<button class="arow" data-act="actOpenOne" data-k="${esc(x.start||x.date)}"><span class="aic s-${esc(x.source||'x')}">${sr[1]}</span><span class="art"><b>${esc(x.name||'Antrenman')}</b><small>${esc(trDate(x.start||x.date))} · ${esc(sr[0])}</small><small class="ast">${esc(st)}</small></span><svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`; }).join('')}</div>`;
+      return hd+`<button class="arow" data-act="actOpenOne" data-k="${esc(x.start||x.date)}"><span class="aic"><img src="${V4(({bant:'kaynak-bant',gps:'kaynak-gps',test:'kaynak-test',dosya:'kaynak-saat',strava:'kaynak-saat',rehber:'kaynak-kuvvet'})[x.source] || (/kuvvet/i.test(x.name||'')?'kaynak-kuvvet':'tur-kolay'))}" alt="" loading="lazy"></span><span class="art"><b>${esc(x.name||'Antrenman')}</b><small>${esc(trDate(x.start||x.date))} · ${esc(sr[0])}</small><small class="ast">${esc(st)}</small></span><svg class="mchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`; }).join('')}</div>`;
 }
 function actDetailHTML(x){
   const sr=SRC[x.source]||['Kayıt','•'], st=actStats(x);
@@ -3006,13 +3008,18 @@ let RACE_SEL=null;
 let RACE_LIST=null, RACE_UPD=null;
 function loadRaces(){ if(RACE_LIST) return; RACE_LIST=RACES; RACE_UPD=RACES_UPDATED;
   fetch('races.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(j && Array.isArray(j.races) && j.races.length){ RACE_LIST=j.races.filter(r=>r&&r.id&&r.name&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.dists)); RACE_UPD=j.updated||RACE_UPD; if(tab==='races') renderRaces(); } }).catch(()=>{}); }
+/* v4 görseller (Gemini seti, img/v4) */
+function V4(n){ return `img/v4/${n}.webp`; }  // fonksiyon: enter() öncesi çağrılabilir (const TDZ olurdu)
+function sidIcon(sid){ sid=sid||''; return /R_EASYH/.test(sid)?'tur-tepe' : /R_THR|X_HARD/.test(sid)?'tur-esik' : /R_INT|R_FART/.test(sid)?'tur-interval' : /R_LONG/.test(sid)?'tur-uzun' : /X_TEST/.test(sid)?'tur-test' : /STR|X_STR|^S_|^K_/.test(sid)?'tur-kuvvet' : 'tur-kolay'; }
+function cityImg(c){ c=String(c||'').toLocaleLowerCase('tr-TR'); return /antalya|alanya|kemer|side|kaş|kas/.test(c)?'sehir-antalya' : /istanbul/.test(c)?'sehir-istanbul' : /izmir|çeşme|cesme/.test(c)?'sehir-izmir' : 'sehir-genel'; }
+function phIc(n){ return ({Temel:'donem-temel',Gelişim:'donem-gelisim',Zirve:'donem-zirve',Taper:'donem-azaltma'})[n]||'donem-temel'; }
 function renderRaces(){
   const el=$('tab-races'); if(!el) return; loadRaces();
   const up=RACE_LIST.filter(r=>r.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1), cur=profile.race;
   const card=r=>{ const w=Math.floor((new Date(r.date+'T12:00')-new Date())/(7*864e5)), on=RACE_SEL===r.id;
     return `<div class="card race ${cur&&cur.id===r.id?'cur':''}">
-      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><b style="font-size:17px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div></div>
-      <span class="pill ${r.st==='teyitli'?'ok':'warn'}">${r.st==='teyitli'?'Tarih kesin':'Tahmini tarih'}</span></div>
+      <div class="rimg" style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 45%,#111113 100%),url(${V4(cityImg(r.city))})"><span class="pill ${r.st==='teyitli'?'ok':'warn'}">${r.st==='teyitli'?'Tarih kesin':'Tahmini tarih'}</span></div>
+      <div><b style="font-size:18px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div></div>
       <div class="small" style="margin:8px 0 0">${r.trail?esc(r.trail):r.dists.map(d=>DIST_NAME[d]).join(' · ')} · <b>${w} hafta</b> kaldı</div>
       ${r.note?`<p class="tiny mute" style="margin:4px 0 0">${esc(r.note)}</p>`:''}
       ${cur&&cur.id===r.id?`<p class="small ok" style="margin:8px 0 0">✓ Hedef yarışın: ${esc(DIST_NAME[cur.dist]||cur.dist)}</p>`:
@@ -3025,10 +3032,10 @@ function renderRaces(){
       <p class="small mute" style="margin:0">${raceDateTR(cur.date)} · ${ph.W} hafta kaldı</p>
       ${ph.W<min?`<div class="banner warn" style="margin-top:10px">${esc(DIST_NAME[cur.dist]||'Bu yarış')} için önerilen en kısa hazırlık ${min} hafta. Kalan sürede hedefini "bitirmek" olarak tut, hacmi zorlama.</div>`:''}
       <div class="phbar">${ph.list.map(([n,w,,c])=>`<div style="flex:${w};background:${c}"><span>${n}</span><b>${w} hf</b></div>`).join('')}</div>
-      <div style="display:grid;gap:6px;margin-top:10px">${ph.list.map(([n,w,t,c])=>`<div class="small"><b style="color:${c}">${n} (${w} hafta):</b> ${esc(t)}</div>`).join('')}</div>
+      <div style="display:grid;gap:8px;margin-top:12px">${ph.list.map(([n,w,t,c])=>`<div class="phrow"><img src="${V4(phIc(n))}" alt="" loading="lazy"><div class="small"><b style="color:${c}">${n} (${w} hafta):</b> ${esc(t)}</div></div>`).join('')}</div>
       <p class="tiny mute" style="margin:8px 0 0">Plan her hafta bu evreye göre kurulur; son haftalarda hacim azaltma (taper) performansı ortalama %2–3 artırır.</p>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm gold" data-go="plan">Planımı gör</button><button class="btn sm" data-act="raceClear">Hedef yarışı kaldır</button></div></div>`; }
-  el.innerHTML=`<div class="card" style="margin-bottom:14px"><h2 style="font-size:24px;font-weight:850;margin:0 0 4px">Yaklaşan yarışlar</h2>
+  el.innerHTML=`<div class="card vhero" style="margin-bottom:14px;--bgimg:url(${V4('yaris-hero')})"><h2 style="font-size:26px;font-weight:850;margin:0 0 4px">Yaklaşan yarışlar</h2>
     <p class="small mute" style="margin:0">Bir yarış seç, programın yarış gününe göre evrelere bölünsün: temel, gelişim, zirve ve son haftalarda hacim azaltma. Liste ${new Date(RACE_UPD+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} itibarıyla resmi duyurulardan derlendi; "tahmini" tarihleri kayıt öncesi yarışın sitesinden kontrol et.</p></div>
     ${plan}
     <div style="display:grid;gap:10px">${up.map(card).join('')}</div>
