@@ -838,3 +838,4 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .hrt.off .hh{color:#55555B}.hrt.ok{border-color:rgba(74,222,128,.5)}.hrt.ok small{color:#4ADE80}
 .hrt.hi{border-color:#E10A23;background:rgba(225,10,35,.12)}.hrt.hi small{color:#FF4558}.hrt.lo small{color:#C9C9CE}
 .hrt>span{display:block;position:static}.hrt .hb{flex:none;padding-right:2px}.hrt>span:last-child{flex:1;min-width:0}
+.slidein{animation:slin .45s cubic-bezier(.2,.8,.2,1)}@keyframes slin{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.slidein{animation:none}}

@@ -2593,7 +2593,8 @@ function renderZT(){
   }
   if(ZT.phase==='enter'){
     const S=ZT.stages, full=S.every(x=>x.rpe&&x.talk&&(!ZT.watch||x.hr));
-    el.innerHTML=css+`<div class="zt"><div class="card"><h2>Her kademe nasıldı?</h2>
+    const sl=ZT.slide?' slidein':''; ZT.slide=false;
+    el.innerHTML=css+`<div class="zt${sl}"><div class="card"><h2>Her kademe nasıldı?</h2>
       <p class="small mute" style="margin:0 0 10px">Test bitti, şimdi her kademeyi tek tek puanla. ${ZT.watch?'Nabız: kademe bitiş saatindeki nabzın (saatindeki ya da Garmin Connect’teki nabız grafiğinden). Otomatik alınanlar dolu gelir.':''}</p>
       ${S.map((x,i)=>`<div class="zst"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${i+1}. kademe</b><span class="small mute">${String(x.kmh).replace('.',',')} km/s · ${paceOf(x.kmh*1000/60)} /km${x.end?` · bitiş ${x.end}`:''}</span></div>
         <div class="tiny mute" style="margin:8px 0 4px">Cümleyi söylerken</div>
@@ -2620,7 +2621,7 @@ function renderZT(){
         <p><b>Kolay koşular:</b> ${kf(r.v1)} km/s’nin altında (${paceOf(mpm(r.v1))}/km’den yavaş)${r.hr1?`, nabzın ${r.hr1}’i geçmeden`:''}. Haftanın çoğu koşusu bu tempoda.</p>
         <p><b>Eşik antrenmanları:</b> yaklaşık ${kf(r.v2)} km/s (${paceOf(mpm(r.v2))}/km)${r.hr2?`, nabız ${r.hr2-3}–${r.hr2+3}`:''}. "Rahat-zor": 2–3 kelimelik cümle kurabilirsin.</p></div>`;
     const tbl = (ZT.stages||[]).length ? `<h3 style="font-size:16px;margin:14px 0 6px">Kademelerin</h3><table class="ztbl"><tr><th>Kademe</th><th>Hız</th><th>Konuşma</th><th>Zorluk</th>${ZT.watch?'<th>Nabız</th>':''}</tr>${ZT.stages.map((x,i)=>`<tr><td>${i+1}</td><td>${kf(x.kmh)} km/s</td><td>${talkTR[x.talk]||'–'}</td><td>${x.rpe?x.rpe+'/10':'–'}</td>${ZT.watch?`<td>${x.hr||'–'}</td>`:''}</tr>`).join('')}</table>` : '';
-    el.innerHTML=css+`<div class="zt"><div class="card">${head}<h2>Test sonucun</h2>
+    el.innerHTML=css+`<div class="zt slidein"><div class="card">${head}<h2>Test sonucun</h2>
       <div class="res">
         <div><span>Kolay tempo üst sınırı (1. eşik)</span><b>${r.v1} km/s</b><span>${paceOf(mpm(r.v1))} /km</span></div>
         <div><span>Eşik tempo (2. eşik)</span><b>${r.v2} km/s</b><span>${paceOf(mpm(r.v2))} /km</span></div>
@@ -2685,7 +2686,9 @@ function ztFinish(msg){
   clearInterval(ZT.timer); ZT.timer=null; try{ ZT.lock&&ZT.lock.release(); }catch(e){}
   const t=ztElapsed(), cur=ZT.stages[ZT.i];
   if(cur && !cur.done){ const into=(t-ZT.warm)%ZT.stage; if(into<120) ZT.stages.pop(); else { cur.endMs=Date.now(); cur.end=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); try{ if(HR.status==='connected' && HR.bpm) cur.hr=HR.bpm; }catch(e){} } }  // 2 dk'dan kısa ve puansız kademe sayılmaz
-  ZT.phase='enter'; ztSay(msg||'Test bitti. Bandı yavaşlat ve 5 dakika yürüyerek soğu.'); renderZT(); ztSave();
+  ZT.phase='enter'; ztSay(msg||'Test bitti. Bandı yavaşlat ve 5 dakika yürüyerek soğu.'); ztSave();
+  const n=ZT.stages.length;
+  workingShow('Test bitiriliyor',['Sayaç durduruldu',`${n} kademe kaydediliyor`,'Son kademe kontrol ediliyor (en az 2 dk koşulan kademeler sayılır)','Puanlama ekranı hazırlanıyor'],4000).then(()=>{ ZT.slide=true; renderZT(); window.scrollTo(0,0); });
 }
 
 function ztPts(text){
@@ -2704,7 +2707,7 @@ async function ztFile(f){
   const t0=(ZT.stages[0]||{}).endMs, tEnd=(ZT.stages[ZT.stages.length-1]||{}).endMs;
   if(t0&&tEnd){ const inT=pts.filter(p=>p.t>=t0-ZT.stage*1000 && p.t<=tEnd+60000); if(inT.length) ZT.peakFile=Math.max(...inT.map(p=>p.hr)); }
   ZT.fileMsg = n ? `${n} kademenin nabzı dosyadan dolduruldu. Kontrol edip gerekirse düzelt.` : 'Dosyadaki zamanlar test saatleriyle örtüşmüyor. Testin yapıldığı koşuyu yüklediğinden emin ol.';
-  ztSave(); renderZT();
+  ztSave(); await workingShow('Saat kaydın okunuyor',['Dosya açılıyor',`${pts.length} nabız ölçümü okunuyor`,'Kademelerin bitiş saatleriyle eşleştiriliyor','Her kademenin son 30 saniyesi hesaplanıyor'],3200); ZT.slide=true; renderZT();
 }
 document.addEventListener('change', e=>{ if(e.target && e.target.id==='ztFileIn') ztFile(e.target.files[0]); });
 function ztCalc(){

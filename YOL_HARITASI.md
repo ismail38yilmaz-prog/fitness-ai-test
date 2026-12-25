@@ -223,3 +223,4 @@
 - 25.12.2026: Seviye testi: hareketlilik (bacak sallama, ayak bileği) testten önceye alındı (0. adım); ısınma yürüyüşünde yalnızca "tempolu yürü, bandı durdurma". Maksimal olmayan testte en yüksek nabız maksimum sayılmaz (yaş formülü ya da girilen maks. nabız ile büyüğü).
 - 25.12.2026: Canlı nabız kutusu (bant koşusu ve seviye testi ekranı): saat bağlıyken büyük nabız ve hedef aralık uyarısı (yeşil/kırmızı); bağlı değilken "saat bağlandığında burada görünür".
 - 25.12.2026: Seviye testi: koşu düzeyi seçilince testin akışı (başlangıç hızı, kademeler, kime uygun) açıkça gösterilir; 'Ara sıra' önerilen.
+- 25.12.2026: Seviye testi: 'Testi bitir' sonrası 4 sn 'Test bitiriliyor' adım ekranı, saat kaydı yüklenince 'Saat kaydın okunuyor' ekranı; puanlama ve sonuç ekranı kayarak gelir.
