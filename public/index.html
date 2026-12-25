@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 00:31 · 4a1e0aa">
+<meta name="build" content="25.12.2026 11:54 · b8e46c1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -5351,6 +5351,17 @@ function renderZT(){
     .ztrun .rpe{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.ztrun .rpe button,.ztrun .tk button{min-height:50px;border-radius:12px;background:#151923;border:1px solid #2a3040;color:#fff;font-size:20px;font-weight:800}
     .ztrun .tk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.ztrun .tk button{font-size:14px}
     .ztrun button[aria-pressed=true]{background:#E10A23!important;border-color:#E10A23!important}
+    .ztrun{z-index:300!important;overflow-y:auto}
+    .ztrun>*{flex-shrink:0}
+    .ztrun .do{font-size:17px;font-weight:700;color:#fff;margin:14px 0 0}
+    .ztrun .spd{display:flex;align-items:baseline;gap:8px;margin:2px 0 0}.ztrun .spd small{font-size:22px!important;color:#C9C9CE!important;margin:0!important;font-weight:700}
+    .ztrun .sub{font-size:15px;color:#9aa3b2;margin-top:2px}.ztrun .sub b{color:#fff}
+    .ztrun .tmrow{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}.ztrun .tmrow span{color:#9aa3b2;font-size:14px}
+    .ztrun .nxt{margin-top:14px;padding:14px 16px;border-radius:16px;background:#111113;border:1px solid rgba(255,255,255,.08);font-size:16px}
+    .ztrun .nxt b{font-size:20px}.ztrun .nxt.now{background:#E10A23;border-color:#E10A23;animation:ztp 1s infinite}
+    @keyframes ztp{50%{opacity:.75}} @media(prefers-reduced-motion:reduce){.ztrun .nxt.now{animation:none}}
+    .ztrun .lad{margin-top:16px;display:grid;gap:4px}.ztrun .lad div{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px;font-size:14.5px;color:#8E8E95;background:#0D0D0F}
+    .ztrun .lad div.cur{color:#fff;background:#1A1A1D;box-shadow:inset 3px 0 0 #E10A23;font-weight:700}.ztrun .lad div.ok{color:#55555B;text-decoration:line-through}
     .ztrun .lab{font-size:13px;color:#9aa3b2;margin-top:12px}.ztrun .sent{background:#11151d;border-radius:12px;padding:10px 12px;font-size:16px;margin-top:6px}
     .zt table{width:100%;border-collapse:collapse;font-size:14px}.zt td,.zt th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.zt td input,.zt td select{width:100%;min-height:38px;padding:4px 6px}
     .zt .res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.zt .res div{background:var(--el);border-radius:14px;padding:12px}.zt .res span{display:block;font-size:12.5px;color:var(--mute)}.zt .res b{font-size:20px}
@@ -5388,11 +5399,15 @@ function renderZT(){
   if(ZT.phase==='run'){
     el.innerHTML=css+`<div class="ztrun" id="ztRun">
       <div class="top"><span id="ztLab">Isınma</span><button class="btn sm" data-act="ztEnd" style="background:#1b1f27;color:#fff;border-color:#2a3040">Testi bitir</button></div>
-      <div class="spd"><span id="ztSpd">5</span><small>km/s · %1 eğim</small></div>
-      <div class="row" style="justify-content:space-between;align-items:baseline;margin-top:4px"><span class="tm" id="ztTm">5:00</span><span style="color:#9aa3b2" id="ztNext"></span></div>
+      <div class="do" id="ztDo">Bandı başlat ve bu hızda yürü</div>
+      <div class="spd"><span id="ztSpd">5</span><small>km/s</small></div>
+      <div class="sub" id="ztSub">Eğim <b>%1</b></div>
+      <div class="tmrow"><span class="tm" id="ztTm">5:00</span><span>bu hızda kalan süre</span></div>
       <div class="bar"><i id="ztBar"></i></div>
+      <div class="nxt" id="ztNext"></div>
       <div class="msg" id="ztMsg">Yürüyerek ısın. Son dakikada bacak sallama ve ayak bileği çevirme yap.</div>
       <div id="ztRate"></div>
+      <div class="lad" id="ztLad"></div>
     </div>`;
     ztPaint(true); return;
   }
@@ -5452,13 +5467,20 @@ function ztPaint(force){
     force=true; ztSave();
   }
   $('ztLab').textContent=lab; $('ztSpd').textContent=String(spd).replace('.',','); $('ztTm').textContent=ztFmt(left); $('ztBar').style.width=Math.min(100,frac*100)+'%';
-  $('ztNext').textContent= idx>=0||left<60 ? `Sonra: ${String(idx<0?base:spd+1).replace('.',',')} km/s` : '';
+  const nx=idx<0?base:spd+1, kf=v=>String(v).replace('.',','), soon=left<=10;
+  $('ztDo').textContent = idx<0 ? 'Bandı başlat ve bu hızda yürü' : 'Bandın hızını buna ayarla ve koş';
+  $('ztSub').innerHTML = `Eğim <b>%1</b> · tempo <b>${paceOf(spd*1000/60)} /km</b>`;
+  const nEl=$('ztNext'); nEl.classList.toggle('now',soon);
+  nEl.innerHTML = soon ? `<b>${Math.ceil(left)} sn sonra hızı ${kf(nx)} km/s yap</b>` : `Sonraki: <b>${kf(nx)} km/s</b> · ${ztFmt(left)} sonra${idx<0?' (koşmaya başlarsın)':''}`;
+  if(force || ZT._ladI!==idx){ ZT._ladI=idx; const rows=[['Isınma (yürüyüş)',5,-1]]; for(let k=0;k<Math.max(6,idx+3);k++) rows.push([`${k+1}. kademe`,base+k,k]);
+    $('ztLad').innerHTML = `<p style="color:#8E8E95;font-size:13px;margin:4px 0 6px">Testin akışı · her kademe 3 dk</p>`+rows.filter(r=>r[1]<=20).map(([l,v,k])=>`<div class="${k===idx?'cur':k<idx?'ok':''}"><span>${l}</span><span>${kf(v)} km/s</span></div>`).join('')+`<p style="color:#8E8E95;font-size:13px;margin:8px 0 0">Cümleyi rahat söyleyemediğin kademede testi bitir. Sonuna kadar gitmen gerekmiyor.</p>`; }
   const rateWin = idx>=0 && left<=60;
   if(idx<0 && left<=10 && ZT.lastCue!=='w'){ ZT.lastCue='w'; ztSay(`Isınma bitiyor. İlk kademe ${base} kilometre.`); }
+  if(idx>=0 && left<=10 && ZT.lastCue==='r'+idx){ ZT.lastCue='n'+idx; ztSay(`On saniye sonra hızı ${spd+1} yap.`); }
   if(rateWin && ZT.lastCue!=='r'+idx){ ZT.lastCue='r'+idx; ztSay('Kademe bitiyor. Ekrandaki cümleyi yüksek sesle söyle. Rahat söyleyemiyorsan testi bitir.'); force=true; }
   if(force){
     const s=ZT.stages[idx];
-    $('ztMsg').textContent = idx<0 ? 'Yürüyerek ısın. Son dakikada bacak sallama ve ayak bileği çevirme yap.' : rateWin ? 'Cümleyi yüksek sesle söyle. Bu kademenin nasıl hissettirdiğini aklında tut; puanlamayı test bitince yapacaksın.' : 'Bu hızda koş. Bir şey işaretlemen gerekmiyor.';
+    $('ztMsg').textContent = idx<0 ? 'Yürüyerek ısın. Son dakikada bacak sallama ve ayak bileği çevirme yap.' : rateWin ? 'Bu cümleyi yüksek sesle söyle. Nasıl hissettirdiğini aklında tut; puanı test bitince vereceksin.' : 'Bu hızda koş. Bir şey işaretlemen gerekmiyor.';
     $('ztRate').innerHTML = (rateWin&&s) ? `<div class="sent">“${ZT_SENT}”</div><p style="color:#9aa3b2;font-size:15px;margin:12px 0 0">Cümleyi artık rahat söyleyemiyorsan ya da devam edemiyorsan <b style="color:#fff">Testi bitir</b>’e bas.</p>` : '';
   }
 }
@@ -5468,7 +5490,7 @@ function ztGo(){
   ZT.phase='run'; ZT.stages=[]; ZT.i=-1; ZT.lastCue=''; ZT.t0=performance.now();
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>ZT.lock=l).catch(()=>{}); }catch(e){}
-  renderZT(); ztSay('Test başladı. Bandı başlat, 5 kilometre hızla yürüyerek ısın.');
+  renderZT(); ztSay('Test başladı. Bandı başlat, eğimi yüzde bir yap ve saatte 5 kilometre hızla yürüyerek ısın.');
   clearInterval(ZT.timer); ZT.timer=setInterval(()=>ztPaint(false), 250);
 }
 function ztFinish(msg){
