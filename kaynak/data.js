@@ -242,8 +242,7 @@ const BRANCHES = [
       '3. adım · Soğuma: aşağıdaki soğuma bloğu (5–10 dk).', 'Kısa sprintler yorgunluk biriktirmeden kuvvet ve koşu ekonomisi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo${kmMin(c,i.km)}.`,
-      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
-      'Her 45 dakikada su; 75 dakikayı geçiyorsa karbonhidrat al.']})},
+      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),]})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);

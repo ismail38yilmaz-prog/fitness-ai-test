@@ -519,6 +519,27 @@ function optStrHTML(eqDay){
     <ul class="small" style="margin:0;padding-left:18px">${list}</ul>
     <p class="tiny mute" style="margin:6px 0 0">Setin sonunda 2–3 tekrar daha yapabilecek zorlukta kal. Bacakların yorgunsa atla; kolay koşu tek başına da yeterli.</p></details>`;
 }
+/* Beslenme ve sıvı: antrenman türü ve süresine göre (ACSM/AND/DC 2016, Jeukendrup 2014, ISSN 2017) */
+function fuelHTML(s){
+  if(!s || s.rest || s.cat!=='run') return '';
+  const sid=s.sid||'', kg=+profile.weight||70, g=f=>Math.round(kg*f/5)*5;
+  let min=null; try{ const st=trSteps(s, plan()); if(st) min=Math.round(st.reduce((a,x)=>a+x.sec,0)/60); }catch(e){}
+  if(!min){ const m=String((s.lines||[]).join(' ')).match(/(\d+)[–-](\d+)\s*dk/); if(m) min=+m[2]; }
+  const hard=/^R_(THR|INT|FART)|^X_(HARD|TEST)/.test(sid), long=/^R_LONG/.test(sid), L=[];
+  if(hard){
+    L.push(`<b>Önce:</b> Yüksek tempo kas glikojenini hızlı kullanır. 2–3 saat önce karbonhidrat ağırlıklı bir öğün (yaklaşık ${g(1)}–${g(2)} g karbonhidrat; örn. yulaf, muz, bal, ekmek). Ya da 30 dakika önce yağsız, basit karbonhidrat: 30–40 g (muz, ballı ekmek, hurma). Yağlı ve lifli yiyecekten kaçın.`);
+    L.push(min&&min>60 ? `<b>Sırasında:</b> Antrenman ısınmayla birlikte yaklaşık ${min} dk. Zorlu setlerin ortasında, 40. dakika civarında bir enerji jeli (≈20–25 g) kan şekeri düşüşünü ve "bacakların dönmemesi" hissini önleyebilir.` : `<b>Sırasında:</b> 60 dakikanın altında genelde gerek yok. İlk setlerden sonra halsizlik ya da bacakların dönmemesi hissedersen bir jel al.`);
+  } else if(long){
+    L.push(`<b>Önce:</b> 2–3 saat önce karbonhidrat ağırlıklı öğün (yaklaşık ${g(1)}–${g(2)} g karbonhidrat). Uzun koşu glikojen deposunu en çok boşaltan antrenmandır.`);
+    L.push(min&&min>60 ? `<b>Sırasında:</b> Yaklaşık ${min} dk sürdüğü için saatte 30–60 g karbonhidrat al: ilk jel ya da birkaç hurma 40–45. dakikada, sonra her 30–40 dakikada bir.${min>150?' 2,5 saati geçen koşularda saatte 90 g’a kadar çıkılabilir (glikoz + fruktoz karışımı jeller).':''}` : `<b>Sırasında:</b> 60 dakikanın altında kalıyorsa ek karbonhidrat gerekmez.`);
+  } else {
+    L.push(min&&min>=75 ? `<b>Karbonhidrat:</b> Normal öğünlerin yeter. Koşu 75 dakikayı geçtiği için yanına bir jel ya da birkaç hurma almak isteğe bağlı.` : `<b>Karbonhidrat:</b> Bu koşu için ek karbonhidrat gerekmez. Rahat tempoda vücut enerjinin büyük kısmını yağdan karşılar; kas glikojeni bu süreye fazlasıyla yeter.`);
+  }
+  L.push(hard||long||(min&&min>60) ? `<b>Sıvı:</b> 15–20 dakikada bir birkaç yudum (saatte yaklaşık 400–800 ml); sıcakta ve çok terliyorsan daha fazla.` : `<b>Sıvı:</b> Susadıkça iç; kısa ve kolay koşuda ayrıca plan gerekmez.`);
+  L.push(hard||long ? `<b>Kafein:</b> önermiyoruz; nabzı birkaç atım yükseltip nabız bölgelerini şaşırtabilir.` : `<b>Kafein:</b> önerilmez; nabzı yükseltir, kolay koşuda Zone 2’yi tutmayı zorlaştırır.`);
+  if(hard||long) L.push(`<b>Sonra:</b> 1 saat içinde karbonhidrat ve protein birlikte (örn. yoğurt + meyve, ayran + simit); toparlanmayı hızlandırır.`);
+  return `<div class="fuel"><b class="fh">Beslenme ve sıvı</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul><span class="fs">Kaynak: ACSM, Beslenme ve Diyetetik Akademisi ve Kanada Diyetisyenler Derneği ortak bildirisi (2016); Jeukendrup (2014); ISSN (2017). Genel öneridir; sağlık durumun varsa uzmana danış.</span></div>`;
+}
 function sessionHTML(s, big, inCard){
   if(!s || s.rest) return `<div class="restc"><b>Dinlenme günü</b><span>İstersen 20–30 dakika yürüyüş ve hafif mobilite yapabilirsin.</span></div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
@@ -537,7 +558,8 @@ function sessionHTML(s, big, inCard){
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
     ${s.optStr?optStrHTML(s.eqDay):''}
-    ${coolHTML(s)}`;
+    ${coolHTML(s)}
+    ${fuelHTML(s)}`;
 }
 
 /* ---------- BUGÜN ---------- */
@@ -664,6 +686,7 @@ function renderTodayInner(){
   <div class="two">
     <div class="grid">
       ${todayCardHTML(ad, sess, dow)}
+      ${tomorrowPrepHTML(dow)}
       ${P.c.coach?`<div class="banner gold"><b>Koçun notu:</b> ${esc(P.c.coach)}</div>`:''}
     </div>
     <div class="grid">
@@ -697,6 +720,25 @@ function postponeHTML(dow){
   for(let d=dow+1; d<7; d++){ const x=P.week[d]; if(!(w.busy||[]).includes(d) && !(x&&(x.busy||x.cat==='match'))) free.push(d); }
   if(!free.length) return `<p class="tiny mute" style="margin:10px 0 0;text-align:center">Bu hafta ertelenecek gün kalmadı. Yapamazsan seans gelecek haftaya taşınmaz; plan kaldığı yerden devam eder.</p>`;
   return `<div class="ppn"><span>Ertele:</span>${free.map(d=>`<button class="chip" data-act="dayMove" data-d="${d}">${d===dow+1?'Yarın':DAYS[d]}</button>`).join('')}</div>`;
+}
+/* Yarına hazırlık: yarınki antrenmana göre beslenme, sıvı ve kafein uyarısı */
+function tomorrowPrepHTML(dow){
+  if(branch().id!=='running') return '';
+  let t=null; try{ if(dow<6) t=plan().week[dow+1]; else { const N=buildPlan(profile, flags, rhrBase(), {busy:[], match:[], free:[]}); t=N.week[0]; } }catch(e){ return ''; }
+  const day = dow<6 ? 'Yarın' : 'Yarın (pazartesi)';
+  if(!t || t.rest || t.pre) return `<div class="card prep"><span class="tlab">${day}</span><h3>Dinlenme günü</h3><p class="small mute">Normal beslen, bol su iç, uykuna dikkat et. Toparlanma antrenmanın parçası.</p></div>`;
+  if(t.cat!=='run') return `<div class="card prep"><span class="tlab">${day}</span><h3>${esc(t.name)}</h3><p class="small mute">Antrenmandan 1–2 saat önce hafif bir öğün ve su yeter.</p></div>`;
+  const sid=t.sid||'', hard=/^R_(THR|INT|FART)/.test(sid), long=/^R_LONG/.test(sid);
+  const L = hard||long ? [
+      `<b>Karbonhidrat al:</b> antrenmandan 2–3 saat önce karbonhidrat ağırlıklı bir öğün; ya da 30 dakika önce yağsız, basit karbonhidrat (muz, ballı ekmek, hurma). ${hard?'Yüksek tempo glikojeni hızlı kullanır; antrenmanın verimi artar.':'Uzun koşu glikojen deposunu en çok boşaltan antrenmandır.'}`,
+      `<b>Yağlı ve lifli yiyecekten kaçın:</b> antrenmandan önceki 2 saatte midede ağırlık ve kramp yapabilir.`,
+      `<b>Su:</b> antrenmandan önce 1–2 bardak; ${long?'yanına su ve jel al.':'1 saati geçecekse yanına bir jel al.'}`,
+      `<b>Kafein önermiyoruz:</b> nabzı birkaç atım yükseltebilir; nabız bölgelerin ve tempo kontrolün şaşar.`]
+    : [
+      `<b>Karbonhidrat almana gerek yok:</b> kolay tempoda vücut enerjinin büyük kısmını yağdan karşılar. Normal öğünlerin yeter.`,
+      `<b>Su:</b> antrenmandan önce 1–2 bardak su yeterli.`,
+      `<b>Kafein önerilmez:</b> nabzı yükseltir. Kolay koşunun amacı nabzı Zone 2’de sabit tutmak; kafein bunu zorlaştırır ve nabız ölçümünü yanıltır.`];
+  return `<div class="card prep"><span class="tlab">${day} · hazırlık</span><h3>${esc(t.name)}</h3><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);

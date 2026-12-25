@@ -224,3 +224,5 @@
 - 25.12.2026: Canlı nabız kutusu (bant koşusu ve seviye testi ekranı): saat bağlıyken büyük nabız ve hedef aralık uyarısı (yeşil/kırmızı); bağlı değilken "saat bağlandığında burada görünür".
 - 25.12.2026: Seviye testi: koşu düzeyi seçilince testin akışı (başlangıç hızı, kademeler, kime uygun) açıkça gösterilir; 'Ara sıra' önerilen.
 - 25.12.2026: Seviye testi: 'Testi bitir' sonrası 4 sn 'Test bitiriliyor' adım ekranı, saat kaydı yüklenince 'Saat kaydın okunuyor' ekranı; puanlama ve sonuç ekranı kayarak gelir.
+- 25.12.2026: Beslenme ve sıvı: koşu seanslarında türe ve süreye göre blok (kolay: karbonhidrat gerekmez; eşik/interval/fartlek: önce karbonhidrat, 60 dk üstünde ~40. dk jel; uzun: önce karbonhidrat, 60 dk üstünde saatte 30–60 g; sıvı; kafein önerilmez; sonrası karbonhidrat + protein). Eski "her 45 dk su" cümlesi kaldırıldı.
+- 25.12.2026: Giriş: "Yarın · hazırlık" kartı (yarınki antrenmana göre karbonhidrat, su, kafein uyarısı).
