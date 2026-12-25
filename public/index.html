@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 11:54 · b8e46c1">
+<meta name="build" content="25.12.2026 11:57 · dbe6095">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -5383,7 +5383,7 @@ function renderZT(){
       <p class="tiny mute" style="margin:0">Koşu bandın yoksa: düz bir parkurda aynı şekilde her 3 dakikada biraz hızlan; sonunda saatindeki her turun ortalama temposunu gir.</p>
       <h3 style="font-size:16px;margin:16px 0 4px">Nabız ölçen saatin var mı?</h3>
       <div class="opt"><button data-ztw="1" aria-pressed="${ZT.watch===true}">Var</button><button data-ztw="0" aria-pressed="${ZT.watch===false}">Yok</button></div>
-      ${ZT.watch===true?`<p class="tiny" style="margin:-6px 0 12px">Testten önce saatinde koşu aktivitesini başlat; koşarken hiçbir tuşa basma. Saatin nabzı telefona yayınlıyorsa (nabız yayını/broadcast) uygulama her kademenin nabzını kendisi alır. Yayın yoksa test bitince her kademenin bitiş saati ekranda yazar; saatindeki ya da Garmin Connect’teki nabız grafiğinden o saatteki nabzı girersin.</p>`:''}
+      ${ZT.watch===true&&!navigator.bluetooth?`<div class="banner info" style="margin:-6px 0 12px">Bu tarayıcı saatin nabzını canlı alamıyor. Sorun değil: <b>test bitince her kademenin nabzını soracağız.</b> Saatinde koşu aktivitesini başlat, testi bitirince Garmin Connect’ten kaydı yükle ya da nabızları elle gir.</div>`:''}${ZT.watch===true&&navigator.bluetooth?`<p class="tiny" style="margin:-6px 0 12px">Testten önce saatinde koşu aktivitesini başlat; koşarken hiçbir tuşa basma. Saatin nabzı telefona yayınlıyorsa (nabız yayını/broadcast) uygulama her kademenin nabzını kendisi alır. Yayın yoksa test bitince her kademenin bitiş saati ekranda yazar; saatindeki ya da Garmin Connect’teki nabız grafiğinden o saatteki nabzı girersin.</p>`:''}
       ${ZT.watch===false?`<p class="tiny warn" style="margin:-6px 0 12px">Saat olmadan nabız bölgelerin hesaplanamaz. Tempoların konuşma testi ve zorluk puanına göre belirlenir; bu da güvenilir bir yöntemdir.</p>`:''}
       <h3 style="font-size:16px;margin:4px 0 4px">Şu an koşuyla aran nasıl?</h3>
       <div class="opt" style="grid-template-columns:1fr 1fr 1fr"><button data-ztl="beg" aria-pressed="${ZT.lvl==='beg'}">Hiç / çok az</button><button data-ztl="mid" aria-pressed="${ZT.lvl==='mid'}">Ara sıra</button><button data-ztl="reg" aria-pressed="${ZT.lvl==='reg'}">Düzenli</button></div>

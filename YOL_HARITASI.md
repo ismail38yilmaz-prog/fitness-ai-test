@@ -210,3 +210,4 @@
 - 25.12.2026: Tıklamada sayfa üste kaymıyor (kayıt ve plan); seviye verisi yoksa plan yok (seviye testi veya son koşu süresi istenir); başlangıç öncesi günler tek satıra toplandı.
 - 25.12.2026: Alt menü MAC+ tarzı (Giriş, Plan, ortada Koş, Koç, Menü); sol çekmece kaldırıldı, araçlar Menü sayfasında. Koyu premium tema. Escape tuşu hatası düzeltildi.
 - 25.12.2026: Seviye testi koşu ekranı: net talimat (bandı bu hıza ayarla), tempo, sonraki hız, 10 sn kala kırmızı uyarı ve sesli komut, testin tüm kademe listesi.
+- 25.12.2026: Seviye testi: tarayıcı nabzı canlı alamıyorsa testten önce 'test bitince nabızları soracağız' bilgisi.
