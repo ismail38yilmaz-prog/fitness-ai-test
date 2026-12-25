@@ -230,3 +230,4 @@
 - 25.12.2026: Plan: şiddete göre toparlanma (recPen). Haftada ≤3 antrenmanda zorlu koşudan (interval, eşik, uzun, tepe sprinti) sonraki gün boş, mümkünse 2 gün; zorlu günün arifesi de boş tercih edilir. 4 günde hafif ceza.
 - 25.12.2026: Seviye testi girişinde "Testten önce beslenme" (karbonhidrat, kafein yok, su, dinlenik gel).
 - 25.12.2026: Kolay koşu: asıl hedef nabız aralığı en üstte, hız 'referans' olarak; nabız yükselirse hıza değil nabza odaklan uyarısı (seans metni, test sonucu, bant koşusu ekranı ve sesli komut).
+- 25.12.2026: GPS koşusu öncesi kontrol: konum izni ("Her zaman" önerilen), arka planda kayıt, GPS sinyali, nabız bağlantısı; sorun varsa başlarken sesli "Dikkat". "Her zaman izni 7/24 izleme değildir; konum yalnızca kayıt sürerken alınır" notu. Mobil uygulama için window.FC_NATIVE köprüsü (docs/mimari.md).

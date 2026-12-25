@@ -29,3 +29,8 @@ Veri cihazda `Store` (localStorage) ile tutulur; hesap açılırsa `src/worker.j
 
 ## Testler
 `node tests/plan_testleri.js`: 540 branş/seviye/gün/sakatlık/maç kombinasyonu + kuvvet–koşu koordinasyonu (450).
+
+## Mobil uygulama (Capacitor) için yerel köprü
+- `window.FC_NATIVE = {bgLocation, locAlways, hrSource}`: yerel katman koşu öncesi kontrol (`grChecks`) için verir. `bgLocation`: arka planda konum eklentisi var; `locAlways`: kullanıcı "Her zaman" izni verdi.
+- Konum yalnızca kayıt sürerken alınır; "Her zaman" izni arka planda kaydın kesilmemesi içindir (izin metninde ve koşu öncesi kontrolde bu yazılı).
+- Canlı nabız `HR.bpm` / `HR.status` üzerinden gelir; bant koşusu, seviye testi ve GPS ekranları bunu kendiliğinden gösterir.

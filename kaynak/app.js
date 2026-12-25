@@ -3060,7 +3060,7 @@ function grCur(){ // son 30 sn tempo
   let d=0; for(let i=1;i<w.length;i++) d+=grHav(w[i-1],w[i]); return d>15 ? ((w[w.length-1].t-w[0].t)/1000)/(d/1000) : NaN;
 }
 function grTarget(){ try{ const s=plan().week[dowIdx()]; return s&&s.cat==='run'&&plan().c.paces ? (s.kind==='hard'?null:plan().c.paces.E) : null; }catch(e){ return null; } }
-function grOnPos(pos){
+function grOnPos(pos){ try{ PF.acc=pos.coords.accuracy; }catch(e){}
   if(GR.st!=='run') return;
   const c=pos.coords, p={lat:c.latitude, lon:c.longitude, t:Date.now(), acc:c.accuracy};
   GR.acc=Math.round(c.accuracy);
@@ -3078,6 +3078,28 @@ function grWatch(){
     GR.err='Konum aranıyor… Açık alanda birkaç saniye bekle.'; paintGR(); setTimeout(()=>{ if(GR.st==='run') grWatch(); }, 3000);
   }, {enableHighAccuracy:true, maximumAge:1000});
 }
+/* Koşu öncesi kontrol: konum izni, arka planda kayıt, GPS sinyali, nabız kaynağı.
+   Mobil uygulamada (Capacitor) yerel katman window.FC_NATIVE = {bgLocation:true|false, locAlways:true|false, hrSource:'garmin'|...} verir; tarayıcıda yoktur. */
+const PF={perm:null, acc:null, checking:false};
+function grChecks(){
+  const N=window.FC_NATIVE||null, out=[];
+  out.push(PF.perm==='denied' ? ['bad','Konum izni kapalı','Ayarlar’dan bu uygulamaya konum izni ver, “Her zaman” seç (önerilen); yoksa mesafe ve tempo ölçülemez.'] : PF.perm==='granted' ? ['ok','Konum izni açık',(N&&N.locAlways)?'':'Mümkünse “Her zaman” izin ver (önerilen); takip kesintisiz olur.'] : ['info','Konum izni sorulacak','Kayıt başlayınca izin istenecek. “Her zaman izin ver” seç (önerilen): telefon kilitlense de takip kesintisiz sürer.']);
+  if(N && N.bgLocation && N.locAlways) out.push(['ok','Arka planda kayıt açık','Telefon kilitlense de kayıt sürer.']);
+  else if(N && N.bgLocation) out.push(['warn','Konum izni “Uygulamayı kullanırken”','Telefon kilitlenince kayıt durabilir. Ayarlar → FormCoach → Konum → “Her zaman” seç (önerilen) ya da ekranı açık tut.']);
+  else out.push(['warn','Ekran açık kalmalı','Bu sürümde telefon kilitlenir ya da başka uygulamaya geçersen kayıt durur. Telefonu kolluk ya da kemerle taşı, ekranı kapatma; ya da koşuyu saatinle kaydedip sonra dosyayı yükle.']);
+  out.push(PF.acc==null ? ['info','GPS sinyali bekleniyor','Açık alanda birkaç saniye bekle.'] : PF.acc<=20 ? ['ok',`GPS sinyali iyi (±${Math.round(PF.acc)} m)`,''] : ['warn',`GPS sinyali zayıf (±${Math.round(PF.acc)} m)`,'Binalardan ve ağaç altından uzaklaş; tempo birkaç saniye oynak olabilir.']);
+  let hr=false; try{ hr=(HR.status==='connected'||HR.status==='reconnecting') && !!HR.bpm; }catch(e){}
+  out.push(hr ? ['ok','Nabız bağlı','Nabzın ekranda ve sesli uyarılarda kullanılır.'] : ['warn','Nabız bağlı değil','Kolay koşuda asıl ölçü nabız: bu koşuda nabzını saatinden takip et, ekranda görünmez.']);
+  return out;
+}
+function grChecksHTML(){ const C=grChecks(), ic={ok:'✓',warn:'!',bad:'×',info:'…'};
+  return `<div class="pfl"><b class="fh">Koşu öncesi kontrol</b>${C.map(([k,t,d])=>`<div class="pf ${k}"><i>${ic[k]}</i><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></div>`).join('')}
+    <p class="pfnote"><b>“Her zaman” izni seni 7/24 izlemek demek değil.</b> Konum yalnızca sen koşu kaydını başlattığında ve kayıt sürerken alınır; telefon kilitliyken ya da uygulama arka plandayken de kayıt kesilmesin diye bu izin gerekir. Kaydı bitirince konum alınmaz. Rota yalnızca telefonunda saklanır, sunucuya gönderilmez.</p></div>`; }
+function grPreflight(){
+  if(PF.checking) return; PF.checking=true;
+  try{ navigator.permissions && navigator.permissions.query({name:'geolocation'}).then(r=>{ PF.perm=r.state; if(r.state==='granted') grProbe(); if(GR.st==='idle') renderGR(); r.onchange=()=>{ PF.perm=r.state; if(GR.st==='idle') renderGR(); }; }).catch(()=>{}); }catch(e){}
+}
+function grProbe(){ try{ navigator.geolocation.getCurrentPosition(p=>{ PF.acc=p.coords.accuracy; if(GR.st==='idle') renderGR(); },()=>{}, {enableHighAccuracy:true, timeout:15000, maximumAge:5000}); }catch(e){} }
 function grStart(){
   if(!('geolocation' in navigator)) { GR.err='Bu cihazda konum servisi yok.'; return renderGR(); }
   GR.st='run'; GR.lastAlert=0; GR.alertMsg=''; GR.pts=[]; GR.dist=0; GR.t0=Date.now(); GR.paused=0; GR.splits=[]; GR.nextKm=1; GR.last=null; GR.err=''; GR.acc=null;
@@ -3085,7 +3107,8 @@ function grStart(){
   try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>GR.lock=l).catch(()=>{}); }catch(e){}
   grWatch();
   clearInterval(GR.timer); GR.timer=setInterval(paintGR, 1000);
-  ztSay('Kayıt başladı. İyi koşular.'); renderGR();
+  { const w=grChecks().filter(c=>c[0]==='warn'||c[0]==='bad').map(c=>c[1]); ztSay('Kayıt başladı.'+(w.length?' Dikkat: '+w.join('. ')+'.':'')+' İyi koşular.'); }
+  renderGR();
 }
 function grPause(){ if(GR.st!=='run') return; GR.st='paused'; GR.pauseAt=Date.now(); ztSay('Duraklatıldı.'); renderGR(); }
 function grResume(){ if(GR.st!=='paused') return; GR.paused+=Date.now()-GR.pauseAt; GR.st='run'; if(GR.last) GR.last={...GR.last, t:Date.now()}; GR.pts.push({...(GR.last||{}), gap:true, t:Date.now()}); ztSay('Devam.'); renderGR(); }
@@ -3130,13 +3153,15 @@ function renderGR(){
       <p class="tiny mute" style="margin:10px 0 0">Rota yalnızca bu telefonda saklanır; sunucuya gönderilmez.</p>
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn gold" data-act="grSave">Kaydet</button><button class="btn" data-act="grDiscard">Kaydetme</button></div></div>`; return; }
   if(GR.st==='idle'){
+    grPreflight();
     const tgt=grTarget();
     el.innerHTML=css+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Koşuyu telefonla kaydet</h2>
       <p class="small mute" style="margin:0 0 10px">Saatin yoksa telefonun GPS’i mesafeni, süreni ve temponu ölçer. Her kilometrede temponu sesli söyler.</p>
       ${tgt?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
-      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li><b>Şimdilik ekran açık kalmalı:</b> tarayıcı sürümünde ekran kapanınca kayıt durur. Mağaza uygulamasında arka planda devam edecek.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
+      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
+      ${grChecksHTML()}
       ${GR.err?`<div class="banner warn">${esc(GR.err)}</div>`:''}
-      <button class="btn gold lg" style="width:100%" data-act="grStart">Kaydı başlat</button>
+      <button class="btn gold lg" style="width:100%" data-act="grStart" ${PF.perm==='denied'?'disabled':''}>Kaydı başlat</button>
       <p class="tiny mute" style="margin:8px 0 0;text-align:center">Konum yalnızca telefonunda işlenir.</p></div>`; return; }
   el.innerHTML=css+`<div class="grrun" id="grRun"><div class="top"><span id="grSt">${GR.st==='paused'?'Duraklatıldı':'Kayıtta'}</span><span id="grAcc"></span></div>
     <div class="big"><span id="grDist">0,00</span><small>km</small></div>
