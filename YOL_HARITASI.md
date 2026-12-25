@@ -239,3 +239,4 @@
 - 25.12.2026: Koşu dışındaki branşlar arayüzden kaldırıldı (giriş sayfası, kayıt, profil, alt bilgi); kayıtta branş adımı yok; giriş metinleri koşuya özel. Kodlar duruyor (SHOW_SOON, LIVE_BR).
 - 25.12.2026: Yaklaşan yarışlar öne çıktı: Giriş'te (hedef kartının altında) ve Plan'da büyük görselli kart. Yarış seçilmediyse en yakın 3 yarış (şehir görseli, tarih, kalan hafta) + "Tüm yarışları gör"; seçildiyse şehir görselli hedef yarış kartı, büyük "X hafta kaldı" ve şu anki dönem. Eski küçük şerit kaldırıldı.
 - 25.12.2026: Yarış seçince mesafe değişirse son süre ve hedef süre yeni mesafeye çevrilir (Riegel); "maraton hedefi 50:00" gibi tutarsızlık giderildi.
+- 25.12.2026: Yarış sayacı: 'Seninle birlikte N kişi daha bu yarışa hazırlanıyor!' (anonim cihaz kimliği, D1 race_goals, /api/races/goal ve /api/races/counts; sahte sayı yok)

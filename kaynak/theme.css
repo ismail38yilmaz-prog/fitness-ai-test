@@ -911,3 +911,7 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .rtrow img{width:64px;height:44px;object-fit:cover;border-radius:10px;flex:none}
 .rtrow span{flex:1;min-width:0}.rtrow b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtrow small{display:block;color:#8E8E95;font-size:12.5px}
 .rtrow em{font-style:normal;font-weight:800;font-size:13px;color:#fff;background:#E10A23;border-radius:999px;padding:4px 9px;flex:none}
+.rcnt{margin:-6px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(225,10,35,.14);border:1px solid rgba(225,10,35,.4)}.rcnt b{color:#fff;font-size:14.5px}
+.rcnt b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E10A23;margin-right:8px;box-shadow:0 0 0 4px rgba(225,10,35,.25);vertical-align:1px}
+.rcs{display:block;color:#FF6B7A!important;font-size:12px;font-weight:650;margin-top:1px}
+.card.race .rcnt{margin:10px 0 0}

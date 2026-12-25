@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 22:20">
+<meta name="build" content="25.12.2026 22:26">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -5225,7 +5225,7 @@ document.addEventListener('click', e=>{
   if(d.rpa){ const a=new Set(RFB.areas||[]); a.has(d.rpa)?a.delete(d.rpa):a.add(d.rpa); RFB.areas=[...a]; return paintRunFb(); }
   if(d.rfb){ const [k,v]=d.rfb.split(':'); RFB[k]=v; return paintRunFb(); }
   if(d.act==='rfbSave'){ return saveRunFb(); }
-  if(d.act==='raceClear'){ delete profile.race; profile.goalDate=''; Store.set('profile',profile); renderRaces(); renderPlan(); renderToday(); return toast('Hedef yarış kaldırıldı.'); }
+  if(d.act==='raceClear'){ delete profile.race; profile.goalDate=''; Store.set('profile',profile); raceGoalSync(true); renderRaces(); renderPlan(); renderToday(); return toast('Hedef yarış kaldırıldı.'); }
   if(d.act==='raceCustom'){ const n=($('rc_name').value||'').trim(), dt=$('rc_date').value, ds=$('rc_dist').value; if(!n||!dt) return toast('Yarış adını ve tarihini gir.'); if(dt<=TODAY) return toast('Tarih ileride olmalı.'); return setRace({id:'custom', name:n, date:dt}, ds); }
   if(d.act==='racesOpen'){ renderRaces(); return go('races'); }
   if(d.act==='ztFile'){ const i=$('ztFileIn'); i&&i.click(); return; }
@@ -5858,10 +5858,22 @@ function ztCard(){
       </ul><p class="tiny mute" style="margin:6px 0 0">Bu bir laboratuvar laktat testi değildir; sonuç güvenilir bir tahmindir.</p></details>
   </div>`;
 }
+/* Yarış sayacı: kaç FormCoach koşucusu aynı yarışa hazırlanıyor (anonim cihaz kimliği, sunucuda yalnızca toplam sayı) */
+function devId(){ let d=Store.get('devId',null); if(!d){ try{ d=crypto.randomUUID(); }catch(e){ d='xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)); } Store.set('devId',d); } return d; }
+function raceCnt(){ return window.__raceCnt || null; }
+function raceCntLoad(){ if(window.__raceCntT && Date.now()-window.__raceCntT<300000) return; window.__raceCntT=Date.now();
+  fetch('api/races/counts').then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.counts){ window.__raceCnt=j.counts; try{ if(tab==='today') renderToday(); else if(tab==='plan') renderPlan(); else if(tab==='races') renderRaces(); }catch(e){} } }).catch(()=>{}); }
+function raceGoalSync(force){ const r=profile.race, key=r?r.id+'|'+r.date:'-'; if(!force && Store.get('raceSync','')===key) return;
+  fetch('api/races/goal',{method:'POST',headers:{'content-type':'application/json','x-fc':'1'},body:JSON.stringify({device:devId(), race:r?r.id:null, date:r?r.date:''})})
+    .then(x=>{ if(x.ok){ Store.set('raceSync',key); window.__raceCntT=0; raceCntLoad(); } }).catch(()=>{}); }
+function raceCntLine(id, mine){ const c=raceCnt(); if(!c) return ''; const n=+(c[id]||0)+(mine && !(c[id]>0)?1:0);
+  if(mine) return n<=1 ? `<div class="rcnt"><b>Bu yarışa FormCoach ile hazırlanan ilk koşucu sensin.</b></div>` : `<div class="rcnt"><b>Seninle birlikte ${n-1} kişi daha bu yarışa hazırlanıyor!</b></div>`;
+  return n>0 ? `<small class="rcs">${n} kişi hazırlanıyor</small>` : ''; }
 /* Yaklaşan yarışlar: görselli, öne çıkan kart (Giriş ve Plan) */
 function raceTeaserHTML(where){
   if(branch().id!=='running') return '';
   let L; try{ loadRaces(); L=RACE_LIST||RACES; }catch(e){ L=(typeof RACES!=='undefined')?RACES:[]; }
+  raceCntLoad(); raceGoalSync();
   const wk=d=>Math.max(0,Math.floor((new Date(d+'T12:00')-new Date())/(7*864e5)));
   const dTR=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
   const r=profile.race;
@@ -5871,13 +5883,14 @@ function raceTeaserHTML(where){
     return `<div class="card rteaser cur" style="--bgimg:url(${V4(cityImg(city))})"><span class="tlab">Hedef yarışın</span>
       <div class="rtw"><b>${wk(r.date)}</b><span>hafta<br>kaldı</span></div>
       <h3>${esc(r.name)}</h3><p>${esc([city,dTR(r.date)].filter(Boolean).join(' · '))}${cur?` · şu an <b>${esc(cur)}</b> dönemi`:''}</p>
+      ${raceCntLine(r.id,true)}
       <button class="btn gold" data-act="racesOpen">Hazırlık dönemlerini gör</button></div>`;
   }
   const up=(L||[]).filter(x=>x.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   if(!up.length) return '';
   return `<div class="card rteaser" style="--bgimg:url(${V4('yaris-hero')})"><span class="tlab">Yaklaşan yarışlar</span>
     <h3>Bir yarışa hazırlan</h3><p>Yarışını seç; plan, yarış gününe göre temel, gelişim, zirve ve azaltma dönemlerine bölünsün.</p>
-    <div class="rtlist">${up.map(x=>`<button class="rtrow" data-act="racesOpen"><img src="${V4(cityImg(x.city))}" alt="" loading="lazy"><span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${dTR(x.date)}</small></span><em>${wk(x.date)} hf</em></button>`).join('')}</div>
+    <div class="rtlist">${up.map(x=>`<button class="rtrow" data-act="racesOpen"><img src="${V4(cityImg(x.city))}" alt="" loading="lazy"><span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${dTR(x.date)}</small>${raceCntLine(x.id,false)}</span><em>${wk(x.date)} hf</em></button>`).join('')}</div>
     <button class="btn gold" data-act="racesOpen">Tüm yarışları gör</button></div>`;
 }
 function goalSummaryHTML(){
@@ -5919,13 +5932,13 @@ function V4(n){ return `img/v4/${n}.webp`; }  // fonksiyon: enter() öncesi ça�
 function sidIcon(sid){ sid=sid||''; return /R_EASYH/.test(sid)?'tur-tepe' : /R_THR|X_HARD/.test(sid)?'tur-esik' : /R_INT|R_FART/.test(sid)?'tur-interval' : /R_LONG/.test(sid)?'tur-uzun' : /X_TEST/.test(sid)?'tur-test' : /STR|X_STR|^S_|^K_/.test(sid)?'tur-kuvvet' : 'tur-kolay'; }
 function cityImg(c){ c=String(c||'').toLocaleLowerCase('tr-TR'); return /antalya|alanya|kemer|side|kaş|kas/.test(c)?'sehir-antalya' : /istanbul/.test(c)?'sehir-istanbul' : /izmir|çeşme|cesme/.test(c)?'sehir-izmir' : 'sehir-genel'; }
 function phIc(n){ return ({Temel:'donem-temel',Gelişim:'donem-gelisim',Zirve:'donem-zirve',Taper:'donem-azaltma'})[n]||'donem-temel'; }
-function renderRaces(){
+function renderRaces(){ try{ raceCntLoad(); }catch(e){}
   const el=$('tab-races'); if(!el) return; loadRaces();
   const up=RACE_LIST.filter(r=>r.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1), cur=profile.race;
   const card=r=>{ const w=Math.floor((new Date(r.date+'T12:00')-new Date())/(7*864e5)), on=RACE_SEL===r.id;
     return `<div class="card race ${cur&&cur.id===r.id?'cur':''}">
       <div class="rimg" style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 45%,#111113 100%),url(${V4(cityImg(r.city))})"><span class="pill ${r.st==='teyitli'?'ok':'warn'}">${r.st==='teyitli'?'Tarih kesin':'Tahmini tarih'}</span></div>
-      <div><b style="font-size:18px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div></div>
+      <div><b style="font-size:18px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div>${raceCntLine(r.id, !!(cur&&cur.id===r.id))}</div>
       <div class="small" style="margin:8px 0 0">${r.trail?esc(r.trail):r.dists.map(d=>DIST_NAME[d]).join(' · ')} · <b>${w} hafta</b> kaldı</div>
       ${r.note?`<p class="tiny mute" style="margin:4px 0 0">${esc(r.note)}</p>`:''}
       ${cur&&cur.id===r.id?`<p class="small ok" style="margin:8px 0 0">✓ Hedef yarışın: ${esc(DIST_NAME[cur.dist]||cur.dist)}</p>`:
@@ -5958,7 +5971,7 @@ function setRace(r, dist){
     // mesafe değişince eski mesafenin süreleri yeni mesafeye çevrilir (Riegel, üs 1,06); yoksa "maraton 50:00 hedef" gibi anlamsız kalır
     if(d1 && d2 && d1!==d2){ const cv=t=>{ const x=parseTime(t); return x?fmtMin(x*Math.pow(d2/d1,1.06)):t; }; if(A.tc) A.tc=cv(A.tc); if(A.tt){ A.tt=cv(A.tt); conv=` Hedef süren ${DIST_NAME[dist]} için ${A.tt} olarak çevrildi; Profil’den değiştirebilirsin.`; } }
     A.dist=dist; }
-  Store.set('profile',profile); RACE_SEL=null; renderRaces(); renderPlan(); renderToday(); toast('Programın yarış gününe göre düzenlendi.'+conv); window.scrollTo({top:0,behavior:'smooth'});
+  Store.set('profile',profile); raceGoalSync(true); RACE_SEL=null; renderRaces(); renderPlan(); renderToday(); toast('Programın yarış gününe göre düzenlendi.'+conv); window.scrollTo({top:0,behavior:'smooth'});
 }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-racesel],[data-race]'); if(!b) return;
@@ -7076,6 +7089,10 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .rtrow img{width:64px;height:44px;object-fit:cover;border-radius:10px;flex:none}
 .rtrow span{flex:1;min-width:0}.rtrow b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtrow small{display:block;color:#8E8E95;font-size:12.5px}
 .rtrow em{font-style:normal;font-weight:800;font-size:13px;color:#fff;background:#E10A23;border-radius:999px;padding:4px 9px;flex:none}
+.rcnt{margin:-6px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(225,10,35,.14);border:1px solid rgba(225,10,35,.4)}.rcnt b{color:#fff;font-size:14.5px}
+.rcnt b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E10A23;margin-right:8px;box-shadow:0 0 0 4px rgba(225,10,35,.25);vertical-align:1px}
+.rcs{display:block;color:#FF6B7A!important;font-size:12px;font-weight:650;margin-top:1px}
+.card.race .rcnt{margin:10px 0 0}
 </style>
 </body>
 </html>

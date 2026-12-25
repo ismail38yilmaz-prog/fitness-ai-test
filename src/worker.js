@@ -68,6 +68,10 @@ async function route(req, env, url) {
   }
   if (m !== 'GET' && req.headers.get('x-fc') !== '1') fail(403, 'Geçersiz istek');
 
+  /* ---------- Yarış sayacı: hesap gerekmez, yalnızca anonim cihaz kimliği ve yarış kimliği tutulur ---------- */
+  if (p === '/api/races/counts' && m === 'GET') return raceCounts(env);
+  if (p === '/api/races/goal' && m === 'POST') return raceGoal(env, await body(req));
+
   if (p === '/api/register' && m === 'POST') return register(req, env);
   if (p === '/api/login' && m === 'POST') return login(req, env);
   if (p === '/api/logout' && m === 'POST') return logout(req, env);
@@ -251,3 +255,24 @@ function b64url(u8) { return b64(u8).replace(/\+/g,'-').replace(/\//g,'_').repla
 function unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 function cookie(val, maxAge) { return `fc_session=${val}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`; }
 function readCookie(req) { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)fc_session=([A-Za-z0-9_-]+)/); return m ? m[1] : null; }
+
+
+/* ---------- Yarış sayacı ----------
+   Kişisel veri yok: rastgele cihaz kimliği (UUID), yarış kimliği ve yarış tarihi. Sayılar yalnızca toplam olarak döner. */
+const RACE_TABLE = 'CREATE TABLE IF NOT EXISTS race_goals (device TEXT PRIMARY KEY, race TEXT NOT NULL, race_date TEXT, updated INTEGER NOT NULL)';
+async function raceGoal(env, b) {
+  const dev = String(b.device || ''), race = b.race == null ? null : String(b.race), date = String(b.date || '');
+  if (!/^[0-9a-f-]{36}$/i.test(dev)) fail(400, 'Geçersiz cihaz');
+  await env.DB.prepare(RACE_TABLE).run();
+  if (race === null) { await env.DB.prepare('DELETE FROM race_goals WHERE device = ?').bind(dev).run(); return json({ok: true}); }
+  if (!/^[a-z0-9_-]{2,48}$/i.test(race) || (date && !/^\d{4}-\d{2}-\d{2}$/.test(date))) fail(400, 'Geçersiz yarış');
+  await env.DB.prepare('INSERT INTO race_goals (device, race, race_date, updated) VALUES (?, ?, ?, ?) ON CONFLICT(device) DO UPDATE SET race = excluded.race, race_date = excluded.race_date, updated = excluded.updated').bind(dev, race, date || null, Date.now()).run();
+  return json({ok: true});
+}
+async function raceCounts(env) {
+  await env.DB.prepare(RACE_TABLE).run();
+  const today = new Date().toISOString().slice(0, 10), since = Date.now() - 180 * 864e5;
+  const rows = await env.DB.prepare('SELECT race, COUNT(*) AS n FROM race_goals WHERE (race_date IS NULL OR race_date >= ?) AND updated > ? GROUP BY race').bind(today, since).all();
+  const counts = {}; for (const r of (rows.results || [])) counts[r.race] = r.n;
+  return json({counts}, 200, {'cache-control': 'public, max-age=300'});
+}

@@ -25,3 +25,6 @@ CREATE TABLE IF NOT EXISTS user_data (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, key)
 );
+
+-- Yarış sayacı (anonim): cihaz başına bir hedef yarış
+CREATE TABLE IF NOT EXISTS race_goals (device TEXT PRIMARY KEY, race TEXT NOT NULL, race_date TEXT, updated INTEGER NOT NULL);
