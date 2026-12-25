@@ -2325,7 +2325,7 @@ document.addEventListener('click', e=>{
   if(d.act==='ztEnd'){ return ztFinish(); }
   if(d.act==='ztCalc'){ return ztCalc(); }
   if(d.act==='ztApply'){ return ztApply(); }
-  if(d.act==='ztRestart'){ ZT.phase='intro'; return renderZT(); }
+  if(d.act==='ztRestart'){ ZT.phase='intro'; ZT.stages=[]; ztClearDraft(); return renderZT(); }
   if(d.act==='dayMove'){ const w=weekState(), t=dowIdx(), to=+d.d, sid=(w.snap||[])[t];
     w.missed=[...new Set([...(w.missed||[]), t])]; w.busy=[...new Set([...w.busy, t])]; w.prefer={sid, day:to}; saveWeek(w);
     const P=plan(), at=P.week.findIndex((x,i)=>i>t && x && x.sid===sid);
@@ -2479,14 +2479,22 @@ function goalHTML(){
 const ZT_SENT = 'Bugün hava güzel, koşuma rahatça devam ediyorum.';
 const ZT = { phase:'intro', watch:null, lvl:'mid', stages:[], i:-1, t0:0, timer:null, warm:300, stage:180, lastCue:'' };
 function ztStart(k){ return {beg:5, mid:6, reg:8}[k]||6; }
-function ztSave(){ try{ sessionStorage.setItem('fc.zt', JSON.stringify({...ZT, timer:null})); }catch(e){} }
-function ztOpen(){ ZT.phase='intro'; renderZT(); go('ztest'); }
+function ztSave(){ try{ const o={...ZT, timer:null, lock:null}; sessionStorage.setItem('fc.zt', JSON.stringify(o)); localStorage.setItem('fc.ztDraft', JSON.stringify({...o, savedAt:Date.now()})); }catch(e){} }
+function ztRestore(){ /* sayfa yenilense de yarım kalan test kaybolmasın (Garmin Connect'e gidip dönerken) */
+  try{ const o=JSON.parse(localStorage.getItem('fc.ztDraft')||'null'); if(!o || Date.now()-o.savedAt>3*864e5 || !o.stages||!o.stages.length) return;
+    if(o.phase==='run') o.phase='enter';
+    if(o.phase!=='enter' && o.phase!=='res') return;
+    Object.assign(ZT, o, {timer:null, lock:null}); return true; }catch(e){} }
+function ztClearDraft(){ try{ localStorage.removeItem('fc.ztDraft'); }catch(e){} }
+setTimeout(()=>{ try{ const z=document.getElementById('tab-ztest'); if(ZT.phase==='intro' && z && !z.classList.contains('hidden') && ztRestore()) renderZT(); }catch(e){} },0);
+function ztOpen(){ if(!(ZT.phase==='enter'||ZT.phase==='res') || !ZT.stages.length){ if(!ztRestore()) ZT.phase='intro'; } renderZT(); go('ztest'); }
 function ztSay(t){ try{ Voice.on=true; Voice.say(t,{prio:9,cool:0}); }catch(e){} }
 function ztFmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function ztKmh(v){ if(v==null||v==='') return null; const t=String(v).replace(',','.'); if(t.includes(':')){ const m=parseTime(t); return m?Math.round(600/m)/10:null; } const n=+t; return n>0?n:null; }
 
 function renderZT(){
   const el=$('tab-ztest'); if(!el) return;
+  if((ZT.phase==='enter'||ZT.phase==='res') && ZT.stages.length) ztSave();
   const css=`<style>
     .zt h2{font-size:24px;font-weight:850;margin:0 0 6px}.zt .stp{display:grid;gap:8px;margin:12px 0}
     .zt .stp div{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:15px}.zt .stp b.n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--el);font-size:13px}
@@ -2692,7 +2700,8 @@ function ztCalc(){
 }
 function ztApply(){
   const r=ZT.res; profile.zt={date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, n:r.n};
-  Store.set('profile', profile); renderPlan(); renderToday(); toast('Tempoların ve bölgelerin testine göre güncellendi.'); go('plan');
+  profile.ztHist=[...(profile.ztHist||[]).filter(h=>h.date!==r.date), {date:r.date, v1:r.v1, v2:r.v2, hr1:r.hr1, hr2:r.hr2, hrPeak:r.hrPeak, stages:ZT.stages.map(x=>({kmh:x.kmh, rpe:x.rpe, talk:x.talk, hr:x.hr, end:x.end}))}].slice(-12);
+  Store.set('profile', profile); ztClearDraft(); renderPlan(); renderToday(); toast('Test kaydedildi. Tempoların ve bölgelerin güncellendi.'); go('plan');
 }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-ztw],[data-ztl],[data-ztk],[data-ztr],[data-zsv]'); if(!b) return;
@@ -2703,11 +2712,11 @@ document.addEventListener('click', e=>{
   const s=ZT.stages[ZT.i]; if(!s) return;
   if(d.ztk) s.talk=d.ztk; if(d.ztr) s.rpe=+d.ztr; ztSave(); ztPaint(true);
 });
-document.addEventListener('change', e=>{
+['change','input'].forEach(ev=>document.addEventListener(ev, e=>{
   const t=e.target; if(!t.dataset || t.dataset.zs==null) return;
   const s=ZT.stages[+t.dataset.zs]; if(!s) return; const f=t.dataset.f, v=t.value;
   s[f] = f==='talk' ? (v||null) : f==='kmh' ? v : (v===''?null:+v); ztSave();
-});
+}));
 function ztCard(){
   if(branch().id!=='running') return '';
   const z=profile.zt, age = z ? (Date.now()-new Date(z.date+'T12:00'))/864e5 : null, old = z && age>56;
