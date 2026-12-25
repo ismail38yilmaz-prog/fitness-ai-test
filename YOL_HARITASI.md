@@ -219,3 +219,4 @@
 - 25.12.2026: Antrenmanlarım (Menü'de ilk kutu): tüm kayıtlar aylara göre, detayda süre/mesafe/tempo/nabız/zorluk, adımlar, km'ler, nabız bölgeleri, setler, rota, test sonucu; kayıt silme.
 - 25.12.2026: Bant koşusu yönlendirmesi: koşu günlerinde "Antrenmanı başlat" adım adım hız/eğim gösterir ve sesli söyler (ısınma, eşik/interval/fartlek, soğuma); bitince "kaydediliyor" ekranı, otomatik kayıt, bugünü tamamlandı yapar; zorluk isteğe bağlı. Dışarı seçiliyse GPS açılır. ?trfast test modu.
 - 25.12.2026: Plan: haftada 4 ve altı antrenmanda en fazla 2 gün art arda; tepe sprintli kolay koşu zorlu günün yanına konmaz.
+- 25.12.2026: Eski sürümde bugün kaydedilen seviye testi açılışta bugünün antrenmanı olarak işlenir ve Antrenmanlarım'a eklenir.

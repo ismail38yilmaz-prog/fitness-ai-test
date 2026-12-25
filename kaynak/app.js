@@ -2502,6 +2502,9 @@ function ztRestore(){ /* sayfa yenilense de yarım kalan test kaybolmasın (Garm
     if(o.phase!=='enter' && o.phase!=='res') return;
     Object.assign(ZT, o, {timer:null, lock:null}); if(o.phase==='res' && o.res) ztSaveResult(); return true; }catch(e){} }
 function ztClearDraft(){ try{ localStorage.removeItem('fc.ztDraft'); }catch(e){} }
+setTimeout(()=>{ try{ // eski sürümde bugün yapılıp kaydedilen test: bugünü "test yapıldı" işaretle, Antrenmanlarım'a ekle
+  const h=(profile.ztHist||[]).slice(-1)[0], w=weekState(), dd=dowIdx();
+  if(h && h.res && h.date===TODAY && !((w.actual||{})[dd]) && ZT.phase==='intro'){ ZT.res=h.res; ZT.stages=h.stages||[]; ZT.watch=h.watch; ztSaveResult(); ZT.res=null; ZT.stages=[]; } }catch(e){} },150);
 setTimeout(()=>{ try{ const z=document.getElementById('tab-ztest'), d=JSON.parse(localStorage.getItem('fc.ztDraft')||'null'), on=z && !z.classList.contains('hidden');
   if(ZT.phase==='intro' && (on || (d&&d.phase==='res')) && ztRestore() && on) renderZT(); }catch(e){} },0);
 function ztOpen(){ if(!(ZT.phase==='enter'||ZT.phase==='res') || !ZT.stages.length){ if(!ztRestore()) ZT.phase='intro'; } renderZT(); go('ztest'); }
