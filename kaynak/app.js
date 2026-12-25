@@ -998,7 +998,7 @@ function renderPlanInner(){
     if(s.pre || s.ext) return '';
     return `<div class="card day ${s.d===dow?'today':''} ${s.d<dow?'past':''} ${s.missed?'missed':''} ${s.rest||s.busy?'restday':'k-'+((show&&show.kind)||s.kind||'easy')}" id="d${s.d}"><div class="dn"><h3>${DAYS[s.d]}</h3>${s.d===dow?'<span class="pill ok">Bugün</span>':''}${!s.busy&&!s.missed?`<img class="dico" src="${V4(s.rest?'tur-dinlenme':sidIcon(show.sid||s.sid))}" alt="" loading="lazy">`:''}</div>${s.busy?'<div class="restc"><b>Meşgul gün</b><span>Bu güne antrenman konmadı.</span></div>':s.missed?`<div class="small"><s>${esc(s.name)}</s> <span class="pill warn">Yapılmadı</span></div><p class="tiny mute" style="margin:4px 0 0">Yaptıysan aşağıdan işaretle. Yapmadıysan, yer varsa haftanın kalanına taşındı.</p>`:(s.d<dow ? `<details class="pastd"><summary>${esc(show.name||'')} · ayrıntı</summary>${sessionHTML(show)}</details>` : sessionHTML(show))}${act?`<div class="row" style="margin-top:12px">${act}</div>`:''}</div>`;}).join('')}</div>
   ${nextWeekHTML()}
-  ${branch().id==='running'?(profile.race?`<div class="banner gold row" style="justify-content:space-between;margin-bottom:12px"><span>Hedef yarış: <b>${esc(profile.race.name)}</b> · ${Math.max(0,Math.floor((new Date(profile.race.date+'T12:00')-new Date())/(7*864e5)))} hafta</span><button class="btn sm" data-act="racesOpen">Evreleri gör</button></div>`:`<div class="banner info row" style="justify-content:space-between;margin-bottom:12px"><span>Bir yarışa mı hazırlanıyorsun? Yarışı seç, program evrelere bölünsün.</span><button class="btn sm" data-act="racesOpen">Yaklaşan yarışlar</button></div>`):''}
+  ${raceTeaserHTML('plan')}
   ${goalHTML()}
   ${evidenceHTML(branch().id)}
   <details class="more" style="margin-top:18px"><summary>Programın ayrıntıları: tempolar, nabız bölgeleri, mantığı</summary><div style="margin-top:12px">
@@ -2993,6 +2993,28 @@ function ztCard(){
       </ul><p class="tiny mute" style="margin:6px 0 0">Bu bir laboratuvar laktat testi değildir; sonuç güvenilir bir tahmindir.</p></details>
   </div>`;
 }
+/* Yaklaşan yarışlar: görselli, öne çıkan kart (Giriş ve Plan) */
+function raceTeaserHTML(where){
+  if(branch().id!=='running') return '';
+  let L; try{ loadRaces(); L=RACE_LIST||RACES; }catch(e){ L=(typeof RACES!=='undefined')?RACES:[]; }
+  const wk=d=>Math.max(0,Math.floor((new Date(d+'T12:00')-new Date())/(7*864e5)));
+  const dTR=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
+  const r=profile.race;
+  if(r && r.date>=TODAY){
+    const city=r.city||((L||[]).find(x=>x.id===r.id)||{}).city||'';
+    let cur='', ph=null; try{ ph=racePhases(r.date, r.dist||(profile.ans||{}).dist); cur=(ph.list.find(x=>x[1]>0)||ph.list[ph.list.length-1])[0]; }catch(e){}
+    return `<div class="card rteaser cur" style="--bgimg:url(${V4(cityImg(city))})"><span class="tlab">Hedef yarışın</span>
+      <div class="rtw"><b>${wk(r.date)}</b><span>hafta<br>kaldı</span></div>
+      <h3>${esc(r.name)}</h3><p>${esc([city,dTR(r.date)].filter(Boolean).join(' · '))}${cur?` · şu an <b>${esc(cur)}</b> dönemi`:''}</p>
+      <button class="btn gold" data-act="racesOpen">Hazırlık dönemlerini gör</button></div>`;
+  }
+  const up=(L||[]).filter(x=>x.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  if(!up.length) return '';
+  return `<div class="card rteaser" style="--bgimg:url(${V4('yaris-hero')})"><span class="tlab">Yaklaşan yarışlar</span>
+    <h3>Bir yarışa hazırlan</h3><p>Yarışını seç; plan, yarış gününe göre temel, gelişim, zirve ve azaltma dönemlerine bölünsün.</p>
+    <div class="rtlist">${up.map(x=>`<button class="rtrow" data-act="racesOpen"><img src="${V4(cityImg(x.city))}" alt="" loading="lazy"><span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${dTR(x.date)}</small></span><em>${wk(x.date)} hf</em></button>`).join('')}</div>
+    <button class="btn gold" data-act="racesOpen">Tüm yarışları gör</button></div>`;
+}
 function goalSummaryHTML(){
   const a=profile.ans||{}, items=[];
   if(profile.race) items.push(['Hedef yarış', `${esc(profile.race.name)} · ${new Date(profile.race.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`]);
@@ -3011,7 +3033,7 @@ function goalSummaryHTML(){
       <p>Bu planı haftada ${profile.days} gün düzenli uygularsan beklenen gelişim: 3 ayda yaklaşık <b>${fmtMin(fc.m3)}</b>, 6 ayda <b>${fmtMin(fc.m6)}</b>, 1 yılda <b>${fmtMin(fc.yr1)}</b>. ${esc(fc.verdict)}</p>
       <p class="tiny">Ara hedef: önce <b>${fmtMin(fc.steps[0])}</b>. Tahmin ${profile.zt?'seviye testinden':'girdiğin süreden'} hesaplandı; her testte güncellenir. Gelişim kişiden kişiye değişir.</p></div>`
      : (pred && a.tt ? `<div class="gfc ok"><b>Bugünkü tahmini süren (${esc(pred)}) hedefinle uyumlu.</b><p>Yarış temposuna hazırlanarak ${esc(a.tt)} hedefine ulaşabilirsin.</p></div>` : '')}
-    ${profile.race?'':`<button class="btn sm" style="margin-top:12px" data-act="racesOpen">Bir yarışa hazırlan</button>`}</div>`;
+    </div>${raceTeaserHTML('home')}`;
 }
 
 
@@ -3026,7 +3048,7 @@ function raceDateTR(d){ return new Date(d+'T12:00').toLocaleDateString('tr-TR',{
 let RACE_SEL=null;
 let RACE_LIST=null, RACE_UPD=null;
 function loadRaces(){ if(RACE_LIST) return; RACE_LIST=RACES; RACE_UPD=RACES_UPDATED;
-  fetch('races.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(j && Array.isArray(j.races) && j.races.length){ RACE_LIST=j.races.filter(r=>r&&r.id&&r.name&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.dists)); RACE_UPD=j.updated||RACE_UPD; if(tab==='races') renderRaces(); } }).catch(()=>{}); }
+  fetch('races.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(j && Array.isArray(j.races) && j.races.length){ RACE_LIST=j.races.filter(r=>r&&r.id&&r.name&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.dists)); RACE_UPD=j.updated||RACE_UPD; if(tab==='races') renderRaces(); else { try{ if(tab==='today') renderToday(); if(tab==='plan') renderPlan(); }catch(e){} } } }).catch(()=>{}); }
 /* v4 görseller (Gemini seti, img/v4) */
 function V4(n){ return `img/v4/${n}.webp`; }  // fonksiyon: enter() öncesi çağrılabilir (const TDZ olurdu)
 function sidIcon(sid){ sid=sid||''; return /R_EASYH/.test(sid)?'tur-tepe' : /R_THR|X_HARD/.test(sid)?'tur-esik' : /R_INT|R_FART/.test(sid)?'tur-interval' : /R_LONG/.test(sid)?'tur-uzun' : /X_TEST/.test(sid)?'tur-test' : /STR|X_STR|^S_|^K_/.test(sid)?'tur-kuvvet' : 'tur-kolay'; }
@@ -3064,10 +3086,14 @@ function renderRaces(){
       <button class="btn gold" style="margin-top:10px" data-act="raceCustom">Bu yarışa hazırlan</button></div>`;
 }
 function setRace(r, dist){
-  profile.race={id:r.id, name:r.name, date:r.date, dist};
+  profile.race={id:r.id, name:r.name, date:r.date, dist, city:r.city};
   profile.goalDate=r.date; profile.goalText=`${r.name} · ${DIST_NAME[dist]||'Patika'}`;
-  profile.ans=profile.ans||{}; if(dist!=='trail') profile.ans.dist=dist;
-  Store.set('profile',profile); RACE_SEL=null; renderRaces(); renderPlan(); renderToday(); toast('Programın yarış gününe göre düzenlendi.'); window.scrollTo({top:0,behavior:'smooth'});
+  profile.ans=profile.ans||{}; let conv='';
+  if(dist!=='trail'){ const A=profile.ans, d1=+(A.dist||0), d2=+dist;
+    // mesafe değişince eski mesafenin süreleri yeni mesafeye çevrilir (Riegel, üs 1,06); yoksa "maraton 50:00 hedef" gibi anlamsız kalır
+    if(d1 && d2 && d1!==d2){ const cv=t=>{ const x=parseTime(t); return x?fmtMin(x*Math.pow(d2/d1,1.06)):t; }; if(A.tc) A.tc=cv(A.tc); if(A.tt){ A.tt=cv(A.tt); conv=` Hedef süren ${DIST_NAME[dist]} için ${A.tt} olarak çevrildi; Profil’den değiştirebilirsin.`; } }
+    A.dist=dist; }
+  Store.set('profile',profile); RACE_SEL=null; renderRaces(); renderPlan(); renderToday(); toast('Programın yarış gününe göre düzenlendi.'+conv); window.scrollTo({top:0,behavior:'smooth'});
 }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-racesel],[data-race]'); if(!b) return;

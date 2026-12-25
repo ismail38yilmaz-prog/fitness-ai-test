@@ -897,3 +897,17 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .gfc.ok{background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.35)}
 .mri{flex:0 0 46px!important;height:46px!important;background:transparent!important;border-radius:0!important}.mri img{width:50px;height:50px;margin:-2px}
 .mrow{padding:10px 14px!important}
+/* Yaklaşan yarışlar kartı */
+.card.rteaser{background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.45) 38%,rgba(11,11,12,.97) 72%),var(--bgimg) center top/cover no-repeat,#0B0B0C!important;padding-top:150px!important;overflow:hidden}
+.card.rteaser::after{content:"";position:absolute;left:18px;bottom:0;width:72px;height:3px;background:#E10A23;border-radius:3px 3px 0 0}
+.rteaser .tlab{color:#FF4558!important}
+.rteaser h3{font-family:Archivo,sans-serif;font-stretch:112%;font-size:26px;font-weight:850;margin:4px 0 6px;color:#fff}
+.rteaser p{margin:0 0 14px;color:#D1D1D6;font-size:14.5px}
+.rteaser .btn{width:100%}
+.rtw{position:absolute;right:16px;top:16px;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rtw b{font-size:36px;font-weight:900;line-height:1;color:#fff}.rtw span{font-size:12px;line-height:1.15;color:#C9C9CE}
+.rtlist{display:grid;gap:8px;margin:0 0 14px}
+.rtrow{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left;width:100%}
+.rtrow img{width:64px;height:44px;object-fit:cover;border-radius:10px;flex:none}
+.rtrow span{flex:1;min-width:0}.rtrow b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtrow small{display:block;color:#8E8E95;font-size:12.5px}
+.rtrow em{font-style:normal;font-weight:800;font-size:13px;color:#fff;background:#E10A23;border-radius:999px;padding:4px 9px;flex:none}
