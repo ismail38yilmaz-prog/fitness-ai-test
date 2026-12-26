@@ -1,0 +1,31 @@
+FORMCOACH v5 GORSEL PAKETI — DOSYA LISTESI
+Tarih: 2026-12-26
+Boyut: 1024x1024 px seffaf PNG (%10 kenar boslugu)
+========================================================================
+
+dril-askip.png         | 1024x1024 PNG |  265.5 KB | A-skip koşu drili (yandan; sağ diz kalça hizasında, kollar çapraz; kalça fleksörü ve baldır vurgulu)
+dril-bskip.png         | 1024x1024 PNG |  263.4 KB | B-skip koşu drili (yandan; önde uzanan sağ bacak pençe öncesi an; arka bacak vurgulu)
+dril-diz-cekme.png     | 1024x1024 PNG |  273.0 KB | Diz çekme / high knees (yandan; dik gövde, sağ uyluk yere paralel; kalça fleksörü vurgulu)
+dril-topuk.png         | 1024x1024 PNG |  234.4 KB | Topuk kalçaya / butt kicks (yandan; sağ topuk kalçaya yakın, diz aşağıda; arka bacak vurgulu)
+dril-karyoka.png       | 1024x1024 PNG |  281.7 KB | Karyoka drili (önden; sol bacak sağın önünden çapraz, kollar dengede; kalça vurgulu)
+kv-squat.png           | 1024x1024 PNG |  344.5 KB | Tempolu vücut ağırlığı squat alt pozisyon (3/4 yandan; ön bacak ve kalça vurgulu)
+kv-split-ag.png        | 1024x1024 PNG |  370.8 KB | Ağırlıksız Bulgarian split squat (yandan; arka ayak bankta, eller belde; ön bacak vurgulu)
+kv-tekrdl.png          | 1024x1024 PNG |  316.9 KB | Tek bacak RDL vücut ağırlığı (yandan; nötr sırt ve pelvis; arka bacak ve kalça vurgulu)
+kv-calf-basamak.png    | 1024x1024 PNG |  223.8 KB | Tek bacak calf raise basamakta (yandan; topuk en üst noktada; baldır vurgulu)
+kv-pogo.png            | 1024x1024 PNG |  214.6 KB | Pogo sıçrama havada tepe anı (yandan; dizler neredeyse düz; baldır ve aşil vurgulu)
+kv-skater.png          | 1024x1024 PNG |  273.8 KB | Yan skater sıçraması inişi (önden; sağ diz ayak ucunda, sol bacak arkada; kalça yan kası vurgulu)
+kv-snap.png            | 1024x1024 PNG |  292.6 KB | Snap-down yumuşak iniş (3/4 yandan; yarım çömelme, kollar geride; kalça ve uyluk vurgulu)
+kv-sideplank.png       | 1024x1024 PNG |  317.2 KB | Side plank (önden-çapraz; omuz-kalça-ayak düz çizgi; yan karın ve kalça vurgulu)
+kv-sinav.png           | 1024x1024 PNG |  210.8 KB | Şınav alt pozisyonu (yandan; dirsekler ~45°, düz gövde çizgisi; göğüs ve arka kol vurgulu)
+kg-backsquat.png       | 1024x1024 PNG |  453.0 KB | Barbell back squat alt pozisyon (3/4 yandan; bar üst sırtta; uyluk ve kalça vurgulu)
+kg-rdl.png             | 1024x1024 PNG |  286.2 KB | Barbell Romanian deadlift (yandan; bar diz altında, ~45° menteşe; arka bacak ve kalça vurgulu)
+kg-split-dambil.png    | 1024x1024 PNG |  362.2 KB | Dambıllı Bulgarian split squat (yandan; iki elde dambıl; ön bacak vurgulu)
+kg-calf.png            | 1024x1024 PNG |  238.9 KB | Ağırlıklı tek bacak calf raise (yandan; serbest elde dambıl; baldır vurgulu)
+kg-row.png             | 1024x1024 PNG |  366.5 KB | Oturarak kablo row çekiş anı (yandan; dik gövde, dirsekler geride; sırt vurgulu)
+kg-bench.png           | 1024x1024 PNG |  350.4 KB | Barbell bench press alt pozisyon (yandan; dirsekler ~45°, bilekler düz; göğüs vurgulu)
+tur-yaris.png          | 1024x1024 PNG |  512.2 KB | Yarış temposu ikonu (mat siyah bitiş kemeri ve rakamsız yarış numarası)
+parkur-duz.png         | 1024x1024 PNG |  361.1 KB | Düz parkur ikonu (kırmızı orta çizgili düz mat siyah koşu yolu şeridi)
+parkur-dalgali.png     | 1024x1024 PNG |  195.5 KB | İnişli çıkışlı parkur ikonu (iki yumuşak tepeli, kırmızı çizgili mat siyah yol şeridi)
+parkur-tepeli.png      | 1024x1024 PNG |  424.9 KB | Tepeli parkur/patika ikonu (zirvesinde kırmızı bayraklı dik mat siyah patika)
+
+Toplam: 24 PNG dosyasi

@@ -486,7 +486,16 @@ function coolFor(s){
   return null;
 }
 const WC_NOTE = 'Isınma hareketlidir (dinamik): kasları ısıtır, eklemleri açar. Antrenmandan önce bir kasta 60 saniye ve üzeri bekleyerek esneme güç ve koşu ekonomisini düşürebilir; bekleyerek esneme (20–30 sn) soğumada yapılır. Sıra: yükselt → hareketlilik → aktivasyon → hazırla (RAMP modeli).';
-const wcList = w => `${w.why?`<p class="tiny" style="margin:6px 0 0;color:#334155">${esc(w.why)}</p>`:''}<ul class="small wcl">${w.items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
+/* Hareket görselleri (v5, aynı sporcu): hareket kimliği + ekipman → görsel */
+function exImg(id, eq){ const V='img/v5/', g=eq==='gym'||eq==='home';
+  const M={askip:'dril-askip',bskip:'dril-bskip',highknee:'dril-diz-cekme',buttkick:'dril-topuk',carioca:'dril-karyoka',
+    squat:eq==='gym'?'kg-backsquat':'kv-squat', split:g?'kg-split-dambil':'kv-split-ag', slrdl:'kv-tekrdl', rdl:g?'kg-rdl':'kv-tekrdl',
+    calf:g?'kg-calf':'kv-calf-basamak', pogo:'kv-pogo', skater:'kv-skater', snap:'kv-snap', sideplank:'kv-sideplank',
+    push:g?'kg-bench':'kv-sinav', row:eq==='gym'?'kg-row':''};
+  return M[id] ? V+M[id]+'.webp' : ''; }
+function drillImg(t){ const m=[['A-skip','askip'],['B-skip','bskip'],['diz çekme','highknee'],['topuk kalçaya','buttkick'],['karyoka','carioca']].find(([k])=>String(t).includes('Koşu drili · '+k)); return m?exImg(m[1]):''; }
+function exThumb(src, title){ return src?`<img class="exi" src="${src}" alt="" loading="lazy" data-act="imgZoom" data-src="${src}" data-t="${esc(title||'')}">`:''; }
+const wcList = w => `${w.why?`<p class="tiny" style="margin:6px 0 0;color:#334155">${esc(w.why)}</p>`:''}<ul class="small wcl">${w.items.map(([a,b])=>{ const im=drillImg(a); return `<li class="${im?'hasimg':''}">${exThumb(im,a)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`; }).join('')}</ul><p class="tiny mute" style="margin:4px 0 0">${WC_NOTE}</p>`;
 function coolHTML(s,open){ const w=coolFor(s); return w?`<details class="warm"${open?' open':''}><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.cooldown}</svg><span style="flex:1">${w.t}</span><span class="wcn">${(w.items||[]).length?(w.items.length+' hareket · göster'):'göster'}</span></summary>${wcList(w)}</details>`:''; }
 function warmHTML(s,open){ const w=warmupFor(s); return w?`<details class="warm"${open?' open':''}><summary><svg class="wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.warmup}</svg><span style="flex:1">${w.t}</span><span class="wcn">${(w.items||[]).length?(w.items.length+' hareket · göster'):'göster'}</span></summary>${wcList(w)}</details>`:''; }
 
@@ -531,10 +540,10 @@ function optStrHTML(s){
   const rows = out
     ? [['squat','2 × 12'],['split','2 × 10/bacak'],['slrdl','2 × 8/bacak'],['calf','3 × 15/bacak'],['pogo','3 × 15 · pliometri'],[beg?'snap':'skater',beg?'3 × 5 · pliometri':'3 × 5/taraf · pliometri'],['sideplank','2 × 30 sn/yön']]
     : [['squat','3 × 6–8'],['rdl','3 × 8'],['split','2 × 8/bacak'],['calf','3 × 10/bacak (ağır)'],['sideplank','2 × 30 sn/yön']];
-  const list=rows.map(([id,d])=>{ const n=nm(id); return n?`<li><b>${esc(n)}</b> · ${d}</li>`:''; }).join('');
+  const list=rows.map(([id,d])=>{ const n=nm(id), im=exImg(id,eq); return n?`<li class="${im?'hasimg':''}">${exThumb(im,n)}<div><b>${esc(n)}</b> · ${d}</div></li>`:''; }).join('');
   return `<details class="optstr"><summary><span style="flex:1">Koşuda kuvvet · yapabilirsen ${out?'(vücut ağırlığı, 15–20 dk)':'(salonda ağırlıkla, 20 dk)'}</span><span class="wcn">göster</span></summary>
     <p class="small" style="margin:8px 0 6px">${out?'Dışarıda koşuyorsun: koşudan sonra ekipmansız, parkta ya da çimde yap. Sıçramalarda yumuşak in.':'Bantta koşuyorsun, yani salondasın: koşudan sonra ağırlıktan yararlan. Son 2 tekrar zorlasın ama form bozulmasın.'} Yarın zorlu antrenman olmadığı için bu gün uygun. Kuvvet sakatlık riskini azaltır ve koşu ekonomisini iyileştirir.</p>
-    <ul class="small" style="margin:0;padding-left:18px">${list}</ul>
+    <ul class="small optl" style="margin:0;padding-left:0;list-style:none">${list}</ul>
     <p class="tiny mute" style="margin:6px 0 0">Setin sonunda 2–3 tekrar daha yapabilecek zorlukta kal. Bacakların yorgunsa atla; haftanın zorunlu kuvvet dozu planında ayrıca var.</p></details>`;
 }
 /* Beslenme ve sıvı: antrenman türü ve süresine göre (ACSM/AND/DC 2016, Jeukendrup 2014, ISSN 2017) */
@@ -571,7 +580,7 @@ function sessionHTML(s, big, inCard){
     <ul style="margin:6px 0 0;padding-left:18px" class="small">${(s.lines||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${(s.ex||[]).some(x=>x.load)?`<p class="tiny mute" style="margin:10px 0 0"><b>Zorluk (RIR):</b> setin sonunda kaç tekrar daha yapabileceğin. RIR 2 = 2 tekrar daha yapabilecek kadar zor. Bu zorluğu tutmuyorsa ağırlığı 2,5–5 kg ayarla.${(s.ex||[]).some(x=>x.loadEst)?' <b>*</b> Tahmini ağırlık: Profil → Ağırlıklarım’a bildiğin değerleri girersen kişiselleşir.':''}</p>`:''}
     ${(s.ex&&s.ex.length)?`<div class="exlist">${s.ex.map(x=>`
-      <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''}">
+      <div class="ex ${x.corr?'corr':''} ${x.pair?'pair':''} ${x.pairHead?'phd':''} ${exImg(x.id,s.eqDay||profile.equip)?'hasimg':''}">${exThumb(exImg(x.id,s.eqDay||profile.equip),x.name)}
         <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
@@ -2324,6 +2333,8 @@ document.addEventListener('click', e=>{
   if(d.lcex){ LC.ex=d.lcex; if(LC.ex!=='auto') LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
   if(d.act==='lcStart') return anaGate(()=>withConsent(()=>{ anaUse(); LC.start(); }));
+  if(d.act==='imgZoom'){ e.preventDefault&&e.preventDefault(); let z=document.getElementById('imgZ'); if(!z){ z=document.createElement('div'); z.id='imgZ'; z.addEventListener('click',()=>z.remove()); }
+    z.innerHTML=`<div class="izb"><img src="${d.src}" alt=""><b>${esc(d.t||'')}</b><span>Kapatmak için dokun</span></div>`; document.body.appendChild(z); return; }
   if(d.act==='goalDays'){ const v=+d.v; if(v>=2&&v<=6){ profile.days=v; Store.set('profile',profile); renderToday(); renderPlan(); try{ if(tab==='profile') renderProfile(); }catch(e){} toast(`Haftada ${v} gün: planın yeniden kuruldu. Zorlu günler yine yan yana gelmez.`); } return; }
   if(d.act==='libG'){ LIB_G=d.g; LIB_OPEN=null; return renderGR(); }
   if(d.act==='libOpen'){ LIB_OPEN = LIB_OPEN===d.id?null:d.id; return renderGR(); }
@@ -3123,7 +3134,7 @@ function renderRaces(){ try{ raceCntLoad(); }catch(e){}
       <div class="rimg" style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 45%,#111113 100%),url(${V4(cityImg(r.city))})"><span class="pill ${r.st==='teyitli'?'ok':'warn'}">${r.st==='teyitli'?'Tarih kesin':'Tahmini tarih'}</span></div>
       <div><b style="font-size:18px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div>${raceCntLine(r.id, !!(cur&&cur.id===r.id))}</div>
       <div class="small" style="margin:8px 0 0">${r.trail?esc(r.trail):r.dists.map(d=>DIST_NAME[d]).join(' · ')} · <b>${w} hafta</b> kaldı</div>
-      ${r.prof?`<div class="rprof ${esc(r.prof.t)}"><b>Parkur: ${esc(PROF_NAME[r.prof.t]||'')}</b><span>${esc(r.prof.n||'')}${r.prof.t!=='duz'?' Bu yarışı seçersen planın yokuş çalışmalarıyla kurulur.':''}</span></div>`:''}
+      ${r.prof?`<div class="rprof ${esc(r.prof.t)}"><img src="img/v5/parkur-${esc(r.prof.t)}.webp" alt=""><b>Parkur: ${esc(PROF_NAME[r.prof.t]||'')}</b><span>${esc(r.prof.n||'')}${r.prof.t!=='duz'?' Bu yarışı seçersen planın yokuş çalışmalarıyla kurulur.':''}</span></div>`:''}
       ${r.note?`<p class="tiny mute" style="margin:4px 0 0">${esc(r.note)}</p>`:''}
       ${cur&&cur.id===r.id?`<p class="small ok" style="margin:8px 0 0">✓ Hedef yarışın: ${esc(DIST_NAME[cur.dist]||cur.dist)}</p>`:
         on?`<div class="chips" style="margin-top:10px">${r.dists.map(d=>`<button class="chip" data-race="${r.id}" data-rd="${d}">${d==='trail'?'Patika (yol planıyla)':esc(DIST_NAME[d])}</button>`).join('')}</div>`:
