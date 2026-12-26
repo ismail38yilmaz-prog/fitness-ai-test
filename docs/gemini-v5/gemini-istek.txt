@@ -6,12 +6,11 @@ Bu isteği önceki FormCoach v4 paketiyle (kurallar.txt) aynı tasarım dilinde 
 ====================================================================
 1. ORTAK STİL (her görselde aynı)
 ====================================================================
-- AYNI MANKEN: Bütün figür görsellerinde birebir aynı manken olacak. Önce bu mankeni tanımla ve her görselde aynısını kullan: erkek, yaklaşık 178 cm, ince-atletik koşucu yapısı (kaslı ama iri değil), aynı vücut oranları, aynı kıyafet, aynı ayakkabı, aynı grafit ton. Görseller arasında boy, kas yapısı, kıyafet ya da renk değişmesin.
-- Figür: Yüzsüz, mat grafit (#2A2A2E) 3B manken / atlet figürü. Yüz hatları, saç, logo, marka, yazı ve rakam YOK. Gerçekçi insan oranları, atletik ama abartısız vücut.
-- Kıyafet: Düz siyah koşu tişörtü ve şort, siyah koşu ayakkabısı; ayakkabı tabanında ince kırmızı (#E10A23) şerit.
-- Vurgu: Hareketin çalıştırdığı ana kas grubu üzerinde hafif, yarı saydam kırmızı (#E10A23) parıltı. Başka renk kullanma.
-- Işık: Karanlık stüdyo, üstten ve yandan yumuşak kenar ışığı (rim light). Sinematik ama sade.
-- Arka plan: ŞEFFAF PNG. Figürün altında çok silik yumuşak gölge.
+- AYNI SPORCU: Figürler manken DEĞİL; önceki FormCoach sporcu görselleriyle aynı tarzda gerçekçi bir sporcu. Ekteki referans-sporcu.jpg'deki erkek sporcuyu kullan (kısa koyu saç, atletik yapı, koyu gri tişört, siyah şort, gri koşu ayakkabısı). Bütün görsellerde BİREBİR aynı kişi, aynı kıyafet, aynı ayakkabı olacak; görseller arasında yüz, boy, kas yapısı ya da kıyafet değişmesin.
+- Yüz: Doğal ve sakin, hareket sırasında odaklanmış ifade. Yazı, logo, marka ve rakam YOK (kıyafette de yok).
+- Vurgu: Hareketin çalıştırdığı ana kas grubu üzerinde hafif, yarı saydam kırmızı (#E10A23) parıltı. Abartma; sporcu gerçekçi kalsın. Referanstaki mavi eklem çizgilerini bu sette KULLANMA.
+- Işık: Referans görseldeki gibi yumuşak, temiz stüdyo ışığı; uygulamanın koyu zemininde öne çıkması için hafif kenar ışığı (rim light).
+- Arka plan: ŞEFFAF PNG (sporcu dekupe edilmiş, stüdyo fonu yok; uygulamanın siyah kartlarına konacak). Figürün altında çok silik yumuşak gölge.
 - Boyut: 1024×1024 PNG, her kenarda %10 boşluk. Figür kadrajın ortasında, ayaklar görünür, hiçbir uzuv kesilmesin.
 - Açı: Hareketin en net anlaşıldığı açı (aşağıda her hareket için belirtildi). Hafif yukarıdan değil, göz hizasından.
 - Hareket anı: Hareketin EN ÖNEMLİ pozisyonu donmuş hâlde (aşağıda tarif edildi). Hareket bulanıklığı yok.
@@ -68,7 +67,7 @@ parkur-tepeli.png   | Tepeli parkur / patika: dik yokuşa tırmanan dar, mat siy
 ====================================================================
 - Toplam 24 PNG. Dosya adları birebir yukarıdaki gibi (küçük harf, Türkçe karakter yok).
 - Hepsini tek bir ZIP'te ver; içine her dosyanın adı, boyutu ve tek satırlık açıklamasını içeren liste.txt ekle.
-- Her figür görselinde aynı manken kullanılsın; set bir bütün gibi görünsün.
+- Her figür görselinde referanstaki aynı sporcu kullanılsın; set bir bütün gibi görünsün.
 - Teslimden önce her hareket görselini yukarıdaki tarife göre kontrol et: diz yönü, sırt düzlüğü, kol-bacak çaprazlığı.
 
 ====================================================================
@@ -76,5 +75,5 @@ parkur-tepeli.png   | Tepeli parkur / patika: dik yokuşa tırmanan dar, mat siy
 ====================================================================
 - Ekte uygulamanın güncel hâli var. Görselleri boyutlandırırken buna bak: renkler, kart köşeleri, koyu zemin ve mevcut v4 görselleriyle uyum.
 - Görsellerin kullanılacağı yerler: (a) Planda kuvvet hareketi satırları (.exlist .ex) ve "Koşuda kuvvet · yapabilirsen" listesi: solda yaklaşık 64×64 px küçük resim. (b) Isınma listesindeki "Koşu drili" satırları (details.warm): solda yaklaşık 64×64 px. (c) Harekete dokununca açılan ayrıntı: telefon genişliğinde (390 px ekran, yaklaşık 358 px kart) tam genişlik, kare. (d) Parkur ikonları yarış kartındaki "Parkur" kutusunda (.rprof) yaklaşık 40×40 px.
-- Bu yüzden figür 64 px'te bile okunmalı: sade siluet, net poz, ince detaylara güvenme. Teslim yine 1024×1024 şeffaf PNG; küçültmeyi ben yaparım.
+- Bu yüzden figür 64 px'te bile okunmalı: net poz ve net siluet; ince detaylara güvenme. Teslim yine 1024×1024 şeffaf PNG; küçültmeyi ben yaparım.
 - HTML'deki kodu, metinleri ve çalışma düzenini DEĞİŞTİRME; yalnızca görselleri üret. İstersen görsellerin yerleşimini gösteren bir önizleme ekran görüntüsü ekleyebilirsin.
