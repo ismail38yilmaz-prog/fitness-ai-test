@@ -269,6 +269,9 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     // Gün bazında zemin: kullanıcı o gün için seçtiyse o; "ikisi de" diyene öneri: kolay/uzun dışarıda, hız seansları bantta
     const chosen = (wk.surf||{})[d], base = (p.ans&&p.ans.surf)||'both';
     c.daySurf = s.cat==='run' ? (chosen || (base==='both' ? (/INT|THR|FART/.test(inst.sid) ? 'tm' : 'out') : null)) : null;
+    // Kolay koşu + kuvvet: zemin ekipmanı belirler. Dışarıda koşana vücut ağırlığı ve pliometri, bantta (salonda) koşana ağırlık.
+    if(b.id==='running' && inst.withStr && inst.sid==='R_EASY' && !eqDay){ const sf=c.daySurf || (p.ans&&p.ans.surf) || 'both';
+      const want = sf==='out' ? 'none' : sf==='tm' && p.equip==='none' ? 'gym' : p.equip; if(want!==p.equip){ p={...p, equip:want}; c.p=p; } }
     const r = s.build(c, inst);
     r.surfDay = c.daySurf; r.surfChosen = !!chosen; c.daySurf = null;
     const seen = new Set();

@@ -443,13 +443,19 @@ function warmupFor(s){
     const act = [
       ['Aktivasyon · calf raise · 12 tekrar','Dik dur, iki ayak ucunda yüksel, yavaşça in. Baldır ve aşili koşuya hazırlar.'],
       ['Aktivasyon · glute bridge · 10 tekrar','Sırt üstü yat, dizler bükülü. Topuklardan iterek kalçayı kaldır, 1 sn sık, in.']];
-    if(!hard) return {t:'Isınma · 8 dk', why:'Kolay koşuda kısa ısınma yeter: ilk 5 dakikayı en yavaş temponda koşmak ısınmanın devamıdır.', items:[
-      [tm?'Yükselt · 3 dk tempolu yürüyüş (bantta 5–6 km/s)':'Yükselt · 3 dk tempolu yürüyüş','Vücut ısınsın, nabız yavaşça yükselsin.'], ...mob, ...act,
+    const dz = tm ? '2 × 10 m (bandın yanında boş bir alanda)' : '2 × 20 m', drills = [
+      [`Koşu drili · A-skip · ${dz}`,'Dizini kalça hizasına çek, ayağı kalçanın altına aktif bas; kollar koşar gibi. Adım frekansı ve ayak basışı için.'],
+      [`Koşu drili · B-skip · ${dz}`,'A-skip gibi başla, bacağı öne açıp pençe gibi geriye çekerek yere bas. Arka bacak kaslarını koşuya hazırlar.'],
+      [`Koşu drili · diz çekme (high knees) · ${dz}`,'Kısa ve hızlı temaslarla dizleri kalça hizasına kaldır, gövde dik.'],
+      [`Koşu drili · topuk kalçaya (butt kicks) · ${dz}`,'Topuğu hızla kalçaya doğru çek, dizler yere baksın.'],
+      [`Koşu drili · karyoka · ${tm?'2 × 10 m (her yöne bir kez)':'2 × 20 m (her yöne bir kez)'}`,'Yana ilerle; arka ayak bir önden bir arkadan çaprazlasın, kalça rahatça dönsün. Koordinasyon ve kalça hareketliliği.']];
+    if(!hard) return {t:'Isınma + koşu drilleri · 12 dk', why:'Kolay koşuda kısa ısınma yeter. Drilleri koşudan önce yap: koşu tekniğini ve ayak basışını düzeltir, sakatlık riskini azaltır. İlk 5 dakikayı en yavaş temponda koş.', items:[
+      [tm?'Yükselt · 3 dk tempolu yürüyüş (bantta 5–6 km/s)':'Yükselt · 3 dk tempolu yürüyüş','Vücut ısınsın, nabız yavaşça yükselsin.'], ...mob, ...act, ...drills,
       ['Koşuya geçiş','Planlanan koşuya çok yavaş başla; ilk 5 dakika en yavaş temponda kal.']]};
     return {t:'Isınma · yaklaşık 20 dk (kaliteli seans)', why:'Zorlu seanstan önce uzun ısınma gerekir: vücut ısısı ve oksijen kullanımı ilk tekrardan önce hazır olmalı.', items:[
       [tm?'Yükselt · 10–12 dk kolay koşu (rahat temponda, bantta)':'Yükselt · 10–12 dk kolay koşu','Konuşabileceğin rahatlıkta; son 2–3 dakikada hafifçe canlan.'], ...mob, ...act,
       ['Aktivasyon · yana squat · 6 / taraf','Ayakları geniş aç, bir dizini bükerek kalçayı o tarafa ve geriye otur, diğer bacak düz. Topuktan iterek ortaya dön.'],
-      [tm?'Hazırla · yerinde diz çekme (A-skip) · 2 × 20 sn':'Hazırla · A-skip · 2 × 20 m','Dizini kalça hizasına kadar çek, ayağı kalçanın altına bas, kolları koşar gibi salla.'],
+      drills[0], drills[1],
       ['Hazırla · pogo zıplama · 2 × 10','Dizleri neredeyse düz tut, sadece ayak bileklerinden küçük ve hızlı zıpla; yere temas kısa olsun.'],
       [tm?'Hazırla · açılma · 4 × 20 sn (bantta hızı kademeli artır, aralarda yavaşlat)':'Hazırla · açılma · 4–6 × 20 sn','Kademeli hızlan, en hızlı noktada yarış temposunun biraz üstüne çık; aralarda 40–60 sn yürü. Sonra 2–3 dk içinde ana bölüme başla.']]};
   }
@@ -517,14 +523,19 @@ function recHTML(res){
     </details>`).join('')}</div>`;
 }
 
-function optStrHTML(eqDay){
-  const eq=eqDay||profile.equip||'none', inj=new Set(profile.injuries||[]);
+function optStrHTML(s){
+  // Kolay koşu günü, ertesi gün zorlu değilse: isteğe bağlı kuvvet. Zemin belirler: dışarıda vücut ağırlığı + pliometri, bantta (salonda) ağırlık.
+  const sf = s.surfDay || (profile.ans||{}).surf || 'out', out = sf!=='tm';
+  const eq = out ? 'none' : (s.eqChosen ? s.eqDay : (profile.equip==='none' ? 'gym' : (profile.equip||'gym'))), inj=new Set(profile.injuries||[]), beg=profile.level==='beg';
   const nm=id=>{ let e=EX[id]; if(!e) return null; if((e.s||[]).some(x=>inj.has(x)) && e.alt && EX[e.alt]) e=EX[e.alt]; return e.n[eq]||e.n.all||e.n.none||Object.values(e.n)[0]; };
-  const list=[['calf','2 × 12/bacak'],['split','2 × 8/bacak'],['sideplank','2 × 30 sn/yön'],['bridgeIso','2 × 30 sn']].map(([id,d])=>{ const n=nm(id); return n?`<li><b>${esc(n)}</b> · ${d}</li>`:''; }).join('');
-  return `<details class="optstr"><summary><span style="flex:1">İsteğe bağlı: 15 dk kuvvet</span><span class="wcn">göster</span></summary>
-    <p class="small" style="margin:8px 0 6px">Koşudan sonra, vaktin ve enerjin varsa. Yarın zorlu antrenman olmadığı için bu gün uygun. Baldır, kalça ve gövde kuvveti sakatlık riskini azaltır ve koşu ekonomisini iyileştirir.</p>
+  const rows = out
+    ? [['squat','2 × 12'],['split','2 × 10/bacak'],['slrdl','2 × 8/bacak'],['calf','3 × 15/bacak'],['pogo','3 × 15 · pliometri'],[beg?'snap':'skater',beg?'3 × 5 · pliometri':'3 × 5/taraf · pliometri'],['sideplank','2 × 30 sn/yön']]
+    : [['squat','3 × 6–8'],['rdl','3 × 8'],['split','2 × 8/bacak'],['calf','3 × 10/bacak (ağır)'],['sideplank','2 × 30 sn/yön']];
+  const list=rows.map(([id,d])=>{ const n=nm(id); return n?`<li><b>${esc(n)}</b> · ${d}</li>`:''; }).join('');
+  return `<details class="optstr"><summary><span style="flex:1">Koşuda kuvvet · yapabilirsen ${out?'(vücut ağırlığı, 15–20 dk)':'(salonda ağırlıkla, 20 dk)'}</span><span class="wcn">göster</span></summary>
+    <p class="small" style="margin:8px 0 6px">${out?'Dışarıda koşuyorsun: koşudan sonra ekipmansız, parkta ya da çimde yap. Sıçramalarda yumuşak in.':'Bantta koşuyorsun, yani salondasın: koşudan sonra ağırlıktan yararlan. Son 2 tekrar zorlasın ama form bozulmasın.'} Yarın zorlu antrenman olmadığı için bu gün uygun. Kuvvet sakatlık riskini azaltır ve koşu ekonomisini iyileştirir.</p>
     <ul class="small" style="margin:0;padding-left:18px">${list}</ul>
-    <p class="tiny mute" style="margin:6px 0 0">Setin sonunda 2–3 tekrar daha yapabilecek zorlukta kal. Bacakların yorgunsa atla; kolay koşu tek başına da yeterli.</p></details>`;
+    <p class="tiny mute" style="margin:6px 0 0">Setin sonunda 2–3 tekrar daha yapabilecek zorlukta kal. Bacakların yorgunsa atla; haftanın zorunlu kuvvet dozu planında ayrıca var.</p></details>`;
 }
 /* Beslenme ve sıvı: antrenman türü ve süresine göre (ACSM/AND/DC 2016, Jeukendrup 2014, ISSN 2017) */
 function fuelHTML(s){
@@ -564,7 +575,7 @@ function sessionHTML(s, big, inCard){
         <div>${x.pair?'<span class="pl">↳ Eşli set (kontrast)</span>':''}<b>${esc(x.name)}</b>${x.swapped?`<div class="tiny warn">↻ ${esc(x.swapped)}</div>`:''}${x.cue?`<div class="tiny mute">${esc(x.cue)}</div>`:''}${x.note?`<div class="tiny mute">${esc(x.note)}</div>`:''}</div>
         <div class="dose"><b>${esc(x.sets)} × ${esc(x.reps)}</b>${x.load?`<span class="ld">${esc(x.load)}${x.loadEst?' *':''}</span>`:''}${x.rest?`<span class="tiny mute">${esc(x.rest)}</span>`:''}</div>
       </div>`).join('')}</div>`:''}
-    ${s.optStr?optStrHTML(s.eqDay):''}
+    ${s.optStr?optStrHTML(s):''}
     ${coolHTML(s)}
     ${fuelHTML(s)}`;
 }

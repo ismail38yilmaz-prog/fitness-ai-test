@@ -48,6 +48,12 @@ const EX = {
   farmer:  {n:{all:'Farmer walk (kettlebell taşıma)'},s:[],c:'Dik dur, omuzlar geride, kısa ve hızlı adımlar; kavrama kuvveti ve gövde.'},
   kbswing: {n:{all:'Kettlebell swing (iki el)'},s:['lowback'],alt:'hipthrust',c:'Squat değil menteşe: kalçayı geri it, sonra patlayıcı şekilde öne it; kollar sadece taşır.'},
   slbal:   {n:{all:'Tek bacak denge (yastık/BOSU üstünde ya da gözler kapalı)'},s:['ankle'],alt:'ankle',c:'Diz hafif bükülü, pelvis düz; ayak bileği küçük düzeltmelerle dengeyi tutar.'},
+  // Koşu drilleri
+  askip:   {n:{all:'A-skip'},s:[],c:'Dizi kalça hizasına çek, ayağı kalçanın altına aktif bas; kollar koşar gibi.'},
+  bskip:   {n:{all:'B-skip'},s:['hamstring'],alt:'askip',c:'A-skip gibi başla, bacağı öne açıp pençe gibi geriye çekerek bas.'},
+  highknee:{n:{all:'Diz çekme (high knees)'},s:[],c:'Hızlı ve kısa temaslar, gövde dik, dizler kalça hizasına.'},
+  buttkick:{n:{all:'Topuk kalçaya (butt kicks)'},s:[],c:'Topuğu kalçaya doğru hızlı çek, dizler aşağı baksın.'},
+  carioca: {n:{all:'Karyoka (yan çapraz adım)'},s:[],c:'Yana ilerle; arka ayak bir önden bir arkadan çaprazlasın, kalça dönsün.'},
   // Pliometri
   broad:   {n:{all:'Durarak uzun atlama (broad jump)'},s:['knee'],alt:'snap',c:'Kolları savur, iki ayakla yumuşak iniş; her tekrar arası dur.'},
   snap:    {n:{all:'Snap-down (yumuşak iniş drili)'},s:[],c:'Sessiz iniş, dizler dışa, kalça geride.'},
@@ -247,8 +253,11 @@ const BRANCHES = [
     R_EASY:{name:'Kolay koşu',kind:'easy',cat:'run',build:(c,i)=>({rpe:'3–4',dur:'',lines:[
       ...(runWalk(c) ? rwLines(c,i,false) : [`${i.km} km rahat tempo${kmMin(c,i.km)}, konuşabilecek kadar rahat.`,
       ...easyTargets(c), surfOf(c)==='both'?'Kolay koşuları mümkünse dışarıda yap: değişen zemin ayak bileğini ve baldırı gerçek koşuya hazırlar. Interval ve test bantta daha kontrollüdür.':'']),
-      i.withStr?'Koşudan sonra 20–25 dk kısa kuvvet bloğu (haftada ayrı kuvvet günü olmadığı için).':'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
-      ex: i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
+      i.withStr ? (surfOf(c)==='out' ? 'Koşudan sonra 20 dk vücut ağırlığıyla kuvvet ve pliometri: ekipman gerekmez, parkta ya da çimde yap. Sıçramalarda yumuşak in.' : 'Koşudan sonra 20–25 dk salonda ağırlıkla kuvvet bloğu (bant günü salondasın: ağırlıktan yararlan). Son 2 tekrar zorlasın ama form bozulmasın.') : 'Sonrası 5 dk ayak bileği ve kalça mobilitesi.'],
+      ex: i.withStr && surfOf(c)==='out' ? [R('squat',2,'12','45 sn','Tempolu: 3 sn iniş'),R('split',2,'10/bacak','45 sn'),R('slrdl',2,'8/bacak','45 sn'),R('calf',3,'15/bacak','30 sn'),
+            R('pogo',3,'15','45 sn','Pliometri · kısa yer teması'), c.p.level==='beg' ? R('snap',3,'5','45 sn','Pliometri · yumuşak iniş') : R('skater',3,'5/taraf','45 sn','Pliometri · tek bacağa iniş, diz kontrolü'),
+            R('sideplank',2,'30 sn/yön','30 sn'),R('push',2,'8–12','45 sn','Üst vücut (sağlık ve duruş)')]
+        : i.withStr ? [R('split',2,'8/bacak','60 sn'),R('rdl',2,'8','60 sn'),R('calf',3,'12/bacak','45 sn'),R('sideplank',2,'30 sn/yön','30 sn'),R('row',2,'10','45 sn','Üst vücut (sağlık ve duruş) · 2–3 tekrar daha yapabilecek kadar ağırlık'),R('push',2,'10','45 sn','Üst vücut (sağlık) · 2–3 tekrar daha yapabilecek kadar ağırlık')] : []})},
     R_EASYH:{name:'Kolay koşu + tepe sprintleri',kind:'mod',cat:'run',stress:['achilles','hamstring'],alt:'R_EASY',build:(c,i)=>({rpe:'3–4',lines:[
       `1. adım · Kolay koşu: ${i.km} km${kmMin(c,i.km)}.`, ...easyTargets(c),
       (()=>{ const ek=c.p.zt&&c.p.zt.v1 ? c.p.zt.v1 : (c.paces ? Math.max(...String(kmhTxt(c.paces.E)).replace(/,/g,'.').split('–').map(Number).filter(x=>x>0)) : null);
