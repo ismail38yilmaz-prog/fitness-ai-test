@@ -320,7 +320,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
 const GENERIC = {
   X_EASY:{name:'Kolay antrenman (kendi kaydın)',kind:'easy',cat:'run',build:()=>({rpe:'3–4',lines:['Programın dışında yaptığın kolay antrenman.']})},
   X_HARD:{name:'Zorlu koşu (kendi kaydın)',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın zorlu koşu (interval, eşik, yarış ya da uzun koşu).']})},
-  X_TEST:{name:'Koşu seviye testi',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Kademeli koşu bandı testi yapıldı. Sonuçlar tempolarına ve nabız bölgelerine işlendi.']})},
+  X_TEST:{name:'VO₂max ve eşik testi',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Kademeli koşu bandı testi yapıldı. Sonuçlar tempolarına ve nabız bölgelerine işlendi.']})},
   X_STR:{name:'Ağır kuvvet (kendi kaydın)',kind:'mod',cat:'strength',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın ağır kuvvet antrenmanı (örn. deadlift, squat).']})},
   EXT_MATCH:{name:'Maç / etkinlik',kind:'hard',cat:'match',build:()=>({rpe:'8',lines:['Bugün yüksek yoğunluklu bir maç ya da etkinliğin var; bu da antrenman sayılır.','Öncesinde 15–20 dk dinamik ısınma, sonrasında sıvı ve karbonhidrat + protein.']})}
 };

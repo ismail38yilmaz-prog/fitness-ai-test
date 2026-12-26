@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="26.12.2026 07:44">
+<meta name="build" content="26.12.2026 09:07">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -1570,7 +1570,7 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
 const GENERIC = {
   X_EASY:{name:'Kolay antrenman (kendi kaydın)',kind:'easy',cat:'run',build:()=>({rpe:'3–4',lines:['Programın dışında yaptığın kolay antrenman.']})},
   X_HARD:{name:'Zorlu koşu (kendi kaydın)',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın zorlu koşu (interval, eşik, yarış ya da uzun koşu).']})},
-  X_TEST:{name:'Koşu seviye testi',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Kademeli koşu bandı testi yapıldı. Sonuçlar tempolarına ve nabız bölgelerine işlendi.']})},
+  X_TEST:{name:'VO₂max ve eşik testi',kind:'hard',cat:'run',build:()=>({rpe:'7–8',lines:['Kademeli koşu bandı testi yapıldı. Sonuçlar tempolarına ve nabız bölgelerine işlendi.']})},
   X_STR:{name:'Ağır kuvvet (kendi kaydın)',kind:'mod',cat:'strength',build:()=>({rpe:'7–8',lines:['Programın dışında yaptığın ağır kuvvet antrenmanı (örn. deadlift, squat).']})},
   EXT_MATCH:{name:'Maç / etkinlik',kind:'hard',cat:'match',build:()=>({rpe:'8',lines:['Bugün yüksek yoğunluklu bir maç ya da etkinliğin var; bu da antrenman sayılır.','Öncesinde 15–20 dk dinamik ısınma, sonrasında sıvı ve karbonhidrat + protein.']})}
 };
@@ -4141,7 +4141,7 @@ const DRAWER = [
     ['hist','Geçmiş testler','Ölçümlerinin gelişimi','<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>']]],
   ['Antrenman', [
     ['a:grOpen','Koşuyu kaydet (GPS)','Saatin yoksa telefonla mesafe ve tempo','<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/>'],
-    ['a:ztOpen','Koşu seviye testi','Koşu bandında tempo ve nabız bölgeni bul','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
+    ['a:ztOpen','VO₂max ve eşik testi','Seviye testi: bantta tahmini VO₂max, tempo ve nabız bölgelerin','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
     ['a:gpStart','Rehberli antrenman','Bugünün seansı adım adım, dinlenme sayacıyla','<path d="M6 4l14 8-14 8z"/>'],
     ['a:qcStart','Hızlı check-in','Uyku, ağrı, enerji: 20 saniye','<path d="M5 12l4 4 10-10"/>'],
     ['week','Bu haftayı düzenle','Maç, meşgul ve boş günler','<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
@@ -4167,7 +4167,7 @@ function renderMenu(){
   const ic=(k,fb)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[DRAWER_IC[k]]||fb||''}</svg>`;
   const tiles=[['acts','Antrenmanlarım','Koşular ve testler','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],
     ['an','3D analiz','Kamerayla form','<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>'],
-    ['a:ztOpen','Seviye testi','Tempo ve nabız','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
+    ['a:ztOpen','VO₂max testi','Tempo ve nabız','<path d="M3 20h18M5 16l4-4 3 3 7-8"/>'],
     ['races','Yarışlar','Hedef yarış seç','<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>']];
   const skip=new Set(['races','a:ztOpen','a:grOpen']);
   el.innerHTML = `<div class="mhead"><button class="mprof" data-dm="prof"><span class="mav">${esc(ini)}</span><span class="mpt"><b>${esc(nm)}</b><small>${esc([branch().name,lv].filter(Boolean).join(', '))}</small></span><span class="mch">Profil</span></button></div>
@@ -5507,8 +5507,15 @@ function renderZT(){
     const z=profile.zt;
     el.innerHTML=css+`<div class="zt"><div class="card">
       <div class="zhero" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 40%,#111113 100%),url(${V4('seviye-testi-hero')})"></div>
-      <h2>Koşu seviye testi</h2>
-      <p class="small mute" style="margin:0">Süren ya da temponu bilmen gerekmiyor. 20–30 dakikalık kademeli bir testle kolay temponu, eşik temponu${'' } ve saatin varsa nabız bölgelerini buluyoruz. Plandaki bütün tempolar bu sonuca göre ayarlanır.</p>
+      <p class="tiny mute" style="margin:0 0 2px">Seviye testi · bantta kademeli test</p>
+      <h2>VO₂max ve eşik testi</h2>
+      <p class="small mute" style="margin:0">Süren ya da temponu bilmen gerekmiyor. 20–30 dakikalık kademeli bir testle kolay temponu, eşik temponu, <b>tahmini VO₂max</b> değerini ve saatin varsa nabız bölgelerini buluyoruz. Plandaki bütün tempolar bu sonuca göre ayarlanır.</p>
+      <details class="ztgl"><summary>Bu terimler ne demek?</summary>
+        <p><b>VO₂max:</b> Vücudunun bir dakikada kullanabildiği en yüksek oksijen miktarı (ml/kg/dk). Dayanıklılığın “motor hacmi” gibidir; yüksek olan daha hızlı ve daha uzun koşar.</p>
+        <p><b>Eşik (laktat eşiği):</b> Yorgunluğun hızla birikmeye başladığı tempo. Bu tempoyu yükselttikçe 10K ve yarı maratonda daha hızlı koşarsın.</p>
+        <p><b>Kademeli test:</b> Hızın birkaç dakikada bir artırıldığı test. Laboratuvardaki VO₂max testi de böyle yapılır ama yüz maskesiyle oksijen ölçülür ve tükenene kadar sürer. Bu test maskesiz ve tükenene kadar zorlamadan yapılır; VO₂max değerini koştuğun hızlardan <b>tahmin eder</b>.</p>
+        <p><b>Cooper testi:</b> 12 dakikada koşabildiğin en uzun mesafeyi ölçen saha testi; sonuçtan VO₂max tahmin edilir. Bizim testimiz bantta yapılır, sona kadar tam efor istemez ve nabız bölgelerini de verir.</p>
+      </details>
       ${z&&(profile.ztHist||[]).slice(-1)[0]?.res?`<button class="btn" style="width:100%;margin-top:12px" data-act="ztShowLast">Son test sonucunu gör (${esc(z.date)})</button>`:''}${z?`<div class="banner info" style="margin-top:12px">Son testin: <b>${esc(z.date)}</b>. Kondisyonun geliştikçe bölgelerin değişir; testi 6–8 haftada bir tekrarla.</div>`:''}
       <h3 style="font-size:16px;margin:16px 0 4px">En doğru sonuç koşu bandında</h3>
       <div class="stp">
@@ -5593,7 +5600,7 @@ function renderZT(){
         ${r.hr1?`<div><span>Zone 2 nabız</span><b>${Math.round(r.hr1*0.9)}–${r.hr1}</b><span>atım/dk</span></div>`:''}
         ${r.hr2?`<div><span>Eşik nabız</span><b>${r.hr2-3}–${r.hr2+3}</b><span>atım/dk</span></div>`:''}
       </div>
-      ${(()=>{ const VO2=v=>-4.60+0.182258*v+0.000104*v*v, vd=VO2(mpm(r.v2))/0.88; return `<p class="small" style="margin:8px 0 4px"><b>Bu sonuçla tahmini derecelerin</b> (o mesafeye antrenmanlı olduğunda):</p><div class="res" style="grid-template-columns:repeat(3,1fr)">${[[5000,'5K'],[10000,'10K'],[21097,'Yarı maraton']].map(([m,l])=>`<div><span>${l}</span><b style="font-size:17px">${fmtMin(racePredict(vd,m))}</b></div>`).join('')}</div>`; })()}
+      ${(()=>{ const VO2=v=>-4.60+0.182258*v+0.000104*v*v, vd=VO2(mpm(r.v2))/0.88; return `<div class="vo2b"><span>Tahmini VO₂max</span><b>${Math.round(vd)}</b><small>ml/kg/dk · eşik hızından hesaplandı (Daniels VDOT yöntemi). Laboratuvar ölçümü değildir.</small></div><p class="small" style="margin:8px 0 4px"><b>Bu sonuçla tahmini derecelerin</b> (o mesafeye antrenmanlı olduğunda):</p><div class="res" style="grid-template-columns:repeat(3,1fr)">${[[5000,'5K'],[10000,'10K'],[21097,'Yarı maraton']].map(([m,l])=>`<div><span>${l}</span><b style="font-size:17px">${fmtMin(racePredict(vd,m))}</b></div>`).join('')}</div>`; })()}
       ${tbl}
       ${r.notes.map(n=>`<p class="small" style="margin:6px 0">${esc(n)}</p>`).join('')}
       <p class="tiny mute" style="margin:8px 0 0">Yöntem: kademeli test + konuşma testi (Foster ve ark.) ve 0–10 zorluk ölçeği (Borg CR10). Rahat konuşabildiğin son kademe 1. eşiğe, "emin değilim" kademesi 2. eşiğe yakındır; koşucularda zorluk 4 civarı 2 mmol/L, 6,5 civarı 4 mmol/L laktata karşılık gelir (Dantas ve ark.). Laboratuvar laktat testi kadar kesin değildir; sonuç bir tahmindir.</p>
@@ -5709,7 +5716,7 @@ function ztSaveResult(){ /* sonuç hesaplanınca otomatik kalıcı kayıt: profi
   try{ const st=ZT.stages||[], hrs=st.map(x=>+x.hr).filter(x=>x>40), start=ZT.startISO||(r.date+'T12:00:00.000Z');
     const minutes=Math.round((ZT.warm||300)/60 + st.length*(ZT.stage||180)/60);
     const dist=Math.round(((ZT.warm||300)*5/3600 + st.reduce((a,x)=>a+(+x.kmh||0)*(ZT.stage||180)/3600,0))*100)/100;
-    const rec={date:r.date, start, name:'Koşu seviye testi', minutes, distKm:dist, avgHr:hrs.length?Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):null, maxHr:r.hrPeak||null, rpe:8, load:8*minutes, source:'test'};
+    const rec={date:r.date, start, name:'VO₂max ve eşik testi', minutes, distKm:dist, avgHr:hrs.length?Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):null, maxHr:r.hrPeak||null, rpe:8, load:8*minutes, source:'test'};
     const list=(Store.get('sessions',[])||[]).filter(x=>!(x.source==='test' && x.date===r.date)); list.unshift(rec); list.sort((x,y)=>String(y.start).localeCompare(String(x.start))); Store.set('sessions', list.slice(0,1000)); }catch(e){}
   try{ renderPlan(); renderToday(); }catch(e){}
 }
@@ -5818,7 +5825,7 @@ function workingShow(title, steps, ms){
 function ztApply(){ go('plan'); }
 function ztShowDate(dt){ const h=(profile.ztHist||[]).find(t=>t.date===dt); if(!h||!h.res) return toast('Bu testin ayrıntısı kayıtlı değil.'); ZT.res=h.res; ZT.stages=h.stages||[]; ZT.watch=h.watch; ZT.fresh=false; ZT.phase='res'; renderZT(); go('ztest'); }
 const ACTS={sel:null};
-const SRC={gps:['GPS koşusu','G'],bant:['Bant koşusu','B'],test:['Seviye testi','T'],dosya:['Saat kaydı','S'],rehber:['Rehberli','R'],manual:['Elle girildi','E'],'koç':['Koça söylendi','K'],strava:['Strava','S'],live:['Canlı kayıt','C']};
+const SRC={gps:['GPS koşusu','G'],bant:['Bant koşusu','B'],test:['VO₂max ve eşik testi','T'],dosya:['Saat kaydı','S'],rehber:['Rehberli','R'],manual:['Elle girildi','E'],'koç':['Koça söylendi','K'],strava:['Strava','S'],live:['Canlı kayıt','C']};
 function actList(){ return (Store.get('sessions',[])||[]).slice().sort((x,y)=>String(y.start||y.date).localeCompare(String(x.start||x.date))); }
 function trDate(iso){ try{ return new Date(iso.length<=10?iso+'T12:00':iso).toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'}); }catch(e){ return iso; } }
 function fmtDur(min){ min=Math.round(min||0); return min>=60?`${Math.floor(min/60)} sa ${min%60} dk`:`${min} dk`; }
@@ -7232,6 +7239,11 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .gdays .cur{border-color:#55555c}.gdays .rec{border-color:#E10A23;background:rgba(225,10,35,.12)}.gdays .rec small{color:#FF6B7A;font-weight:700}.gdays .off{opacity:.45}
 .gadv p{font-size:14px;margin:0 0 10px;color:#D6D6DB}.gadv .btn{width:100%;margin-bottom:12px}
 .gtodo{margin:0;padding-left:18px;font-size:13.5px;color:#C9C9CF}.gtodo li{margin:6px 0}.gtodo b{color:#fff}
+.ztgl{margin:12px 0 0;background:#1A1A1D;border:1px solid #26262A;border-radius:12px;padding:10px 12px}
+.ztgl summary{cursor:pointer;font-weight:650;font-size:14px;color:#fff;list-style:none}.ztgl summary::after{content:" +";color:#E10A23}.ztgl[open] summary::after{content:" −"}
+.ztgl p{font-size:13px;color:#C9C9CF;margin:8px 0 0}.ztgl b{color:#fff}
+.vo2b{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;margin:12px 0 6px;padding:12px 14px;border-radius:14px;background:rgba(225,10,35,.1);border:1px solid rgba(225,10,35,.35)}
+.vo2b span{grid-column:1/-1;font-size:12.5px;color:#C9C9CF}.vo2b b{font:800 30px Archivo,sans-serif;color:#fff}.vo2b small{font-size:11.5px;color:#A8A8AF}
 </style>
 </body>
 </html>
