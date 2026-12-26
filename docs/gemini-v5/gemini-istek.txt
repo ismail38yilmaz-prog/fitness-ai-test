@@ -1,0 +1,72 @@
+FORMCOACH · GEMINI GÖRSEL İSTEĞİ (v5): KOŞU DRİLLERİ, KUVVET HAREKETLERİ, PARKUR İKONLARI
+Tarih: 2026-12-26
+
+Bu isteği önceki FormCoach v4 paketiyle (kurallar.txt) aynı tasarım dilinde hazırla. Uygulamanın çalışma düzenine, kodlarına ve metinlerine dokunma; yalnızca görsel üret.
+
+====================================================================
+1. ORTAK STİL (her görselde aynı)
+====================================================================
+- AYNI MANKEN: Bütün figür görsellerinde birebir aynı manken olacak. Önce bu mankeni tanımla ve her görselde aynısını kullan: erkek, yaklaşık 178 cm, ince-atletik koşucu yapısı (kaslı ama iri değil), aynı vücut oranları, aynı kıyafet, aynı ayakkabı, aynı grafit ton. Görseller arasında boy, kas yapısı, kıyafet ya da renk değişmesin.
+- Figür: Yüzsüz, mat grafit (#2A2A2E) 3B manken / atlet figürü. Yüz hatları, saç, logo, marka, yazı ve rakam YOK. Gerçekçi insan oranları, atletik ama abartısız vücut.
+- Kıyafet: Düz siyah koşu tişörtü ve şort, siyah koşu ayakkabısı; ayakkabı tabanında ince kırmızı (#E10A23) şerit.
+- Vurgu: Hareketin çalıştırdığı ana kas grubu üzerinde hafif, yarı saydam kırmızı (#E10A23) parıltı. Başka renk kullanma.
+- Işık: Karanlık stüdyo, üstten ve yandan yumuşak kenar ışığı (rim light). Sinematik ama sade.
+- Arka plan: ŞEFFAF PNG. Figürün altında çok silik yumuşak gölge.
+- Boyut: 1024×1024 PNG, her kenarda %10 boşluk. Figür kadrajın ortasında, ayaklar görünür, hiçbir uzuv kesilmesin.
+- Açı: Hareketin en net anlaşıldığı açı (aşağıda her hareket için belirtildi). Hafif yukarıdan değil, göz hizasından.
+- Hareket anı: Hareketin EN ÖNEMLİ pozisyonu donmuş hâlde (aşağıda tarif edildi). Hareket bulanıklığı yok.
+- Ekipman: Gerektiğinde mat siyah barbell, dambıl, kettlebell, basamak/bank; üzerinde kırmızı ince detay olabilir. Marka yok.
+
+ÇOK ÖNEMLİ, TEKNİK DOĞRULUK: Bu görseller kullanıcıya hareketin nasıl yapılacağını gösterecek. Yanlış teknik sakatlık riskidir. Her hareketi aşağıdaki tarife birebir uy:
+- Diz ayak ucunun önüne ya da içine kaçmasın (squat ve lunge türlerinde diz ayak ucu yönünde).
+- Sırt nötr: kambur ya da aşırı çukur bel yok.
+- Koşu drillerinde gövde dik, kollar koşudaki gibi dirsekten yaklaşık 90° bükülü ve bacaklarla çapraz çalışıyor (sağ diz önde → sol kol önde).
+
+====================================================================
+2. KOŞU DRİLLERİ (5 görsel · yandan görünüm)
+====================================================================
+dril-askip.png      | A-skip: Sağ diz kalça hizasına kadar kalkmış, sağ ayak bileği kalkık (ayak ucu yukarı), sağ ayak sol dizin hizasında. Sol ayak yere tam kalçanın altında, ayak önüyle basıyor, sol topuk hafif yerden yukarıda. Sol kol önde, sağ kol arkada. Vurgu: kalça fleksörü ve baldır.
+dril-bskip.png      | B-skip: Sağ bacak önde neredeyse düz uzanmış (diz hafif bükük), ayak yerden diz yüksekliğinde; bacağın aşağı ve geriye "pençe" gibi çekileceği an. Sol ayak kalçanın altında ayak önüyle yerde. Kollar çapraz. Vurgu: arka bacak (hamstring).
+dril-diz-cekme.png  | Diz çekme (high knees): A-skip'e benzer ama daha dik ve hızlı: sağ diz kalça hizasında, uyluk yere paralel, gövde tam dik, sol ayak ön ayakla yerde, kollar hızlı çapraz salınımda. Vurgu: kalça fleksörü.
+dril-topuk.png      | Topuk kalçaya (butt kicks): Sağ topuk kalçaya değecek kadar yukarı çekilmiş, sağ diz yere doğru bakıyor (öne fırlamıyor), sol ayak ön ayakla yerde, gövde dik, kollar çapraz. Vurgu: arka bacak.
+dril-karyoka.png    | Karyoka: ÖNDEN görünüm. Figür sağa doğru yan yan ilerliyor; sol bacak sağ bacağın ÖNÜNDEN çaprazlamış, kalça bacakla birlikte dönmüş, omuzlar öne bakıyor ve sabit, kollar yanlarda dengede açık. Vurgu: kalça.
+
+====================================================================
+3. VÜCUT AĞIRLIĞI KUVVET VE PLİOMETRİ (9 görsel · dışarıda yapılan blok)
+====================================================================
+kv-squat.png        | Tempolu squat (vücut ağırlığı): YANDAN-ÇAPRAZ (3/4) görünüm. En alt pozisyon: uyluklar yere paralel, kalça geride, gövde hafif öne eğik ama sırt düz, topuklar yerde, dizler ayak uçları yönünde, kollar dengede öne uzatılmış. Vurgu: ön bacak ve kalça.
+kv-split-ag.png     | Bulgarian split squat (ağırlıksız): YANDAN. Arka ayağın üstü diz yüksekliğinde bir bank/basamağın üstünde. Ön diz yaklaşık 90° bükülü ve ayak ucu hizasında, arka diz yere yakın, gövde dik ya da hafif öne, eller belde. Vurgu: ön bacak kalça ve uyluk.
+kv-tekrdl.png       | Tek bacak RDL (vücut ağırlığı): YANDAN. Sol bacak üstünde duruyor (diz hafif bükük), gövde kalçadan öne menteşe yapmış ve yere neredeyse paralel, sağ bacak arkaya düz uzanmış, gövdeyle tek çizgi. Pelvis düz (dönmemiş), sırt düz, kollar aşağı sarkık. Vurgu: arka bacak ve kalça.
+kv-calf-basamak.png | Tek bacak calf raise (basamakta): YANDAN. Sağ ayağın ön kısmı basamağın kenarında, topuk en üst noktaya yükselmiş (ayak ucunda), sol ayak sağ bileğin arkasına takılı, bir el duvara hafifçe dayalı. Vurgu: baldır.
+kv-pogo.png         | Pogo sıçrama: YANDAN. Figür yerden birkaç santim havada, dizler neredeyse düz (çok az bükük), ayak bilekleri gergin, ayak uçları aşağıda, gövde dik, kollar yanlarda hafif bükük. Vurgu: baldır ve aşil.
+kv-skater.png       | Yan skater sıçraması: ÖNDEN. Figür sağ bacağın üstüne yana doğru inmiş: sağ diz bükük ve ayak ucu yönünde (içe kaçmıyor), sol bacak sağ bacağın arkasından çapraz geçmiş, yere değmiyor, gövde hafif öne, kollar dengede (sol kol önde). Vurgu: kalça yan kası ve uyluk.
+kv-snap.png         | Snap-down (yumuşak iniş): YANDAN-ÇAPRAZ. Yarım çömelme iniş pozisyonu: iki ayak omuz genişliğinde yerde, dizler bükük ve ayak uçları yönünde, kalça geride, gövde öne eğik ama sırt düz, kollar geriye savrulmuş. Vurgu: kalça ve uyluk.
+kv-sideplank.png    | Side plank: ÖNDEN-ÇAPRAZ. Sağ dirsek omzun tam altında yerde, ayaklar üst üste, omuz-kalça-ayak tek düz çizgi (kalça aşağı sarkmıyor), sol el belde. Vurgu: gövde yan kası ve kalça.
+kv-sinav.png        | Şınav: YANDAN. Alt pozisyon: göğüs yere yakın, dirsekler gövdeye yaklaşık 45° açıyla, baş-gövde-ayak tek düz çizgi, eller omuz altında. Vurgu: göğüs ve kol arkası.
+
+====================================================================
+4. SALONDA AĞIRLIKLI KUVVET (6 görsel · bant günü blok)
+====================================================================
+kg-backsquat.png    | Back squat (barbell): YANDAN-ÇAPRAZ. Barbell üst sırtta (boyunda değil), eller barı omuzdan biraz geniş tutuyor. En alt pozisyon: uyluklar yere paralel, dizler ayak ucu yönünde, topuklar yerde, göğüs açık, sırt düz. Vurgu: uyluk ve kalça.
+kg-rdl.png          | Romanian deadlift (barbell): YANDAN. Bar uyluklara yakın, dizin hemen altında; dizler hafif bükük, kalça geride, gövde yaklaşık 45° öne menteşe, sırt düz, omuzlar geride, kollar düz. Vurgu: arka bacak ve kalça.
+kg-split-dambil.png | Bulgarian split squat (dambıl): kv-split-ag ile aynı pozisyon, iki elde yanlarda birer dambıl. Vurgu: ön bacak.
+kg-calf.png         | Ağırlıklı tek bacak calf raise: kv-calf-basamak ile aynı, serbest elde dambıl. Vurgu: baldır.
+kg-row.png          | Kablo row (oturarak): YANDAN. Figür oturmuş, dizler hafif bükük, gövde dik, kablo tutamacı karnına çekilmiş, dirsekler gövdeye yakın ve geride, kürek kemikleri sıkışmış. Vurgu: sırt.
+kg-bench.png        | Bench press: YANDAN. Figür sırt üstü bankta, ayaklar yerde, bar göğsün alt kısmına inmiş, dirsekler gövdeye yaklaşık 45°, bilekler düz. Vurgu: göğüs.
+
+====================================================================
+5. İKONLAR (4 görsel · v4 ikon stili, figür yok)
+====================================================================
+v4 3B ikon setiyle aynı stil: mat siyah/grafit nesne, ince kırmızı vurgu, şeffaf PNG, 1024×1024, %10 boşluk, yazı yok.
+tur-yaris.png       | Yarış temposu: kırmızı ince şeritli bitiş çizgisi kemeri ve önünde mat siyah yarış numarası (numara boş, rakam yok).
+parkur-duz.png      | Düz parkur: uzaklaşan, tamamen düz, mat siyah koşu yolu şeridi; ortada ince kırmızı çizgi.
+parkur-dalgali.png  | İnişli çıkışlı parkur: hafif dalgalanan mat siyah yol şeridi (2 yumuşak tepe); ortada ince kırmızı çizgi.
+parkur-tepeli.png   | Tepeli parkur / patika: dik yokuşa tırmanan dar, mat siyah patika; tepede küçük kırmızı bayrak.
+
+====================================================================
+6. TESLİM
+====================================================================
+- Toplam 24 PNG. Dosya adları birebir yukarıdaki gibi (küçük harf, Türkçe karakter yok).
+- Hepsini tek bir ZIP'te ver; içine her dosyanın adı, boyutu ve tek satırlık açıklamasını içeren liste.txt ekle.
+- Her figür görselinde aynı manken kullanılsın; set bir bütün gibi görünsün.
+- Teslimden önce her hareket görselini yukarıdaki tarife göre kontrol et: diz yönü, sırt düzlüğü, kol-bacak çaprazlığı.
