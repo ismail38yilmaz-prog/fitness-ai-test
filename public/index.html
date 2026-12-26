@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="25.12.2026 22:26">
+<meta name="build" content="26.12.2026 07:44">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -548,12 +548,12 @@ const EX = {
 const LV = {beg:0,int:1,adv:2};
 /* Yaklaşan yarışlar: elle derlenir ve kaynakla doğrulanır. st: 'teyitli' (resmi duyuru) | 'tahmini' (geçmiş yıllara göre, tarih açıklanmadı) */
 const RACES = [
-  {id:'runtalya27', name:'Runtalya Antalya Maratonu', city:'Antalya', date:'2027-04-04', dists:['42.2','21.1','10','5'], st:'tahmini', note:'Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.'},
-  {id:'izmir27', name:'Maraton İzmir', city:'İzmir', date:'2027-04-11', dists:['42.2'], st:'teyitli', note:'Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.'},
-  {id:'istyari27', name:'İstanbul Yarı Maratonu', city:'İstanbul', date:'2027-04-18', dists:['21.1','10'], st:'teyitli', note:'Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.'},
-  {id:'cappa27', name:'Salomon Cappadocia Magic Trails', city:'Ürgüp, Nevşehir', date:'2027-10-14', dists:['trail'], st:'teyitli', trail:'14K, 38K, 63K, 119K patika', note:'14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.'},
-  {id:'istmar27', name:'İstanbul Maratonu', city:'İstanbul', date:'2027-11-07', dists:['42.2','10'], st:'tahmini', note:'Genelde kasımın ilk pazarı; kıtalararası parkur.'},
-  {id:'mersin27', name:'Mersin Maratonu', city:'Mersin', date:'2027-12-12', dists:['42.2','10'], st:'tahmini', note:'2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.'}
+  {id:'runtalya27', name:'Runtalya Antalya Maratonu', city:'Antalya', date:'2027-04-04', dists:['42.2','21.1','10','5'], st:'tahmini', prof:{t:'duz',n:'Sahil boyunca büyük ölçüde düz; nisan sıcaklığına dikkat.'}, note:'Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.'},
+  {id:'izmir27', name:'Maraton İzmir', city:'İzmir', date:'2027-04-11', dists:['42.2'], st:'teyitli', prof:{t:'duz',n:'Körfez kıyısında düz parkur; rüzgâr etkili olabilir.'}, note:'Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.'},
+  {id:'istyari27', name:'İstanbul Yarı Maratonu', city:'İstanbul', date:'2027-04-18', dists:['21.1','10'], st:'teyitli', prof:{t:'duz',n:'Deniz seviyesinde, rakım farkı yok denecek kadar az: hızlı parkur.'}, note:'Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.'},
+  {id:'cappa27', name:'Salomon Cappadocia Magic Trails', city:'Ürgüp, Nevşehir', date:'2027-10-14', dists:['trail'], st:'teyitli', prof:{t:'tepeli',n:'Patika: uzun tırmanışlar ve teknik inişler.'}, trail:'14K, 38K, 63K, 119K patika', note:'14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.'},
+  {id:'istmar27', name:'İstanbul Maratonu', city:'İstanbul', date:'2027-11-07', dists:['42.2','10'], st:'tahmini', prof:{t:'dalgali',n:'Köprü geçişi ve Sultanahmet’e çıkan bitiş yokuşu; toplam tırmanış yaklaşık 250 m.'}, note:'Genelde kasımın ilk pazarı; kıtalararası parkur.'},
+  {id:'mersin27', name:'Mersin Maratonu', city:'Mersin', date:'2027-12-12', dists:['42.2','10'], st:'tahmini', prof:{t:'duz',n:'Sahil yolunda düz parkur.'}, note:'2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.'}
 ];
 const RACES_UPDATED = '2026-12-24';
 const DIST_NAME = {'5':'5K','10':'10K','21.1':'Yarı maraton','42.2':'Maraton'};
@@ -633,6 +633,9 @@ function paceLine(c, label, pace, tail=''){
 
 
 /* Koş-yürü: yeni başlayan ya da ara vermiş koşucu. Tempo yerine nabız esas alınır, koşu bölümleri haftalar içinde uzar. */
+const PROF_NAME = {duz:'Düz',dalgali:'İnişli çıkışlı',tepeli:'Tepeli'};
+function raceProf(p){ const r=p&&p.race; if(!r) return null; if(r.prof) return r.prof; const x=(typeof RACES!=='undefined'?RACES:[]).find(z=>z.id===r.id); return x&&x.prof || null; }
+const hillyRace = c => { const pr=raceProf(c.p); return !!(pr && pr.t!=='duz') || (c.p.race && c.p.race.dist==='trail'); };
 const runWalk = c => c.b && c.b.id==='running' && (c.p.level==='beg' || (c.p.ans && c.p.ans.recent==='no') || +((c.p.ans||{}).km||99) < 10);
 const rwWeek = c => { const sd=c.p.startDate; if(!sd||sd==='2000-01-01') return 0; return Math.max(0, Math.floor((Date.now()-new Date(sd+'T00:00').getTime())/(7*864e5))); };
 const RW_STEPS = ['2 dk koş / 1 dk yürü','3 dk koş / 1 dk yürü','4 dk koş / 1 dk yürü','6 dk koş / 1 dk yürü','8 dk koş / 1 dk yürü','10 dk koş / 1 dk yürü'];
@@ -668,6 +671,12 @@ const BRANCHES = [
     int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
     adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
+  adjust(c,list){ const pr=raceProf(c.p), n=Math.min(6,Math.max(2,+c.p.days||3));
+    // 5 ve daha az günde haftada en fazla 3 zorlu (ya da zorluya yakın) seans: yoksa iki zorlu gün yan yana gelir
+    const HL=['R_LONG','R_THR','R_INT','R_FART','R_EASYH']; let hc=list.slice(0,n).filter(x=>HL.includes(x)).length;
+    if(n<=5) list=list.map((x,i)=>{ if(i<n && x==='R_EASYH' && hc>3){ hc--; return 'R_EASY'; } return x; });
+    if(hillyRace(c)) c.notes.push(`Hedef yarışının parkuru ${PROF_NAME[(pr||{}).t]?PROF_NAME[pr.t].toLocaleLowerCase('tr-TR'):'tepeli'}${pr&&pr.n?` (${pr.n.replace(/\.$/,'')})`:''}: interval günleri yokuş tekrarı olarak kuruldu, uzun koşu inişli çıkışlı parkurda.`);
+    return list; },
   prepare(c,insts,week){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
@@ -687,6 +696,9 @@ const BRANCHES = [
         const q = insts.filter(i=>['R_INT','R_FART'].includes(i.sid)).sort((a,b)=>nextHard(a)-nextHard(b))[0];
         if(q && (!e || !nextHard(q))){ q.sid='R_EASY'; e=q; c.notes.push('Haftada 3 gün: interval yerine kolay koşu + kuvvet konuldu; kuvvet günü ertesinde zorlu koşu yok.'); }
       }
+      if(!e){ // kolay gün yoksa (haftada 2 gün): kuvvet, ertesi günü boş olan kalite koşusunun sonuna eklenir. Kuvvet olmazsa olmaz.
+        const q = insts.filter(i=>['R_THR','R_INT','R_FART','R_LONG'].includes(i.sid) && !nextHard(i)).sort((a,b)=>(a.sid==='R_LONG')-(b.sid==='R_LONG'))[0];
+        if(q){ e=q; c.notes.push('Haftada 2 gün: kuvvet bloğu kalite koşusunun sonuna eklendi; kuvvet olmazsa olmaz.'); } }
       if(e) e.withStr=true;
     } else if(insts.length>=5){ const e=easyFor(); if(e && !nextHard(e)) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
@@ -720,7 +732,8 @@ const BRANCHES = [
       '3. adım · Soğuma: aşağıdaki soğuma bloğu (5–10 dk).', 'Kısa sprintler yorgunluk biriktirmeden kuvvet ve koşu ekonomisi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo${kmMin(c,i.km)}.`,
-      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),]})},
+      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
+      hillyRace(c) ? (surfOf(c)==='tm' ? 'Yarış parkurun inişli çıkışlı: bantta her 10 dakikada 2–3 dakika eğimi %3–4’e çıkar, hızı biraz düşür, nabzı kolay bölgede tut.' : 'Yarış parkurun inişli çıkışlı: uzun koşuyu mümkünse tepeli bir güzergâhta yap. Yokuşta hızı değil eforu sabit tut; inişlerde frene basmadan kısa adımla in.') : '' ]})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);
@@ -729,12 +742,19 @@ const BRANCHES = [
         'Soğuma: 10 dk kolay.',`Toplam ≈ ${i.km} km. Eşik hacmi haftalık km’nin %10’unu geçmemeli.`]};}},
     R_INT:{name:'VO₂max interval',kind:'hard',cat:'run',stress:['achilles','hamstring'],alt:'R_THR',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
+      if(hillyRace(c)){ const hs=by(c,['6 × 45 sn yokuş, aralar 90 sn','8 × 60 sn yokuş, aralar 90 sn','8 × 90 sn yokuş, aralar 2 dk']), tm=surfOf(c)==='tm';
+        return {name:'Yokuş intervali', rpe:'8',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).', hs+' (aralarda düzde jog ya da yürüyüş).',
+          tm?'Bantta: yokuşta eğim %5–6, hız kolay hızının yaklaşık 1 km/s üstü; aralarda eğim %1, rahat jog.':'Dışarıda: %4–7 eğimli, 150–300 m bir yokuş bul; çıkışı yüksek eforla koş, inişi yürüyerek ya da çok yavaş jogla in.',
+          'Efor: zorluk 8/10, 5K yarışı hissi. Adımlar kısa ve sık, gövde dik, kollar aktif.',
+          'Neden yokuş: hedef yarışın parkuru inişli çıkışlı. Yokuş tekrarları hem interval etkisi verir hem de yarıştaki tırmanışlara bacağını hazırlar.',
+          'Soğuma: 10 dk kolay.']}; }
       const set = by(c,['6 × 2 dk, aralar 2 dk jog','5 × 1000 m, aralar 2–3 dk jog','6 × 1000 m, aralar 2–3 dk jog']);
       return {rpe:'8–9',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).',set,
         c.paces?paceLine(c,'Interval temposu',c.paces.I):'Tempo: 3K–5K yarış temposu.',
         'Soğuma: 10 dk kolay.','Interval hacmi haftalık km’nin %8’ini aşmamalı.']};}},
     R_FART:{name:'Fartlek (hız oyunu)',kind:'hard',cat:'run',build:(c,i)=>({rpe:'6–7',lines:[
       'Önce ısınma bloğunu yap (yaklaşık 20 dk).', surfOf(c)==='tm' && c.paces ? `8 × 1 dk canlı tempo (bantta ${kmhTxt(c.paces.T)}) / 2 dk rahat koşu (bantta ${kmhTxt(c.paces.E)}).` : '8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
+      hillyRace(c) ? (surfOf(c)==='tm' ? 'Yarış parkurun inişli çıkışlı: canlı bölümlerin yarısında eğimi %3–4 yap, hızı 1 km/s düşür.' : 'Yarış parkurun inişli çıkışlı: fartleki tepeli bir güzergâhta yap, canlı bölümleri yokuşlara denk getir.') : '',
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
@@ -1140,6 +1160,7 @@ const EVIDENCE_NOTE = 'Bu program, hakemli bilimsel çalışmalarda test edilmi�
 /* ---------- HEDEF GERÇEKÇİLİĞİ ----------
    Kaynaklar: 1 yıllık antrenman çalışmasında başlangıç seviyesindekilerin dayanıklılığı ilk 6 ayda hızla gelişip sonra yavaşladı (Scharhag-Rosenberger 2009);
    başlangıç seviyesindeki koşucular ilk yılda temposunu %10–15, deneyimliler %3–5 geliştirebiliyor (antrenör derlemeleri). Kazanç yıllar içinde azalır. */
+const DAY_K = {2:0.6, 3:0.8, 4:1, 5:1.12, 6:1.2};
 const IMPROVE = { beg:[0.12,0.07,0.045,0.03,0.022,0.018,0.015,0.012], mid:[0.065,0.045,0.03,0.022,0.018,0.015,0.012,0.01], adv:[0.03,0.022,0.017,0.013,0.011,0.01,0.008,0.007] };
 function goalForecast(p){
   const a=p.ans||{}, cur=parseTime(a.tc), tgt=parseTime(a.tt);
@@ -1147,7 +1168,9 @@ function goalForecast(p){
   const yrs=+(a.yrs??1), km=+(a.km||0);
   const tier = (yrs<1 || a.recent==='no' || km<15) ? 'beg' : (yrs>=3 && km>=40) ? 'adv' : 'mid';
   const age=+p.age||30, ageK = age>=60?0.6: age>=50?0.75: age>=40?0.88:1;
-  const sim = k => { let t=cur; const pts=[]; for(let y=0;y<8;y++){ t*= (1-IMPROVE[tier][y]*k*ageK); pts.push(t); } return pts; };
+  // haftalık gün sayısı: daha çok gün = daha çok kolay hacim = daha hızlı gelişim; azalan getiri (tahmini katsayı)
+  const dayK = DAY_K[Math.min(6,Math.max(2,+p.days||3))];
+  const sim = k => { let t=cur; const pts=[]; for(let y=0;y<8;y++){ t*= (1-IMPROVE[tier][y]*k*ageK*dayK); pts.push(t); } return pts; };
   const base=sim(1), opt=sim(1.35), cons=sim(0.7);
   const when = pts => { const i=pts.findIndex(t=>t<=tgt); return i<0?null:i+1; };
   const need=(cur-tgt)/cur;
@@ -1164,6 +1187,19 @@ function goalForecast(p){
   // ilk aylar en hızlı gelişim dönemi: ilk yılın kazancının yaklaşık %45'i ilk 3 ayda, %75'i ilk 6 ayda
   const g1=cur-base[0], m3=Math.max(tgt, cur-g1*0.45), m6=Math.max(tgt, cur-g1*0.75);
   return {cur,tgt,dn,tier,need,lvl,base,opt,cons,yb,yo,verdict,steps,kmNeed,yr1:base[0],yr1o:opt[0],yr1c:cons[0],m3,m6};
+}
+/* Belirli bir tarihteki tahmini süre (hafta cinsinden) */
+function fcAt(fc, wk){ const lerp=(a,b,f)=>a+(b-a)*Math.max(0,Math.min(1,f));
+  return wk<=13 ? lerp(fc.cur,fc.m3,wk/13) : wk<=26 ? lerp(fc.m3,fc.m6,(wk-13)/13) : wk<=52 ? lerp(fc.m6,fc.yr1,(wk-26)/26) : fc.yr1; }
+/* Hedefe yaklaşma önerisi: haftada kaç gün çalışırsa hedef tarihte tahmini süre ne olur */
+function goalDayAdvice(p, curT, wk){
+  const a=p.ans||{}, tgt=parseTime(a.tt); if(!curT||!tgt||tgt>=curT) return null;
+  const beg = p.level==='beg' || (a.recent==='no') || +(a.km||0)<15;
+  const maxD = beg ? 4 : (+(a.yrs??1)>=3 ? 6 : 5);   // yeni başlayan için 4 günden fazlası sakatlık riskini artırır
+  const rows=[]; for(let d=2; d<=6; d++){ const fc=goalForecast({...p, days:d, ans:{...a, tc:fmtMin(curT)}}); if(!fc) continue; rows.push({d, t:fcAt(fc,wk), safe:d<=maxD}); }
+  const cur=+p.days||3, reach=rows.find(r=>r.safe && r.t<=tgt), best=rows.filter(r=>r.safe).slice(-1)[0];
+  const rec = reach ? reach.d : (best ? best.d : cur);
+  return {rows, rec, cur, maxD, beg, reach:!!reach, tgt};
 }
 
 /* ---------- KOŞU REHBERİ (araştırma özeti) ---------- */
@@ -1491,7 +1527,8 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const rms = oneRMs(p);
     r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
-    let nm = s.name;
+    let nm = r.name || s.name; delete r.name;
+    if(b.id==='running' && (s.cat==='strength' || inst.withStr)){ r.must=true; r.lines.unshift('Olmazsa olmaz: kuvveti atlama. Koşucuda sakatlık riskini azaltır, aynı nabızla daha hızlı koşmanı sağlar (koşu ekonomisi). Hedefine yaklaştıran en ucuz kazanç budur.'); }
     if(inst.withStr){ nm = s.name + ' + kuvvet';
       if(inst.sid!=='R_EASY'){ r.lines.push('Koşudan sonra 25–30 dk kuvvet bloğu: haftanın kuvvet dozu bu güne eklendi.');
         // Koşucu kuvvet çekirdeği (STR_RUN ile aynı mantık, kısaltılmış): ağır ana hareket + tek bacak + ağır baldır.
@@ -5178,6 +5215,12 @@ document.addEventListener('click', e=>{
   if(d.lcex){ LC.ex=d.lcex; if(LC.ex!=='auto') LC.view=Object.keys(COACH_EX[LC.ex].views)[0]; return A.render(); }
   if(d.lcview){ LC.view=d.lcview; return A.render(); }
   if(d.act==='lcStart') return anaGate(()=>withConsent(()=>{ anaUse(); LC.start(); }));
+  if(d.act==='goalDays'){ const v=+d.v; if(v>=2&&v<=6){ profile.days=v; Store.set('profile',profile); renderToday(); renderPlan(); try{ if(tab==='profile') renderProfile(); }catch(e){} toast(`Haftada ${v} gün: planın yeniden kuruldu. Zorlu günler yine yan yana gelmez.`); } return; }
+  if(d.act==='libG'){ LIB_G=d.g; LIB_OPEN=null; return renderGR(); }
+  if(d.act==='libOpen'){ LIB_OPEN = LIB_OPEN===d.id?null:d.id; return renderGR(); }
+  if(d.act==='libGo'){ const x=libRuns().find(z=>z.id===d.id); if(x) trStart({name:x.n, steps:x.steps, lib:true}, 'LIB_'+x.id); return; }
+  if(d.act==='libOut'){ const x=libRuns().find(z=>z.id===d.id); if(!x) return; const w=x.steps.filter(z=>z.kind==='work'), tk=(w[0]||x.steps.find(z=>z.kind==='easy')||x.steps[0]).kmh;
+    window.GR_LIB={name:x.n, pace:paceOf(tk*1000/60), easy:!w.length}; toast(`${x.n}: ${w.length?'çalışma bölümlerinde hedef tempo':'hedef tempo'} ${paceOf(tk*1000/60)} /km. Kaydı başlatınca seni yönlendiririm.`); window.scrollTo({top:0,behavior:'smooth'}); return renderGR(); }
   if(d.act==='trPause'){ return trPauseToggle(); }
   if(d.act==='trEnd'){ if(TR && trEl()<trTotal()-30 && !confirm('Antrenmanı şimdi bitirip yapılan kısmı kaydedeyim mi?')) return; return trFinish(false); }
   if(d.act==='trRpe'){ if(TR&&TR.saved){ const v=+d.v, list=Store.get('sessions',[])||[], r=list.find(z=>z.start===TR.saved.start); TR.saved.rpe=v; if(r){ r.rpe=v; r.load=v*r.minutes; Store.set('sessions',list); } trSummary(); } return; }
@@ -5681,7 +5724,8 @@ function trSteps(s, P){
   const warm=()=>{ add('Isınma yürüyüşü',W+0.5,180,'warm'); add('Isınma koşusu',E,720,'warm'); };
   const cool=m=>add('Soğuma',E-1,(m||10)*60,'cool');
   const sid=s.sid||''; let m;
-  if(/^R_THR/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*dk[^,.]*,\s*aralar?\s*(\d+)\s*dk/))){ warm(); const n=+m[1]; for(let i=0;i<n;i++){ add(`Eşik ${i+1}/${n}`,T,+m[2]*60,'work'); if(i<n-1) add('Toparlanma (jog)',E-1,+m[3]*60,'rec'); } cool(); }
+  if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*sn yokuş, aralar\s*(\d+)\s*(sn|dk)/))){ warm(); const n=+m[1], rs=+m[3]*(m[4]==='dk'?60:1); for(let i=0;i<n;i++){ add(`Yokuş ${i+1}/${n}`,E+1,+m[2],'work',6); if(i<n-1) add('Toparlanma (düz jog)',E-1.5,rs,'rec'); } cool(); }
+  else if(/^R_THR/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*dk[^,.]*,\s*aralar?\s*(\d+)\s*dk/))){ warm(); const n=+m[1]; for(let i=0;i<n;i++){ add(`Eşik ${i+1}/${n}`,T,+m[2]*60,'work'); if(i<n-1) add('Toparlanma (jog)',E-1,+m[3]*60,'rec'); } cool(); }
   else if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*(dk|m)\b[^,.]*,\s*aralar?\s*(\d+)/))){ warm(); const n=+m[1], dur=m[3]==='dk'? +m[2]*60 : (+m[2]/1000)/I*3600; for(let i=0;i<n;i++){ add(`Interval ${i+1}/${n}`,I,dur,'work'); if(i<n-1) add('Toparlanma (jog)',E-1.5,+m[4]*60,'rec'); } cool(); }
   else if(/^R_FART/.test(sid)){ warm(); for(let i=0;i<8;i++){ add(`Canlı tempo ${i+1}/8`,T,60,'work'); add('Rahat koşu',E,120,'rec'); } cool(); }
   else if(/^R_EASYH/.test(sid) && km){ add('Kolay koşu',E,km/E*3600,'easy'); for(let i=0;i<6;i++){ add(`Yokuş sprinti ${i+1}/6`,E+3.5,15,'work',7); add('Yürüyüş (eğim %1)',W,120,'rec'); } add('Soğuma yürüyüşü',W,300,'cool'); }
@@ -5700,8 +5744,8 @@ function trEl(){ const now=TR.pausedAt||Date.now(); return Math.max(0,(now-TR.t0
 function trPos(t){ let acc=0; for(let i=0;i<TR.steps.length;i++){ const d=TR.steps[i].sec; if(t<acc+d) return {i, into:t-acc, left:acc+d-t}; acc+=d; } return null; }
 function trSave(){ try{ localStorage.setItem('fc.tr', JSON.stringify({...TR, timer:null, lock:null})); }catch(e){} }
 function trStart(s, sid){
-  const P=plan(), st=trSteps({...s, sid}, P); if(!st) return false;
-  TR={fast:/trfast/.test(location.search)?60:1, name:s.name, sid, steps:st, t0:Date.now(), paused:0, pausedAt:null, i:-1, hr:[], cue:'', date:TODAY, start:new Date().toISOString()};
+  const P=plan(), st=s.steps || trSteps({...s, sid}, P); if(!st) return false;
+  TR={lib:!!s.lib, fast:/trfast/.test(location.search)?60:1, name:s.name, sid, steps:st, t0:Date.now(), paused:0, pausedAt:null, i:-1, hr:[], cue:'', date:TODAY, start:new Date().toISOString()};
   try{ Voice.unlock&&Voice.unlock(); }catch(e){}
   trSave(); trOpen(); ztSay(`Antrenman başladı. Bandı başlat, eğimi yüzde bir yap. ${st[0].lab}: hız ${String(st[0].kmh).replace('.',' virgül ')}.`); return true;
 }
@@ -5742,18 +5786,18 @@ function trFinish(auto){
   const t=trEl(); let acc=0;
   const steps=TR.steps.map(z=>{ const done=Math.max(0,Math.min(z.sec,t-acc)); acc+=z.sec; return {lab:z.lab, kmh:z.kmh, inc:z.inc, sec:z.sec, done:Math.round(done)}; }).filter(z=>z.done>0);
   const dist=Math.round(steps.reduce((a,z)=>a+z.kmh*z.done/3600,0)*100)/100, minutes=Math.max(1,Math.round(t/60));
-  const hr=TR.hr, rec={date:TR.date, start:TR.start, name:TR.name, minutes, distKm:dist, paceSec:dist>0?Math.round(t/dist):null, avgHr:hr.length?Math.round(hr.reduce((a,b)=>a+b,0)/hr.length):null, maxHr:hr.length?Math.max(...hr):null, steps, source:'bant', planned:Math.round(trTotal()/60)};
+  const hr=TR.hr, rec={date:TR.date, start:TR.start, name:TR.name, minutes, distKm:dist, paceSec:dist>0?Math.round(t/dist):null, avgHr:hr.length?Math.round(hr.reduce((a,b)=>a+b,0)/hr.length):null, maxHr:hr.length?Math.max(...hr):null, steps, source:'bant', planned:Math.round(trTotal()/60), ...(TR.lib?{lib:true}:{})};
   ztSay(auto?'Antrenman bitti. Bandı yavaşlat. Kaydediyorum.':'Antrenman kaydediliyor.');
   workingShow('Antrenmanın kaydediliyor',['Süre ve mesafe hesaplanıyor','Antrenman kaydediliyor','Plan güncelleniyor'],1800).then(()=>{
     const list=(Store.get('sessions',[])||[]).filter(z=>z.start!==rec.start); list.unshift(rec); Store.set('sessions', list.slice(0,1000));
-    try{ if(rec.date===TODAY){ const w=weekState(), d=dowIdx(); w.done=[...new Set([...(w.done||[]), d])]; w.missed=(w.missed||[]).filter(z=>z!==d); saveWeek(w); } }catch(e){}
+    try{ if(rec.date===TODAY && !TR.lib){ const w=weekState(), d=dowIdx(); w.done=[...new Set([...(w.done||[]), d])]; w.missed=(w.missed||[]).filter(z=>z!==d); saveWeek(w); } }catch(e){}
     try{ localStorage.removeItem('fc.tr'); }catch(e){}
     TR.saved=rec; trSummary(); try{ renderToday(); renderPlan(); }catch(e){}
   });
 }
 function trSummary(){
   const el=document.getElementById('trRun'), x=TR.saved; if(!el||!x) return;
-  el.innerHTML=`<div class="zsaved" style="margin-top:8px"><b>✓ Antrenmanın kaydedildi</b><span>Bugünün antrenmanı tamamlandı olarak işaretlendi. Ayrıntısı Antrenmanlarım’da.</span></div>
+  el.innerHTML=`<div class="zsaved" style="margin-top:8px"><b>✓ Antrenmanın kaydedildi</b><span>${TR.lib?'Plan dışı koşu olarak kaydedildi; planındaki günü değiştirmez.':'Bugünün antrenmanı tamamlandı olarak işaretlendi.'} Ayrıntısı Antrenmanlarım’da.</span></div>
     <h2 style="font-size:26px;margin:16px 0 4px">${esc(x.name)}</h2><p style="color:#8E8E95;margin:0 0 12px">${esc(trDate(x.start))}${x.planned&&x.minutes<x.planned-2?` · planın ${x.planned} dakikasının ${x.minutes} dakikası yapıldı`:''}</p>
     <div class="res2">${actStats(x).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     <p style="margin:18px 0 6px;font-weight:700">Ne kadar zordu? <span style="color:#8E8E95;font-weight:500">(isteğe bağlı)</span></p>
@@ -5893,6 +5937,29 @@ function raceTeaserHTML(where){
     <div class="rtlist">${up.map(x=>`<button class="rtrow" data-act="racesOpen"><img src="${V4(cityImg(x.city))}" alt="" loading="lazy"><span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${dTR(x.date)}</small>${raceCntLine(x.id,false)}</span><em>${wk(x.date)} hf</em></button>`).join('')}</div>
     <button class="btn gold" data-act="racesOpen">Tüm yarışları gör</button></div>`;
 }
+function goalAdviceHTML(fc){
+  const gd=(profile.race&&profile.race.date)||profile.goalDate, wkRaw=gd?(new Date(gd+'T12:00')-new Date())/(7*864e5):0, wk=wkRaw>0?wkRaw:26;
+  const ad=goalDayAdvice(profile, fc.cur, wk); if(!ad) return '';
+  const when = gd&&wkRaw>0 ? `${new Date(gd+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} tarihinde` : '6 ay sonra';
+  const r=d=>ad.rows.find(x=>x.d===d), z1=(profile.zt||{}).hr1, a=profile.ans||{};
+  const head = ad.rec>ad.cur ? `Haftada ${ad.rec} güne çıkarsan ${when} tahmini süren <b>${fmtMin(r(ad.rec).t)}</b> olur (${ad.cur} günle ${fmtMin(r(ad.cur).t)}). ${ad.reach?`Bu, ${esc(a.tt)} hedefine ulaştırıyor.`:`Hedefe bu tarihte yine yetişmiyor ama seni en çok yaklaştıran bu. Hedef tarihini ileri almayı ya da önce ara hedefe odaklanmayı düşün.`}`
+    : ad.rec<ad.cur ? `${ad.rec} gün de yeterli görünüyor: ${when} tahmini süren ${fmtMin(r(ad.rec).t)}. İstersen ${ad.cur} günde kal; ekstra günleri kolay tut.`
+    : ad.reach ? `Haftada ${ad.cur} gün bu hedef için yeterli: ${when} tahmini süren <b>${fmtMin(r(ad.cur).t)}</b>. Düzenli kalman yeter.`
+    : `Senin için güvenli üst sınır haftada ${ad.maxD} gün${ad.beg?' (yeni başlayan ya da ara vermiş biri için daha fazlası sakatlık riskini artırır)':''}. Bu sınırda ${when} tahmini süren <b>${fmtMin(r(ad.cur).t)}</b>. Hedefe yaklaşmak için aşağıdakilere odaklan.`;
+  return `<div class="gadv"><b class="gt">Hedefe yaklaşmak için ne yapmalısın?</b>
+    <div class="gdays">${ad.rows.map(x=>`<div class="${x.d===ad.cur?'cur':''} ${x.d===ad.rec?'rec':''} ${x.safe?'':'off'}"><span>${x.d} gün</span><b>${fmtMin(x.t)}</b><small>${x.d===ad.rec&&x.d!==ad.cur?'önerilen':x.d===ad.cur?'şu an':!x.safe?'şimdilik fazla':''}</small></div>`).join('')}</div>
+    <p>${head}</p>
+    ${ad.rec!==ad.cur?`<button class="btn gold" data-act="goalDays" data-v="${ad.rec}">Haftada ${ad.rec} güne geç</button>`:''}
+    <ul class="gtodo">
+      <li><b>Kuvvet olmazsa olmaz.</b> Haftada 1–2 kez. Sakatlanmadan antrenmana devam etmeni sağlar ve aynı nabızla daha hızlı koşturur.</li>
+      <li><b>Kolay günler gerçekten kolay olsun.</b> ${z1?`Nabız ${z1} altında. `:''}Haftanın yaklaşık %80’i kolay; hız zorlu günlerden gelir.</li>
+      <li><b>Hacmi yavaş artır.</b> Haftalık km’yi haftada en fazla %10 yükselt. Bu hedef için ileride haftada yaklaşık ${esc(fc.kmNeed)} km gerekecek.</li>
+      <li><b>Gün sayısı artınca zorlu günler artmaz.</b> Eklenen günler kolay koşu olur; plan iki zorlu günü asla yan yana koymaz.</li>
+      <li><b>6–8 haftada bir seviye testi.</b> Hızların ve tahminin güncellenir.</li>
+      <li><b>Uyku 7–9 saat.</b> Gelişim antrenmanda değil, dinlenirken olur.</li>
+    </ul>
+    <p class="tiny">Süreler tahminidir: gün sayısının etkisi genel antrenman bilgisinden derlendi; gelişim kişiden kişiye değişir.</p></div>`;
+}
 function goalSummaryHTML(){
   const a=profile.ans||{}, items=[];
   if(profile.race) items.push(['Hedef yarış', `${esc(profile.race.name)} · ${new Date(profile.race.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}`]);
@@ -5909,7 +5976,7 @@ function goalSummaryHTML(){
         const lerp=(a,b,f)=>a+(b-a)*Math.max(0,Math.min(1,f)); const t = wk<=13 ? lerp(fc.cur,fc.m3,wk/13) : wk<=26 ? lerp(fc.m3,fc.m6,(wk-13)/13) : wk<=52 ? lerp(fc.m6,fc.yr1,(wk-26)/26) : fc.yr1;
         return `<p>Hedef tarihinde (${new Date(gd+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}, ${Math.round(wk)} hafta sonra) bu planla tahmini süren: <b>${fmtMin(t)}</b>.</p>`; })()}
       <p>Bu planı haftada ${profile.days} gün düzenli uygularsan beklenen gelişim: 3 ayda yaklaşık <b>${fmtMin(fc.m3)}</b>, 6 ayda <b>${fmtMin(fc.m6)}</b>, 1 yılda <b>${fmtMin(fc.yr1)}</b>. ${esc(fc.verdict)}</p>
-      <p class="tiny">Ara hedef: önce <b>${fmtMin(fc.steps[0])}</b>. Tahmin ${profile.zt?'seviye testinden':'girdiğin süreden'} hesaplandı; her testte güncellenir. Gelişim kişiden kişiye değişir.</p></div>`
+      <p class="tiny">Ara hedef: önce <b>${fmtMin(fc.steps[0])}</b>. Tahmin ${profile.zt?'seviye testinden':'girdiğin süreden'} hesaplandı; her testte güncellenir. Gelişim kişiden kişiye değişir.</p></div>${goalAdviceHTML(fc)}`
      : (pred && a.tt ? `<div class="gfc ok"><b>Bugünkü tahmini süren (${esc(pred)}) hedefinle uyumlu.</b><p>Yarış temposuna hazırlanarak ${esc(a.tt)} hedefine ulaşabilirsin.</p></div>` : '')}
     </div>${raceTeaserHTML('home')}`;
 }
@@ -5940,6 +6007,7 @@ function renderRaces(){ try{ raceCntLoad(); }catch(e){}
       <div class="rimg" style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 45%,#111113 100%),url(${V4(cityImg(r.city))})"><span class="pill ${r.st==='teyitli'?'ok':'warn'}">${r.st==='teyitli'?'Tarih kesin':'Tahmini tarih'}</span></div>
       <div><b style="font-size:18px">${esc(r.name)}</b><div class="small mute">${esc(r.city)} · ${raceDateTR(r.date)}</div>${raceCntLine(r.id, !!(cur&&cur.id===r.id))}</div>
       <div class="small" style="margin:8px 0 0">${r.trail?esc(r.trail):r.dists.map(d=>DIST_NAME[d]).join(' · ')} · <b>${w} hafta</b> kaldı</div>
+      ${r.prof?`<div class="rprof ${esc(r.prof.t)}"><b>Parkur: ${esc(PROF_NAME[r.prof.t]||'')}</b><span>${esc(r.prof.n||'')}${r.prof.t!=='duz'?' Bu yarışı seçersen planın yokuş çalışmalarıyla kurulur.':''}</span></div>`:''}
       ${r.note?`<p class="tiny mute" style="margin:4px 0 0">${esc(r.note)}</p>`:''}
       ${cur&&cur.id===r.id?`<p class="small ok" style="margin:8px 0 0">✓ Hedef yarışın: ${esc(DIST_NAME[cur.dist]||cur.dist)}</p>`:
         on?`<div class="chips" style="margin-top:10px">${r.dists.map(d=>`<button class="chip" data-race="${r.id}" data-rd="${d}">${d==='trail'?'Patika (yol planıyla)':esc(DIST_NAME[d])}</button>`).join('')}</div>`:
@@ -5964,7 +6032,7 @@ function renderRaces(){ try{ raceCntLoad(); }catch(e){}
       <button class="btn gold" style="margin-top:10px" data-act="raceCustom">Bu yarışa hazırlan</button></div>`;
 }
 function setRace(r, dist){
-  profile.race={id:r.id, name:r.name, date:r.date, dist, city:r.city};
+  profile.race={id:r.id, name:r.name, date:r.date, dist, city:r.city, ...(r.prof?{prof:r.prof}:{})};
   profile.goalDate=r.date; profile.goalText=`${r.name} · ${DIST_NAME[dist]||'Patika'}`;
   profile.ans=profile.ans||{}; let conv='';
   if(dist!=='trail'){ const A=profile.ans, d1=+(A.dist||0), d2=+dist;
@@ -5989,7 +6057,7 @@ function grCur(){ // son 30 sn tempo
   const now=Date.now(), w=GR.pts.filter(p=>p.t>=now-30000 && !p.gap); if(w.length<2) return NaN;
   let d=0; for(let i=1;i<w.length;i++) d+=grHav(w[i-1],w[i]); return d>15 ? ((w[w.length-1].t-w[0].t)/1000)/(d/1000) : NaN;
 }
-function grTarget(){ try{ const s=plan().week[dowIdx()]; return s&&s.cat==='run'&&plan().c.paces ? (s.kind==='hard'?null:plan().c.paces.E) : null; }catch(e){ return null; } }
+function grTarget(){ if(window.GR_LIB && window.GR_LIB.easy) return window.GR_LIB.pace; try{ const s=plan().week[dowIdx()]; return s&&s.cat==='run'&&plan().c.paces ? (s.kind==='hard'?null:plan().c.paces.E) : null; }catch(e){ return null; } }
 function grOnPos(pos){ try{ PF.acc=pos.coords.accuracy; }catch(e){}
   if(GR.st!=='run') return;
   const c=pos.coords, p={lat:c.latitude, lon:c.longitude, t:Date.now(), acc:c.accuracy};
@@ -6068,6 +6136,58 @@ function grRouteSVG(pts){
   const d=xy.map((a,i)=>`${i?'L':'M'}${(10+(a[0]-mnx)*sc).toFixed(1)} ${(10+(a[1]-mny)*sc).toFixed(1)}`).join('');
   return `<svg viewBox="0 0 300 ${Math.round(20+h*sc)}" style="width:100%;max-height:220px;background:#11151d;border-radius:14px"><path d="${d}" fill="none" stroke="#E10A23" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${(10+(xy[0][0]-mnx)*sc).toFixed(1)}" cy="${(10+(xy[0][1]-mny)*sc).toFixed(1)}" r="5" fill="#12A150"/></svg>`;
 }
+/* ---------- HAZIR KOŞULAR: plan dışı, seviye testine göre kişiselleşen, tek dokunuşla başlayan koşular ---------- */
+function libPaces(){ let pc={}; try{ pc=plan().c.paces||{}; }catch(e){}
+  const k=t=>{ const a=(String(t||'').match(/\d{1,2}:\d{2}/g)||[]).map(kmhOf).filter(Boolean); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; }, r5=x=>Math.round(x*2)/2;
+  const E=r5(k(pc.E)||7.5), T=r5(k(pc.T)||E+1.5), I=r5(k(pc.I)||T+1);
+  // yarış temposu: hedef süre varsa ondan, yoksa bugünkü tahmini süreden (tahmini)
+  const a=profile.ans||{}, dk=parseFloat(a.dist)||10, tt=parseTime(a.tt)||parseTime(pc.pred), R=tt? r5(Math.min(I, Math.max(E+0.5, dk/(tt/60)))) : T;
+  return {E,T,I,R,W:5, est:!profile.zt};
+}
+const LIB_GROUPS=[['kolay','Kolay ve toparlanma'],['esik','Tempo ve eşik'],['int','Interval'],['tepe','Tepe'],['yaris','Yarış temposu']];
+function libRuns(){
+  const P=libPaces(), {E,T,I,R,W}=P, w=()=>[['Isınma yürüyüşü',W+0.5,180,'warm'],['Isınma koşusu',E,600,'warm']], c=(m)=>[['Soğuma',E-1,(m||8)*60,'cool']];
+  const rep=(n,lab,kmh,sec,rl,rk,rs,inc)=>{ const o=[]; for(let i=0;i<n;i++){ o.push([`${lab} ${i+1}/${n}`,kmh,sec,'work',inc]); if(i<n-1&&rs) o.push([rl,rk,rs,'rec',inc&&inc>1?1:1]); } return o; };
+  const L=[
+    {id:'k20',g:'kolay',n:'Kısa kolay koşu',z:2,why:'Zamanın azsa ya da yorgunsan. Nabız düşük kalır.',st:[['Isınma yürüyüşü',W+0.5,120,'warm'],['Kolay koşu',E,1200,'easy'],['Soğuma yürüyüşü',W,180,'cool']]},
+    {id:'k30',g:'kolay',n:'30 dk kolay koşu',z:3,why:'Aerobik temeli büyütür. Konuşabilecek kadar rahat.',st:[['Isınma yürüyüşü',W+0.5,120,'warm'],['Kolay koşu',E,1800,'easy'],['Soğuma yürüyüşü',W,180,'cool']]},
+    {id:'k45',g:'kolay',n:'45 dk kolay koşu',z:3,why:'Dayanıklılığın ana yapı taşı.',st:[['Isınma yürüyüşü',W+0.5,120,'warm'],['Kolay koşu',E,2700,'easy'],['Soğuma yürüyüşü',W,180,'cool']]},
+    {id:'kt',g:'kolay',n:'Toparlanma koşusu',z:1,why:'Zorlu günün ertesi. Bacakları açar, yük bindirmez.',st:[['Isınma yürüyüşü',W+0.5,180,'warm'],['Çok rahat koşu',E-1,1500,'easy'],['Soğuma yürüyüşü',W,180,'cool']]},
+    {id:'ks',g:'kolay',n:'Kolay koşu + 6 hızlanma',z:4,why:'Kolay koşunun sonunda kısa, akıcı hızlanmalar. Adımı ve tekniği canlı tutar.',st:[['Isınma yürüyüşü',W+0.5,120,'warm'],['Kolay koşu',E,1500,'easy'],...rep(6,'Hızlanma',I+1,20,'Yürüyüş',W,70),['Soğuma yürüyüşü',W,180,'cool']]},
+    {id:'tp',g:'esik',n:'Progresif koşu',z:5,why:'Kolay başlar, son bölüm tempoda biter. Kontrollü yorulmayı öğretir.',st:[['Isınma yürüyüşü',W+0.5,120,'warm'],['Kolay',E,900,'easy'],['Orta',(E+T)/2,600,'work'],['Tempo',T,480,'work'],...c(5)]},
+    {id:'t20',g:'esik',n:'20 dk sürekli tempo',z:7,why:'Eşik hızını yükseltir: daha hızlı tempoyu daha uzun sürdürürsün.',st:[...w(),['Tempo koşusu',T,1200,'work'],...c()]},
+    {id:'t38',g:'esik',n:'3 × 8 dk eşik',z:7,why:'Tempoyu parçalara böler; toplam eşik süresi daha uzun olur.',st:[...w(),...rep(3,'Eşik',T,480,'Toparlanma (jog)',E-1,120),...c()]},
+    {id:'t212',g:'esik',n:'2 × 12 dk eşik',z:7,why:'Uzun eşik blokları. 10K ve yarı maraton için çok değerli.',st:[...w(),...rep(2,'Eşik',T,720,'Toparlanma (jog)',E-1,180),...c()]},
+    {id:'i63',g:'int',n:'6 × 3 dk interval',z:8,why:'Maksimal oksijen kapasiteni (VO2max) geliştirir.',st:[...w(),...rep(6,'Interval',I,180,'Toparlanma (jog)',E-1.5,120),...c()]},
+    {id:'i1010',g:'int',n:'10 × 1 dk / 1 dk',z:7,why:'Kısa, keskin tekrarlar. Hız ve koşu ekonomisi.',st:[...w(),...rep(10,'Hızlı',I+0.5,60,'Rahat jog',E-1.5,60),...c()]},
+    {id:'ipy',g:'int',n:'Piramit 1-2-3-2-1 dk',z:8,why:'Süre artar sonra azalır. Zihinsel olarak bölünmesi kolay.',st:[...w(),...[1,2,3,2,1].flatMap((m,i,a)=>[[`Piramit ${m} dk`,I,m*60,'work'],...(i<a.length-1?[['Toparlanma (jog)',E-1.5,90,'rec']]:[])]),...c()]},
+    {id:'i5k',g:'int',n:'5 × 1 km',z:8,why:'Klasik 5K–10K antrenmanı. Her tekrar yarış hissi verir.',st:[...w(),...rep(5,'1 km',I-0.5,Math.round(3600/(I-0.5)),'Toparlanma (jog)',E-1.5,150),...c()]},
+    {id:'fk',g:'int',n:'Fartlek 8 × 1 dk',z:6,why:'Oyun gibi hız değişimleri. Interval kadar sert değil.',st:[...w(),...rep(8,'Canlı tempo',T,60,'Rahat koşu',E,120),...c()]},
+    {id:'h860',g:'tepe',n:'8 × 60 sn yokuş',z:8,why:'Bacak gücü ve koşu formu. Tepeli yarışlara hazırlık.',st:[...w(),...rep(8,'Yokuş',E+0.5,60,'Düz yürüyüş/jog',W+0.5,90,6),...c()]},
+    {id:'h62',g:'tepe',n:'6 × 2 dk uzun yokuş',z:8,why:'Uzun tırmanışlara dayanıklılık. Parkurunda yokuş varsa ideal.',st:[...w(),...rep(6,'Uzun yokuş',E,120,'Düz jog',E-1.5,120,4),...c()]},
+    {id:'hr',g:'tepe',n:'Dalgalı parkur 30 dk',z:6,why:'Eğim sürekli değişir; inişli çıkışlı yarışı taklit eder.',st:[...w(),...[2,4,1,5,2,3,0,4,2,1].map((g,i)=>[`Eğim %${g}`,E,180,g>=3?'work':'easy',g]),...c()]},
+    {id:'y310',g:'yaris',n:'3 × 10 dk yarış temposu',z:7,why:'Hedef yarış temposunu vücuduna öğretir.',st:[...w(),...rep(3,'Yarış temposu',R,600,'Toparlanma (jog)',E-1,150),...c()]},
+    {id:'y2k',g:'yaris',n:'4 × 2 km yarış temposu',z:8,why:'Yarışa 3–6 hafta kala tempoya güven kazandırır.',st:[...w(),...rep(4,'2 km yarış temposu',R,Math.round(7200/R),'Toparlanma (jog)',E-1,180),...c()]},
+    {id:'ysim',g:'yaris',n:'Yarış simülasyonu (kısa)',z:7,why:'Kolay başlangıç, yarış temposunda 20 dk, hızlı bitiş.',st:[...w(),['Yarış temposu',R,1200,'work'],['Hızlı bitiş',R+1,120,'work'],...c()]},
+  ];
+  const r5=x=>Math.round(x*2)/2;
+  return L.map(x=>({...x, steps:x.st.map(([lab,kmh,sec,kind,inc])=>({lab, kmh:r5(Math.max(W,kmh)), sec:Math.round(sec), kind, inc:inc||1}))}));
+}
+let LIB_OPEN=null, LIB_G='kolay';
+function libHTML(){
+  const L=libRuns(), P=libPaces(), kf=v=>String(v).replace('.',','), mins=x=>Math.round(x.steps.reduce((a,z)=>a+z.sec,0)/60);
+  let hardToday=false; try{ const s=plan().week[dowIdx()]; hardToday=!!(s&&(s.kind==='hard')); }catch(e){}
+  return `<div class="card lib"><h2 style="margin:0 0 4px">Hazır koşular</h2>
+    <p class="small mute" style="margin:0 0 10px">Plan dışı, tek dokunuşla başlar. Hızlar ${P.est?'girdiğin bilgilere göre <b>tahmini</b>; seviye testinden sonra kesinleşir':'seviye testine göre ayarlandı'}. Bantta sesli, adım adım yönlendirir.</p>
+    <div class="libg">${LIB_GROUPS.map(([g,n])=>`<button data-act="libG" data-g="${g}" aria-pressed="${LIB_G===g}">${n}</button>`).join('')}</div>
+    ${L.filter(x=>x.g===LIB_G).map(x=>{ const on=LIB_OPEN===x.id, hard=x.z>=7;
+      return `<div class="libi ${on?'on':''}"><button class="libh" data-act="libOpen" data-id="${x.id}"><span><b>${esc(x.n)}</b><small>${mins(x)} dk · zorluk ${x.z}/10</small></span><i>${on?'−':'+'}</i></button>
+      ${on?`<p class="small" style="margin:6px 0 8px">${esc(x.why)}</p>
+        ${hard?`<div class="banner warn small">Zorlu bir koşu. ${hardToday?'Bugün planında zaten zorlu bir antrenman var; ikisini aynı gün yapma. ':''}Planındaki zorlu günün yerine yap; yan yana iki zorlu gün sakatlık riskini artırır.</div>`:''}
+        <div class="lad libl">${x.steps.map(z=>`<div><span>${esc(z.lab)}</span><span>${kf(z.kmh)} km/s${z.inc!==1?` · %${z.inc}`:''} · ${ztFmt(z.sec)}</span></div>`).join('')}</div>
+        <div class="row" style="gap:8px;margin-top:10px"><button class="btn gold" data-act="libGo" data-id="${x.id}">Bantta başlat</button><button class="btn" data-act="libOut" data-id="${x.id}">Dışarıda koş</button></div>`:''}</div>`; }).join('')}
+  </div>`;
+}
 function renderGR(){
   const el=$('tab-gps'); if(!el) return;
   const css=`<style>.grrun{position:fixed;inset:0;z-index:60;background:#07080b;color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
@@ -6087,12 +6207,13 @@ function renderGR(){
     const tgt=grTarget();
     el.innerHTML=css+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Koşuyu telefonla kaydet</h2>
       <p class="small mute" style="margin:0 0 10px">Saatin yoksa telefonun GPS’i mesafeni, süreni ve temponu ölçer. Her kilometrede temponu sesli söyler.</p>
-      ${tgt?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
+      ${window.GR_LIB?`<div class="banner info">Seçilen hazır koşu: <b>${esc(window.GR_LIB.name)}</b> · hedef tempo <b>${esc(window.GR_LIB.pace)} /km</b>${window.GR_LIB.easy?'':' (çalışma bölümlerinde)'}</div>`:''}
+      ${tgt&&!window.GR_LIB?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
       <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
       ${grChecksHTML()}
       ${GR.err?`<div class="banner warn">${esc(GR.err)}</div>`:''}
       <button class="btn gold lg" style="width:100%" data-act="grStart" ${PF.perm==='denied'?'disabled':''}>Kaydı başlat</button>
-      <p class="tiny mute" style="margin:8px 0 0;text-align:center">Konum yalnızca telefonunda işlenir.</p></div>`; return; }
+      <p class="tiny mute" style="margin:8px 0 0;text-align:center">Konum yalnızca telefonunda işlenir.</p></div>${libHTML()}`; return; }
   el.innerHTML=css+`<div class="grrun" id="grRun"><div class="top"><span id="grSt">${GR.st==='paused'?'Duraklatıldı':'Kayıtta'}</span><span id="grAcc"></span></div>
     <div class="big"><span id="grDist">0,00</span><small>km</small></div>
     <div class="g3"><div><span>Süre</span><b id="grTime">0:00</b></div><div><span>Anlık tempo</span><b id="grCur">–:–</b></div><div><span>Ortalama</span><b id="grAvg">–:–</b></div></div>
@@ -7093,6 +7214,24 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 .rcnt b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E10A23;margin-right:8px;box-shadow:0 0 0 4px rgba(225,10,35,.25);vertical-align:1px}
 .rcs{display:block;color:#FF6B7A!important;font-size:12px;font-weight:650;margin-top:1px}
 .card.race .rcnt{margin:10px 0 0}
+/* Hazır koşular */
+.lib .libg{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 10px;padding:2px;scrollbar-width:none}.lib .libg::-webkit-scrollbar{display:none}
+.lib .libg button{flex:0 0 auto;border:1px solid #2A2A2E;background:#1A1A1D;color:#C9C9CF;border-radius:999px;padding:8px 13px;font:600 13.5px Inter,sans-serif}
+.lib .libg button[aria-pressed="true"]{background:#E10A23;border-color:#E10A23;color:#fff}
+.lib .libi{border-top:1px solid #222226;padding:2px 0}.lib .libi:first-of-type{border-top:0}
+.lib .libh{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:#fff;text-align:left;padding:12px 2px;font:inherit}
+.lib .libh b{display:block;font-size:15.5px}.lib .libh small{color:#8E8E95;font-size:12.5px}.lib .libh i{font-style:normal;color:#E10A23;font-size:22px;font-weight:700;width:24px;text-align:center}
+.lib .libi.on{padding-bottom:12px}.lib .libl{max-height:none}.lib .libl div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid #1d1d21;color:#C9C9CF}
+.rprof{display:flex;flex-direction:column;gap:2px;margin:8px 0 2px;padding:9px 11px;border-radius:12px;background:#1A1A1D;border-left:3px solid #8E8E95}
+.rprof b{font-size:13.5px;color:#fff}.rprof span{font-size:12.5px;color:#A8A8AF}.rprof.dalgali{border-left-color:#E07A1F}.rprof.tepeli{border-left-color:#E10A23}
+.gadv{margin-top:12px;padding:14px;border-radius:14px;background:#141416;border:1px solid #26262A}
+.gadv .gt{display:block;font-size:15.5px;margin-bottom:10px;color:#fff}
+.gdays{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.gdays div{background:#1A1A1D;border:1px solid #2A2A2E;border-radius:10px;padding:8px 4px;text-align:center}
+.gdays span{display:block;font-size:12px;color:#8E8E95}.gdays b{display:block;font-size:14px;color:#fff;font-variant-numeric:tabular-nums}.gdays small{display:block;font-size:10.5px;min-height:13px;color:#8E8E95}
+.gdays .cur{border-color:#55555c}.gdays .rec{border-color:#E10A23;background:rgba(225,10,35,.12)}.gdays .rec small{color:#FF6B7A;font-weight:700}.gdays .off{opacity:.45}
+.gadv p{font-size:14px;margin:0 0 10px;color:#D6D6DB}.gadv .btn{width:100%;margin-bottom:12px}
+.gtodo{margin:0;padding-left:18px;font-size:13.5px;color:#C9C9CF}.gtodo li{margin:6px 0}.gtodo b{color:#fff}
 </style>
 </body>
 </html>

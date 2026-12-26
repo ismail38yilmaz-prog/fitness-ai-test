@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-24",
-  "note": "Yaklaşan yarışlar. st: teyitli (resmi duyuru) | tahmini (geçmiş yıllara göre). Alanlar: id, name, city, date (YYYY-MM-DD), dists (\"5\",\"10\",\"21.1\",\"42.2\",\"trail\"), st, note, trail (patika mesafeleri, isteğe bağlı), src (kaynak URL).",
+  "note": "Yaklaşan yarışlar. st: teyitli (resmi duyuru) | tahmini (geçmiş yıllara göre). Alanlar: id, name, city, date (YYYY-MM-DD), dists (\"5\",\"10\",\"21.1\",\"42.2\",\"trail\"), st, note, trail (patika mesafeleri, isteğe bağlı), src (kaynak URL), prof (parkur: t = duz | dalgali | tepeli, n = kısa açıklama).",
   "races": [
     {
       "id": "runtalya27",
@@ -15,7 +15,11 @@
       ],
       "st": "tahmini",
       "note": "Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.",
-      "src": "https://www.inyourpocket.com/turkey/antalya/events/runtalya-marathon"
+      "src": "https://www.inyourpocket.com/turkey/antalya/events/runtalya-marathon",
+      "prof": {
+        "t": "duz",
+        "n": "Sahil boyunca büyük ölçüde düz; nisan sıcaklığına dikkat."
+      }
     },
     {
       "id": "izmir27",
@@ -27,7 +31,11 @@
       ],
       "st": "teyitli",
       "note": "Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.",
-      "src": "https://www.yeniakit.com.tr/haber/maraton-izmir-ne-zaman-kosulacak-vali-onayi-cikti-2038215.html"
+      "src": "https://www.yeniakit.com.tr/haber/maraton-izmir-ne-zaman-kosulacak-vali-onayi-cikti-2038215.html",
+      "prof": {
+        "t": "duz",
+        "n": "Körfez kıyısında düz parkur; rüzgâr etkili olabilir."
+      }
     },
     {
       "id": "istyari27",
@@ -40,7 +48,11 @@
       ],
       "st": "teyitli",
       "note": "Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.",
-      "src": "https://www.haberkenti.com/istanbul-yari-maratonu-kayitlari-1-aralikta-basliyor"
+      "src": "https://www.haberkenti.com/istanbul-yari-maratonu-kayitlari-1-aralikta-basliyor",
+      "prof": {
+        "t": "duz",
+        "n": "Deniz seviyesinde, rakım farkı yok denecek kadar az: hızlı parkur."
+      }
     },
     {
       "id": "cappa27",
@@ -53,7 +65,11 @@
       "st": "teyitli",
       "trail": "14K, 38K, 63K, 119K patika",
       "note": "14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.",
-      "src": "https://halktv.com.tr/spor/cappadocia-ultra-trailin-yeni-adi-belli-oldu-1064989h"
+      "src": "https://halktv.com.tr/spor/cappadocia-ultra-trailin-yeni-adi-belli-oldu-1064989h",
+      "prof": {
+        "t": "tepeli",
+        "n": "Patika: uzun tırmanışlar ve teknik inişler."
+      }
     },
     {
       "id": "istmar27",
@@ -66,7 +82,11 @@
       ],
       "st": "tahmini",
       "note": "Genelde kasımın ilk pazarı; kıtalararası parkur.",
-      "src": "https://www.inyourpocket.com/turkey/istanbul/events/istanbul-marathon"
+      "src": "https://www.inyourpocket.com/turkey/istanbul/events/istanbul-marathon",
+      "prof": {
+        "t": "dalgali",
+        "n": "Köprü geçişi ve Sultanahmet’e çıkan bitiş yokuşu; toplam tırmanış yaklaşık 250 m."
+      }
     },
     {
       "id": "mersin27",
@@ -79,7 +99,11 @@
       ],
       "st": "tahmini",
       "note": "2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.",
-      "src": "https://www.ahotu.com/tr/takvim/kosu/turkiye"
+      "src": "https://www.ahotu.com/tr/takvim/kosu/turkiye",
+      "prof": {
+        "t": "duz",
+        "n": "Sahil yolunda düz parkur."
+      }
     }
   ]
 }

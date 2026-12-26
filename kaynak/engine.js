@@ -277,7 +277,8 @@ function buildPlan(p, flags={}, rhrBase=null, wk=null){
     const rms = oneRMs(p);
     r.ex.forEach(x=>{ const l=loadFor(x,p,rms); if(l){ x.load=l.txt; x.loadEst=l.est; } else if(p.equip==='none' || !(LOADMAP[p.equip]||{})[x.id]) x.load = null; });
     r.lines = (r.lines||[]).filter(Boolean);
-    let nm = s.name;
+    let nm = r.name || s.name; delete r.name;
+    if(b.id==='running' && (s.cat==='strength' || inst.withStr)){ r.must=true; r.lines.unshift('Olmazsa olmaz: kuvveti atlama. Koşucuda sakatlık riskini azaltır, aynı nabızla daha hızlı koşmanı sağlar (koşu ekonomisi). Hedefine yaklaştıran en ucuz kazanç budur.'); }
     if(inst.withStr){ nm = s.name + ' + kuvvet';
       if(inst.sid!=='R_EASY'){ r.lines.push('Koşudan sonra 25–30 dk kuvvet bloğu: haftanın kuvvet dozu bu güne eklendi.');
         // Koşucu kuvvet çekirdeği (STR_RUN ile aynı mantık, kısaltılmış): ağır ana hareket + tek bacak + ağır baldır.

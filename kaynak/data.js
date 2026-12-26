@@ -75,12 +75,12 @@ const EX = {
 const LV = {beg:0,int:1,adv:2};
 /* Yaklaşan yarışlar: elle derlenir ve kaynakla doğrulanır. st: 'teyitli' (resmi duyuru) | 'tahmini' (geçmiş yıllara göre, tarih açıklanmadı) */
 const RACES = [
-  {id:'runtalya27', name:'Runtalya Antalya Maratonu', city:'Antalya', date:'2027-04-04', dists:['42.2','21.1','10','5'], st:'tahmini', note:'Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.'},
-  {id:'izmir27', name:'Maraton İzmir', city:'İzmir', date:'2027-04-11', dists:['42.2'], st:'teyitli', note:'Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.'},
-  {id:'istyari27', name:'İstanbul Yarı Maratonu', city:'İstanbul', date:'2027-04-18', dists:['21.1','10'], st:'teyitli', note:'Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.'},
-  {id:'cappa27', name:'Salomon Cappadocia Magic Trails', city:'Ürgüp, Nevşehir', date:'2027-10-14', dists:['trail'], st:'teyitli', trail:'14K, 38K, 63K, 119K patika', note:'14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.'},
-  {id:'istmar27', name:'İstanbul Maratonu', city:'İstanbul', date:'2027-11-07', dists:['42.2','10'], st:'tahmini', note:'Genelde kasımın ilk pazarı; kıtalararası parkur.'},
-  {id:'mersin27', name:'Mersin Maratonu', city:'Mersin', date:'2027-12-12', dists:['42.2','10'], st:'tahmini', note:'2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.'}
+  {id:'runtalya27', name:'Runtalya Antalya Maratonu', city:'Antalya', date:'2027-04-04', dists:['42.2','21.1','10','5'], st:'tahmini', prof:{t:'duz',n:'Sahil boyunca büyük ölçüde düz; nisan sıcaklığına dikkat.'}, note:'Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.'},
+  {id:'izmir27', name:'Maraton İzmir', city:'İzmir', date:'2027-04-11', dists:['42.2'], st:'teyitli', prof:{t:'duz',n:'Körfez kıyısında düz parkur; rüzgâr etkili olabilir.'}, note:'Valilik onayıyla iki yıl aradan sonra yeniden koşuluyor.'},
+  {id:'istyari27', name:'İstanbul Yarı Maratonu', city:'İstanbul', date:'2027-04-18', dists:['21.1','10'], st:'teyitli', prof:{t:'duz',n:'Deniz seviyesinde, rakım farkı yok denecek kadar az: hızlı parkur.'}, note:'Tarihi Yarımada, Yenikapı start/finiş. Kayıtlar açık.'},
+  {id:'cappa27', name:'Salomon Cappadocia Magic Trails', city:'Ürgüp, Nevşehir', date:'2027-10-14', dists:['trail'], st:'teyitli', prof:{t:'tepeli',n:'Patika: uzun tırmanışlar ve teknik inişler.'}, trail:'14K, 38K, 63K, 119K patika', note:'14–17 Ekim. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.'},
+  {id:'istmar27', name:'İstanbul Maratonu', city:'İstanbul', date:'2027-11-07', dists:['42.2','10'], st:'tahmini', prof:{t:'dalgali',n:'Köprü geçişi ve Sultanahmet’e çıkan bitiş yokuşu; toplam tırmanış yaklaşık 250 m.'}, note:'Genelde kasımın ilk pazarı; kıtalararası parkur.'},
+  {id:'mersin27', name:'Mersin Maratonu', city:'Mersin', date:'2027-12-12', dists:['42.2','10'], st:'tahmini', prof:{t:'duz',n:'Sahil yolunda düz parkur.'}, note:'2026’da 13 Aralık’ta koşuldu; 2027 tarihi açıklanmadı.'}
 ];
 const RACES_UPDATED = '2026-12-24';
 const DIST_NAME = {'5':'5K','10':'10K','21.1':'Yarı maraton','42.2':'Maraton'};
@@ -160,6 +160,9 @@ function paceLine(c, label, pace, tail=''){
 
 
 /* Koş-yürü: yeni başlayan ya da ara vermiş koşucu. Tempo yerine nabız esas alınır, koşu bölümleri haftalar içinde uzar. */
+const PROF_NAME = {duz:'Düz',dalgali:'İnişli çıkışlı',tepeli:'Tepeli'};
+function raceProf(p){ const r=p&&p.race; if(!r) return null; if(r.prof) return r.prof; const x=(typeof RACES!=='undefined'?RACES:[]).find(z=>z.id===r.id); return x&&x.prof || null; }
+const hillyRace = c => { const pr=raceProf(c.p); return !!(pr && pr.t!=='duz') || (c.p.race && c.p.race.dist==='trail'); };
 const runWalk = c => c.b && c.b.id==='running' && (c.p.level==='beg' || (c.p.ans && c.p.ans.recent==='no') || +((c.p.ans||{}).km||99) < 10);
 const rwWeek = c => { const sd=c.p.startDate; if(!sd||sd==='2000-01-01') return 0; return Math.max(0, Math.floor((Date.now()-new Date(sd+'T00:00').getTime())/(7*864e5))); };
 const RW_STEPS = ['2 dk koş / 1 dk yürü','3 dk koş / 1 dk yürü','4 dk koş / 1 dk yürü','6 dk koş / 1 dk yürü','8 dk koş / 1 dk yürü','10 dk koş / 1 dk yürü'];
@@ -195,6 +198,12 @@ const BRANCHES = [
     int:['R_LONG','R_THR','R_EASY','R_INT','R_EASY','STR_RUN'],
     adv:['R_LONG','R_THR','R_INT','R_EASY','R_EASYH','R_EASY']
   },
+  adjust(c,list){ const pr=raceProf(c.p), n=Math.min(6,Math.max(2,+c.p.days||3));
+    // 5 ve daha az günde haftada en fazla 3 zorlu (ya da zorluya yakın) seans: yoksa iki zorlu gün yan yana gelir
+    const HL=['R_LONG','R_THR','R_INT','R_FART','R_EASYH']; let hc=list.slice(0,n).filter(x=>HL.includes(x)).length;
+    if(n<=5) list=list.map((x,i)=>{ if(i<n && x==='R_EASYH' && hc>3){ hc--; return 'R_EASY'; } return x; });
+    if(hillyRace(c)) c.notes.push(`Hedef yarışının parkuru ${PROF_NAME[(pr||{}).t]?PROF_NAME[pr.t].toLocaleLowerCase('tr-TR'):'tepeli'}${pr&&pr.n?` (${pr.n.replace(/\.$/,'')})`:''}: interval günleri yokuş tekrarı olarak kuruldu, uzun koşu inişli çıkışlı parkurda.`);
+    return list; },
   prepare(c,insts,week){
     // km dağılımı: uzun koşu ~%28, kalite seansı ~%15, kalan kolay koşulara
     const km = Math.max(5, +c.p.ans.km || 25);
@@ -214,6 +223,9 @@ const BRANCHES = [
         const q = insts.filter(i=>['R_INT','R_FART'].includes(i.sid)).sort((a,b)=>nextHard(a)-nextHard(b))[0];
         if(q && (!e || !nextHard(q))){ q.sid='R_EASY'; e=q; c.notes.push('Haftada 3 gün: interval yerine kolay koşu + kuvvet konuldu; kuvvet günü ertesinde zorlu koşu yok.'); }
       }
+      if(!e){ // kolay gün yoksa (haftada 2 gün): kuvvet, ertesi günü boş olan kalite koşusunun sonuna eklenir. Kuvvet olmazsa olmaz.
+        const q = insts.filter(i=>['R_THR','R_INT','R_FART','R_LONG'].includes(i.sid) && !nextHard(i)).sort((a,b)=>(a.sid==='R_LONG')-(b.sid==='R_LONG'))[0];
+        if(q){ e=q; c.notes.push('Haftada 2 gün: kuvvet bloğu kalite koşusunun sonuna eklendi; kuvvet olmazsa olmaz.'); } }
       if(e) e.withStr=true;
     } else if(insts.length>=5){ const e=easyFor(); if(e && !nextHard(e)) e.withStr=true; }
     runs.forEach(i=>{ if(i.sid==='R_LONG'){i.km=km*longPct;fixed+=i.km} else if(['R_THR','R_INT','R_FART'].includes(i.sid)){i.km=km*0.15;fixed+=i.km} });
@@ -247,7 +259,8 @@ const BRANCHES = [
       '3. adım · Soğuma: aşağıdaki soğuma bloğu (5–10 dk).', 'Kısa sprintler yorgunluk biriktirmeden kuvvet ve koşu ekonomisi kazandırır.']})},
     R_LONG:{name:'Uzun koşu',kind:'hard',cat:'run',build:(c,i)=>({rpe:'4–5',lines:[
       ...(runWalk(c) ? rwLines(c,i,true) : [`${i.km} km sürekli, rahat tempo${kmMin(c,i.km)}.`,
-      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),]})},
+      ...easyTargets(c,' (son 2–3 km biraz canlanabilir)'), surfOf(c)==='both'?'Uzun koşuyu mümkünse dışarıda yap; bantta %1 eğim dışarıdaki hava direncine yakın etki yaratır.':'']),
+      hillyRace(c) ? (surfOf(c)==='tm' ? 'Yarış parkurun inişli çıkışlı: bantta her 10 dakikada 2–3 dakika eğimi %3–4’e çıkar, hızı biraz düşür, nabzı kolay bölgede tut.' : 'Yarış parkurun inişli çıkışlı: uzun koşuyu mümkünse tepeli bir güzergâhta yap. Yokuşta hızı değil eforu sabit tut; inişlerde frene basmadan kısa adımla in.') : '' ]})},
     R_THR:{name:'Eşik (tempo) koşusu',kind:'hard',cat:'run',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
       const set = by(c,['3 × 5 dk eşik tempo, aralar 1 dk jog','3 × 8 dk eşik tempo, aralar 2 dk jog','2 × 15 dk eşik tempo, ara 3 dk jog']);
@@ -256,12 +269,19 @@ const BRANCHES = [
         'Soğuma: 10 dk kolay.',`Toplam ≈ ${i.km} km. Eşik hacmi haftalık km’nin %10’unu geçmemeli.`]};}},
     R_INT:{name:'VO₂max interval',kind:'hard',cat:'run',stress:['achilles','hamstring'],alt:'R_THR',build:(c,i)=>{
       if(runWalk(c) && rwWeek(c)<4) return {rpe:'3–4',lines:[...rwLines(c,i,false),'Ara verdiğin ya da yeni başladığın için ilk 4 hafta zorlu tempo yok; vücut önce koşuya alışmalı. Sonuna 4 × 20 sn hafif açılma ekleyebilirsin.']};
+      if(hillyRace(c)){ const hs=by(c,['6 × 45 sn yokuş, aralar 90 sn','8 × 60 sn yokuş, aralar 90 sn','8 × 90 sn yokuş, aralar 2 dk']), tm=surfOf(c)==='tm';
+        return {name:'Yokuş intervali', rpe:'8',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).', hs+' (aralarda düzde jog ya da yürüyüş).',
+          tm?'Bantta: yokuşta eğim %5–6, hız kolay hızının yaklaşık 1 km/s üstü; aralarda eğim %1, rahat jog.':'Dışarıda: %4–7 eğimli, 150–300 m bir yokuş bul; çıkışı yüksek eforla koş, inişi yürüyerek ya da çok yavaş jogla in.',
+          'Efor: zorluk 8/10, 5K yarışı hissi. Adımlar kısa ve sık, gövde dik, kollar aktif.',
+          'Neden yokuş: hedef yarışın parkuru inişli çıkışlı. Yokuş tekrarları hem interval etkisi verir hem de yarıştaki tırmanışlara bacağını hazırlar.',
+          'Soğuma: 10 dk kolay.']}; }
       const set = by(c,['6 × 2 dk, aralar 2 dk jog','5 × 1000 m, aralar 2–3 dk jog','6 × 1000 m, aralar 2–3 dk jog']);
       return {rpe:'8–9',lines:['Önce ısınma bloğunu yap (yaklaşık 20 dk, açılmalar dahil).',set,
         c.paces?paceLine(c,'Interval temposu',c.paces.I):'Tempo: 3K–5K yarış temposu.',
         'Soğuma: 10 dk kolay.','Interval hacmi haftalık km’nin %8’ini aşmamalı.']};}},
     R_FART:{name:'Fartlek (hız oyunu)',kind:'hard',cat:'run',build:(c,i)=>({rpe:'6–7',lines:[
       'Önce ısınma bloğunu yap (yaklaşık 20 dk).', surfOf(c)==='tm' && c.paces ? `8 × 1 dk canlı tempo (bantta ${kmhTxt(c.paces.T)}) / 2 dk rahat koşu (bantta ${kmhTxt(c.paces.E)}).` : '8 × 1 dk canlı tempo / 2 dk rahat koşu.','Soğuma 10 dk.',
+      hillyRace(c) ? (surfOf(c)==='tm' ? 'Yarış parkurun inişli çıkışlı: canlı bölümlerin yarısında eğimi %3–4 yap, hızı 1 km/s düşür.' : 'Yarış parkurun inişli çıkışlı: fartleki tepeli bir güzergâhta yap, canlı bölümleri yokuşlara denk getir.') : '',
       'Başlangıç seviyesinde haftada tek kaliteli seans yeterli.']})},
     STR_RUN:{name:'Koşucu kuvvet seansı (ağır + pliometri)',kind:'mod',cat:'strength',build:(c)=>({rpe:'7',lines:[
       'Araştırmalar: ağır kuvvet (≥%80 1RM) koşu ekonomisini ve yarış derecesini pliometriden biraz daha fazla iyileştirir; en iyi sonuç ikisi birlikte ve en az 10 hafta düzenli yapılınca.','Koşu tek bacakla yapılan bir hareket: ana kaldırış Bulgarian split squat, yanında tek bacak RDL, step-up, kalça ve ayak bileği stabilitesi.',
@@ -667,6 +687,7 @@ const EVIDENCE_NOTE = 'Bu program, hakemli bilimsel çalışmalarda test edilmi�
 /* ---------- HEDEF GERÇEKÇİLİĞİ ----------
    Kaynaklar: 1 yıllık antrenman çalışmasında başlangıç seviyesindekilerin dayanıklılığı ilk 6 ayda hızla gelişip sonra yavaşladı (Scharhag-Rosenberger 2009);
    başlangıç seviyesindeki koşucular ilk yılda temposunu %10–15, deneyimliler %3–5 geliştirebiliyor (antrenör derlemeleri). Kazanç yıllar içinde azalır. */
+const DAY_K = {2:0.6, 3:0.8, 4:1, 5:1.12, 6:1.2};
 const IMPROVE = { beg:[0.12,0.07,0.045,0.03,0.022,0.018,0.015,0.012], mid:[0.065,0.045,0.03,0.022,0.018,0.015,0.012,0.01], adv:[0.03,0.022,0.017,0.013,0.011,0.01,0.008,0.007] };
 function goalForecast(p){
   const a=p.ans||{}, cur=parseTime(a.tc), tgt=parseTime(a.tt);
@@ -674,7 +695,9 @@ function goalForecast(p){
   const yrs=+(a.yrs??1), km=+(a.km||0);
   const tier = (yrs<1 || a.recent==='no' || km<15) ? 'beg' : (yrs>=3 && km>=40) ? 'adv' : 'mid';
   const age=+p.age||30, ageK = age>=60?0.6: age>=50?0.75: age>=40?0.88:1;
-  const sim = k => { let t=cur; const pts=[]; for(let y=0;y<8;y++){ t*= (1-IMPROVE[tier][y]*k*ageK); pts.push(t); } return pts; };
+  // haftalık gün sayısı: daha çok gün = daha çok kolay hacim = daha hızlı gelişim; azalan getiri (tahmini katsayı)
+  const dayK = DAY_K[Math.min(6,Math.max(2,+p.days||3))];
+  const sim = k => { let t=cur; const pts=[]; for(let y=0;y<8;y++){ t*= (1-IMPROVE[tier][y]*k*ageK*dayK); pts.push(t); } return pts; };
   const base=sim(1), opt=sim(1.35), cons=sim(0.7);
   const when = pts => { const i=pts.findIndex(t=>t<=tgt); return i<0?null:i+1; };
   const need=(cur-tgt)/cur;
@@ -691,6 +714,19 @@ function goalForecast(p){
   // ilk aylar en hızlı gelişim dönemi: ilk yılın kazancının yaklaşık %45'i ilk 3 ayda, %75'i ilk 6 ayda
   const g1=cur-base[0], m3=Math.max(tgt, cur-g1*0.45), m6=Math.max(tgt, cur-g1*0.75);
   return {cur,tgt,dn,tier,need,lvl,base,opt,cons,yb,yo,verdict,steps,kmNeed,yr1:base[0],yr1o:opt[0],yr1c:cons[0],m3,m6};
+}
+/* Belirli bir tarihteki tahmini süre (hafta cinsinden) */
+function fcAt(fc, wk){ const lerp=(a,b,f)=>a+(b-a)*Math.max(0,Math.min(1,f));
+  return wk<=13 ? lerp(fc.cur,fc.m3,wk/13) : wk<=26 ? lerp(fc.m3,fc.m6,(wk-13)/13) : wk<=52 ? lerp(fc.m6,fc.yr1,(wk-26)/26) : fc.yr1; }
+/* Hedefe yaklaşma önerisi: haftada kaç gün çalışırsa hedef tarihte tahmini süre ne olur */
+function goalDayAdvice(p, curT, wk){
+  const a=p.ans||{}, tgt=parseTime(a.tt); if(!curT||!tgt||tgt>=curT) return null;
+  const beg = p.level==='beg' || (a.recent==='no') || +(a.km||0)<15;
+  const maxD = beg ? 4 : (+(a.yrs??1)>=3 ? 6 : 5);   // yeni başlayan için 4 günden fazlası sakatlık riskini artırır
+  const rows=[]; for(let d=2; d<=6; d++){ const fc=goalForecast({...p, days:d, ans:{...a, tc:fmtMin(curT)}}); if(!fc) continue; rows.push({d, t:fcAt(fc,wk), safe:d<=maxD}); }
+  const cur=+p.days||3, reach=rows.find(r=>r.safe && r.t<=tgt), best=rows.filter(r=>r.safe).slice(-1)[0];
+  const rec = reach ? reach.d : (best ? best.d : cur);
+  return {rows, rec, cur, maxD, beg, reach:!!reach, tgt};
 }
 
 /* ---------- KOŞU REHBERİ (araştırma özeti) ---------- */
