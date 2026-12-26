@@ -70,3 +70,11 @@ parkur-tepeli.png   | Tepeli parkur / patika: dik yokuşa tırmanan dar, mat siy
 - Hepsini tek bir ZIP'te ver; içine her dosyanın adı, boyutu ve tek satırlık açıklamasını içeren liste.txt ekle.
 - Her figür görselinde aynı manken kullanılsın; set bir bütün gibi görünsün.
 - Teslimden önce her hareket görselini yukarıdaki tarife göre kontrol et: diz yönü, sırt düzlüğü, kol-bacak çaprazlığı.
+
+====================================================================
+7. EKTEKİ HTML DOSYASI (formcoach-uygulama.html)
+====================================================================
+- Ekte uygulamanın güncel hâli var. Görselleri boyutlandırırken buna bak: renkler, kart köşeleri, koyu zemin ve mevcut v4 görselleriyle uyum.
+- Görsellerin kullanılacağı yerler: (a) Planda kuvvet hareketi satırları (.exlist .ex) ve "Koşuda kuvvet · yapabilirsen" listesi: solda yaklaşık 64×64 px küçük resim. (b) Isınma listesindeki "Koşu drili" satırları (details.warm): solda yaklaşık 64×64 px. (c) Harekete dokununca açılan ayrıntı: telefon genişliğinde (390 px ekran, yaklaşık 358 px kart) tam genişlik, kare. (d) Parkur ikonları yarış kartındaki "Parkur" kutusunda (.rprof) yaklaşık 40×40 px.
+- Bu yüzden figür 64 px'te bile okunmalı: sade siluet, net poz, ince detaylara güvenme. Teslim yine 1024×1024 şeffaf PNG; küçültmeyi ben yaparım.
+- HTML'deki kodu, metinleri ve çalışma düzenini DEĞİŞTİRME; yalnızca görselleri üret. İstersen görsellerin yerleşimini gösteren bir önizleme ekran görüntüsü ekleyebilirsin.
