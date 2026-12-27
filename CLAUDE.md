@@ -24,6 +24,7 @@ Türk sporcular için antrenman koçu uygulaması. Hedef kitle yalnızca Türkiy
 - `public/` yayınlanan dosyalar. `public/index.html` **elle düzenlenmez**, `tools/build.sh` üretir.
 - `public/races.json` yaklaşan yarışlar (haftalık otomatik görev günceller). `public/yasal/` yasal metinler.
 - `src/worker.js` Cloudflare Worker (API, D1). `wrangler.toml` limitler: AI_FREE_PER_DAY=3, AI_PRO_PER_DAY=15.
+- `.claude/skills/` dış kaynaklı, kontrol edilmiş yetenekler: web-design-guidelines (arayüz denetimi), workers-best-practices (Worker denetimi). Kaynak ve lisans: `KAYNAKLAR.md`.
 - `docs/` ürün, mimari, tasarım ve kaynak notları. `YOL_HARITASI.md` değişiklik kaydı: her değişiklikte bir satır ekle.
 
 ## Önemli teknik tuzaklar
@@ -35,6 +36,7 @@ Türk sporcular için antrenman koçu uygulaması. Hedef kitle yalnızca Türkiy
 ## Her değişiklikten sonra
 1. `sh tools/build.sh`
 2. `node tests/plan_testleri.js` → "TÜM TESTLER GEÇTİ" görülmeli (540 kombinasyon + koordinasyon).
+   `src/worker.js` ya da `wrangler.toml` değiştiyse: `sh tests/api_testleri.sh` → "API TESTLERİ GEÇTİ" (yerel D1, canlıya dokunmaz).
 3. Ekranı tarayıcıda kontrol et (mobil genişlik 390 px).
 4. `YOL_HARITASI.md`'ye bir satır, sonra commit ve push.
 

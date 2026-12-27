@@ -2,9 +2,14 @@
 # Cloudflare'deki Worker adıyla aynı olmalı
 name = "fitness-ai-test"
 main = "src/worker.js"
-compatibility_date = "2025-06-01"
+compatibility_date = "2026-12-27"
 # Panelden eklenen değişkenler (STRAVA_CLIENT_ID vb.) her yayında korunur
 keep_vars = true
+
+# Hata kayıtları (Workers Logs). Yalnızca istek bilgisi ve sunucu hata mesajları; kamera görüntüsü, GPS ve Strava verisi kaydedilmez.
+[observability]
+enabled = true
+head_sampling_rate = 1
 
 # Statik dosyalar (uygulama, model, fotoğraflar). /api/* istekleri önce worker'a gider.
 [assets]
