@@ -949,3 +949,7 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 #imgZ img{width:100%;aspect-ratio:1;border-radius:20px;background:radial-gradient(circle at 50% 40%,#2a2a2f,#111113);object-fit:contain}
 #imgZ b{display:block;color:#fff;font-size:16px;margin-top:12px}#imgZ span{display:block;color:#8E8E95;font-size:12.5px;margin-top:4px}
 .rprof{position:relative;padding-left:58px!important;min-height:44px}.rprof img{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:38px;height:38px}
+/* web-design-guidelines denetimi (27.12.2026): dokunma gecikmesi, tam ekran katmanlarda arka sayfa kaymasın */
+html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(225,10,35,.18)}
+#dlg,#intro,#lc,#onb,#qc,#imgZ,#working,.ztrun,#drawerBg{overscroll-behavior:contain}
+.exi:focus-visible,[data-act]:focus-visible{outline:2px solid #E10A23;outline-offset:2px}
