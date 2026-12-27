@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="27.12.2026 07:47">
+<meta name="build" content="27.12.2026 23:23">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -2980,6 +2980,9 @@ function correctiveBlocks(){
   }));
   return out.sort((x,y)=>(y.sev==='risk')-(x.sev==='risk'));
 }
+function markOptStr(P){
+  P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
+}
 const plan = () => {
   const painB = (profile.painAreas||[]).filter(x=>x && (Date.now()-new Date(x.date+'T12:00'))/864e5<=28).map(x=>{ const A=PAIN_AREAS.find(a=>a.k===x.k); return A?{...A.blk, pain:true, date:x.date, sev:'risk'}:null; }).filter(Boolean);
   flags.corrective = [...painB, ...(isPro() ? correctiveBlocks() : [])];
@@ -3002,7 +3005,7 @@ const plan = () => {
   const startEff = w.legacyFrom!=null ? Math.max(start||0, w.legacyFrom) : start;
   if(w.legacyFrom!=null) for(let d=0; d<w.legacyFrom; d++) if(!act[d] && !(w.done||[]).includes(d)) delete locked[d];
   const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start:startEff, pull, prefer:w.prefer, ext:act, surf:w.surf, equip:w.equip});
-  P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
+  markOptStr(P);
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -3481,7 +3484,7 @@ function fuelHTML(s){
   if(hard||long) L.push(`<b>Sonra:</b> 1 saat içinde karbonhidrat ve protein birlikte (örn. yoğurt + meyve, ayran + simit); toparlanmayı hızlandırır.`);
   return `<div class="fuel"><b class="fh">Beslenme ve sıvı</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul><span class="fs">Kaynak: ACSM, Beslenme ve Diyetetik Akademisi ve Kanada Diyetisyenler Derneği ortak bildirisi (2016); Jeukendrup (2014); ISSN (2017). Genel öneridir; sağlık durumun varsa uzmana danış.</span></div>`;
 }
-function sessionHTML(s, big, inCard){
+function sessionHTML(s, big, inCard, noFuel){
   if(!s || s.rest) return `<div class="restc"><b>Dinlenme günü</b><span>İstersen 20–30 dakika yürüyüş ve hafif mobilite yapabilirsin.</span></div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
   return `
@@ -3500,7 +3503,7 @@ function sessionHTML(s, big, inCard){
       </div>`).join('')}</div>`:''}
     ${s.optStr?optStrHTML(s):''}
     ${coolHTML(s)}
-    ${fuelHTML(s)}`;
+    ${noFuel?'':fuelHTML(s)}`;
 }
 
 /* ---------- BUGÜN ---------- */
@@ -3663,13 +3666,20 @@ function postponeHTML(dow){
   if(!free.length) return `<p class="tiny mute" style="margin:10px 0 0;text-align:center">Bu hafta ertelenecek gün kalmadı. Yapamazsan seans gelecek haftaya taşınmaz; plan kaldığı yerden devam eder.</p>`;
   return `<div class="ppn"><span>Ertele:</span>${free.map(d=>`<button class="chip" data-act="dayMove" data-d="${d}">${d===dow+1?'Yarın':DAYS[d]}</button>`).join('')}</div>`;
 }
-/* Yarına hazırlık: yarınki antrenmana göre beslenme, sıvı ve kafein uyarısı */
+/* Gelecek haftanın planı (önizleme). Günler d:null döner: yer/ekipman düğmeleri bu haftanın kaydını değiştirmesin. */
+function nextWeekPlan(){
+  const N=buildPlan(profile, flags, rhrBase(), {busy:[], match:[], free:[]});
+  markOptStr(N);
+  return N;
+}
+function previewHTML(s, inCard, noFuel){ return sessionHTML({...s, d:null}, false, inCard, noFuel); }
+/* Yarın: antrenmanın ayrıntısı + yarınki antrenmana göre beslenme, sıvı ve kafein uyarısı */
 function tomorrowPrepHTML(dow){
   if(branch().id!=='running') return '';
-  let t=null; try{ if(dow<6) t=plan().week[dow+1]; else { const N=buildPlan(profile, flags, rhrBase(), {busy:[], match:[], free:[]}); t=N.week[0]; } }catch(e){ return ''; }
+  let t=null; try{ if(dow<6) t=plan().week[dow+1]; else t=nextWeekPlan().week[0]; }catch(e){ return ''; }
   const day = dow<6 ? 'Yarın' : 'Yarın (pazartesi)';
   if(!t || t.rest || t.pre) return `<div class="card prep"><span class="tlab">${day}</span><h3>Dinlenme günü</h3><p class="small mute">Normal beslen, bol su iç, uykuna dikkat et. Toparlanma antrenmanın parçası.</p></div>`;
-  if(t.cat!=='run') return `<div class="card prep"><span class="tlab">${day}</span><h3>${esc(t.name)}</h3><p class="small mute">Antrenmandan 1–2 saat önce hafif bir öğün ve su yeter.</p></div>`;
+  if(t.cat!=='run') return `<div class="card prep"><span class="tlab">${day}</span><h3>${esc(t.name)}</h3>${previewHTML(t,true,true)}<p class="small mute" style="margin:12px 0 0">Antrenmandan 1–2 saat önce hafif bir öğün ve su yeter.</p></div>`;
   const sid=t.sid||'', hard=/^R_(THR|INT|FART)/.test(sid), long=/^R_LONG/.test(sid);
   const L = hard||long ? [
       `<b>Karbonhidrat al:</b> antrenmandan 2–3 saat önce karbonhidrat ağırlıklı bir öğün; ya da 30 dakika önce yağsız, basit karbonhidrat (muz, ballı ekmek, hurma). ${hard?'Yüksek tempo glikojeni hızlı kullanır; antrenmanın verimi artar.':'Uzun koşu glikojen deposunu en çok boşaltan antrenmandır.'}`,
@@ -3680,7 +3690,7 @@ function tomorrowPrepHTML(dow){
       `<b>Karbonhidrat almana gerek yok:</b> kolay tempoda vücut enerjinin büyük kısmını yağdan karşılar. Normal öğünlerin yeter.`,
       `<b>Su:</b> antrenmandan önce 1–2 bardak su yeterli.`,
       `<b>Kafein önerilmez:</b> nabzı yükseltir. Kolay koşunun amacı nabzı Zone 2’de sabit tutmak; kafein bunu zorlaştırır ve nabız ölçümünü yanıltır.`];
-  return `<div class="card prep"><span class="tlab">${day} · hazırlık</span><h3>${esc(t.name)}</h3><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  return `<div class="card prep"><span class="tlab">${day} · antrenman</span><h3>${esc(t.name)}</h3>${previewHTML(t,true,true)}<b class="ph">Hazırlık: beslenme ve su</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
@@ -4126,10 +4136,10 @@ function firstWeekHTML(P){
   return `<div class="banner info" style="margin-bottom:12px"><b>İlk haftan</b><p class="small" style="margin:4px 0 0">Programa ${DAYS[pre]} başladın. Bu hafta kalan ${7-pre} günde <b>${n} antrenman</b> var; yeni başlayan haftayı sıkıştırmamak için böyle. Tam program, haftada <b>${profile.days} gün</b>, önümüzdeki pazartesi başlıyor. Programdan önceki günlerde ağır bir antrenman yaptıysan o güne dokunup işaretle; plan ertesi güne zorlu antrenman koymaz.</p></div>`;
 }
 function nextWeekHTML(){
-  let N; try{ N=buildPlan(profile, flags, rhrBase(), {busy:[], match:weekState().match||[], free:[]}); }catch(e){ return ''; }
-  return `<details class="more nextw" style="margin:4px 0 14px" ${P_PRE()?'open':''}><summary>Gelecek hafta (önizleme)</summary>
-    <div class="nwl">${N.week.map(s=>`<div class="${s.rest?'r':''}"><b>${DAYS[s.d]}</b><span>${s.rest?'Dinlenme':esc(s.name)}</span></div>`).join('')}</div>
-    <p class="tiny mute" style="margin:8px 0 0">Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
+  let N; try{ N=nextWeekPlan(); }catch(e){ return ''; }
+  return `<details class="more nextw" style="margin:4px 0 14px" ${P_PRE()||dowIdx()===6?'open':''}><summary>Gelecek hafta (önizleme)</summary>
+    <div class="nwl">${N.week.map(s=>s.rest||s.busy?`<div class="r"><b>${DAYS[s.d]}</b><span>${s.busy?'Meşgul gün':'Dinlenme'}</span></div>`:`<details class="nwd"><summary><b>${DAYS[s.d]}</b><span>${esc(s.name)}</span></summary><div class="nwb">${previewHTML(s,true)}</div></details>`).join('')}</div>
+    <p class="tiny mute" style="margin:8px 0 0">Ayrıntısını görmek için güne dokun. Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
 }
 function P_PRE(){ try{ return plan().week.some(s=>s.pre); }catch(e){ return false; } }
 function needsLevel(){
@@ -6500,10 +6510,10 @@ section[data-tab]:not(.hidden){animation:fcTab .32s cubic-bezier(.2,.7,.2,1)}
 .tsec .btn:hover{background:var(--bg);color:var(--ink)}
 .qccard{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 details.more{border-radius:24px;background:transparent}
-details.more summary{cursor:pointer;list-style:none;padding:14px 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:650;font-size:15px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
-details.more summary::-webkit-details-marker{display:none}
-details.more summary::after{content:"+";font-size:20px;color:var(--mute)}
-details.more[open] summary::after{content:"–"}
+details.more>summary{cursor:pointer;list-style:none;padding:14px 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:650;font-size:15px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"+";font-size:20px;color:var(--mute)}
+details.more[open]>summary::after{content:"–"}
 /* rehberli antrenman */
 #gp,#qc{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:auto}
 #gp{background:var(--night);color:#fff;--mute:rgba(255,255,255,.65)}
@@ -6657,7 +6667,7 @@ body{font-size:15px;line-height:1.45;letter-spacing:-.005em}
 .tname{font-size:22px!important;margin-top:4px!important}
 .tlab{font-size:13px}
 .qccard h3{font-size:17px!important}
-details.more summary{padding:12px 16px;font-size:14.5px}
+details.more>summary{padding:12px 16px;font-size:14.5px}
 /* plan */
 .wstrip{margin:0 0 14px!important;gap:6px!important}
 .wd{padding:8px!important;border-radius:14px!important;border-top-width:3px!important}
@@ -6989,9 +6999,9 @@ a{color:var(--ink);text-decoration-color:var(--gold);text-underline-offset:3px}
 .day.pre{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin-bottom:8px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:14px}
 .day.pre b{color:#8a8d94;font-weight:650}
 .nwl{display:grid;gap:6px;margin-top:10px}
-.nwl div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--el);font-size:14.5px}
-.nwl div b{font-weight:700}.nwl div span{text-align:right}
-.nwl div.r{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.nwl>div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--el);font-size:14.5px}
+.nwl>div b{font-weight:700}.nwl>div span{text-align:right}
+.nwl>div.r{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .lnk{background:none;border:0;padding:0;font:inherit;font-size:13.5px;font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px;cursor:pointer}
 .optstr{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;margin:10px 0 0}
 .optstr summary{display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:14.5px;list-style:none}
@@ -7031,11 +7041,11 @@ h1,h2,h3,h4,b,strong{color:inherit}
 .topbar .pill,#hdrWear,#hdrScore{background:#1A1A1D!important;color:#E5E5EA!important;border:1px solid rgba(255,255,255,.08)!important}
 
 /* Yüzeyler */
-.card,.tcard,.day,.wd,.banner,.banner.info,.prov,.ws,.optstr,.nwl div,.lvg div,dialog,.dlg,#dlg .box,.sheet{
+.card,.tcard,.day,.wd,.banner,.banner.info,.prov,.ws,.optstr,.nwl>div,.lvg div,dialog,.dlg,#dlg .box,.sheet{
   background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;color:var(--ink)!important;box-shadow:none!important}
 .card{border-radius:22px!important}
-.ex,.lvg div,.nwl div{background:#1A1A1D!important;border-color:transparent!important}
-.nwl div.r,.day.pre,.optstr{background:transparent!important;border:1px dashed rgba(255,255,255,.12)!important}
+.ex,.lvg div,.nwl>div{background:#1A1A1D!important;border-color:transparent!important}
+.nwl>div.r,.day.pre,.optstr{background:transparent!important;border:1px dashed rgba(255,255,255,.12)!important}
 .day.today{border-color:rgba(225,10,35,.6)!important;box-shadow:inset 0 0 0 1px rgba(225,10,35,.25)!important}
 .day.restday .dn h3,.day.pre b{color:#6E6E75!important}
 .banner.info .small{color:var(--ink2)!important}
@@ -7112,8 +7122,8 @@ main{padding-bottom:calc(96px + var(--sb,0px))!important}
 .mver{color:#55555B;font-size:12px;text-align:center;margin:22px 0 8px}
 @media(min-width:900px){nav.tabs{display:none!important}}
 /* v3 düzeltmeler: açık zeminli kalan parçalar */
-.opt,.tests button,details.more summary,.tf,.tests .ti{background:#111113!important;border:1px solid rgba(255,255,255,.1)!important;color:#fff!important}
-.opt b,details.more summary{color:#fff!important}
+.opt,.tests button,details.more>summary,.tf,.tests .ti{background:#111113!important;border:1px solid rgba(255,255,255,.1)!important;color:#fff!important}
+.opt b,details.more>summary{color:#fff!important}
 .opt span{color:#8E8E95!important}
 .opt .ic{background:#1A1A1D!important;color:#fff!important}
 .opt[aria-pressed=true],.opt.on,.tests button[aria-pressed=true]{background:rgba(225,10,35,.12)!important;border-color:#E10A23!important;box-shadow:0 0 0 1px #E10A23!important}
@@ -7293,6 +7303,14 @@ details.warm,.warm{background:#111113!important;border:1px solid rgba(255,255,25
 html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(225,10,35,.18)}
 #dlg,#intro,#lc,#onb,#qc,#imgZ,#working,.ztrun,#drawerBg{overscroll-behavior:contain}
 .exi:focus-visible,[data-act]:focus-visible{outline:2px solid #E10A23;outline-offset:2px}
+/* Yarın kartı ve gelecek hafta gün ayrıntısı */
+.prep .ph{display:block;margin:16px 0 8px;font-size:15px}
+.nwd{border-radius:12px;background:#1A1A1D}
+.nwd>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 12px;font-size:14.5px;cursor:pointer;list-style:none;color:#fff!important;background:none!important;border:0!important;border-radius:12px}
+.nwd>summary::-webkit-details-marker{display:none}
+.nwd>summary b{font-weight:700}.nwd>summary span{flex:1;text-align:right}
+.nwd>summary::after{content:"+"!important;font-size:20px;color:#8E8E95}.nwd[open]>summary::after{content:"–"!important}
+.nwb{display:block;padding:2px 12px 14px;font-size:14px}
 </style>
 </body>
 </html>

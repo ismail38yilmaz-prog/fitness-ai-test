@@ -66,6 +66,9 @@ function correctiveBlocks(){
   }));
   return out.sort((x,y)=>(y.sev==='risk')-(x.sev==='risk'));
 }
+function markOptStr(P){
+  P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
+}
 const plan = () => {
   const painB = (profile.painAreas||[]).filter(x=>x && (Date.now()-new Date(x.date+'T12:00'))/864e5<=28).map(x=>{ const A=PAIN_AREAS.find(a=>a.k===x.k); return A?{...A.blk, pain:true, date:x.date, sev:'risk'}:null; }).filter(Boolean);
   flags.corrective = [...painB, ...(isPro() ? correctiveBlocks() : [])];
@@ -88,7 +91,7 @@ const plan = () => {
   const startEff = w.legacyFrom!=null ? Math.max(start||0, w.legacyFrom) : start;
   if(w.legacyFrom!=null) for(let d=0; d<w.legacyFrom; d++) if(!act[d] && !(w.done||[]).includes(d)) delete locked[d];
   const P = buildPlan(profile, flags, rhrBase(), {busy:w.busy, match:w.match, free:w.free, missed:missedAll, today:tEff, locked, start:startEff, pull, prefer:w.prefer, ext:act, surf:w.surf, equip:w.equip});
-  P.week.forEach((s,d)=>{ if(!s || s.rest || s.pre || s.ext || s.cat!=='run' || s.kind!=='easy' || (s.ex&&s.ex.length)) return; const nx=P.week[d+1]; const nxHard = nx && !nx.rest && (nx.kind==='hard' || ['strength','power'].includes(nx.cat)); if(!nxHard) s.optStr=true; });
+  markOptStr(P);
   const snap = P.week.map(s=>s.sid||null);
   if(w.snap) for(let d=0; d<t || (d===t && missedAll.includes(t)); d++) snap[d] = w.snap[d];
   if(JSON.stringify(snap)!==JSON.stringify(w.snap)){ w.snap = snap; Store.set('week', w, true); }
@@ -567,7 +570,7 @@ function fuelHTML(s){
   if(hard||long) L.push(`<b>Sonra:</b> 1 saat içinde karbonhidrat ve protein birlikte (örn. yoğurt + meyve, ayran + simit); toparlanmayı hızlandırır.`);
   return `<div class="fuel"><b class="fh">Beslenme ve sıvı</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul><span class="fs">Kaynak: ACSM, Beslenme ve Diyetetik Akademisi ve Kanada Diyetisyenler Derneği ortak bildirisi (2016); Jeukendrup (2014); ISSN (2017). Genel öneridir; sağlık durumun varsa uzmana danış.</span></div>`;
 }
-function sessionHTML(s, big, inCard){
+function sessionHTML(s, big, inCard, noFuel){
   if(!s || s.rest) return `<div class="restc"><b>Dinlenme günü</b><span>İstersen 20–30 dakika yürüyüş ve hafif mobilite yapabilirsin.</span></div>`;
   const k = /^Uzun koşu/.test(s.name||'') ? ['Uzun · rahat','warn'] : (kindTxt[s.kind]||kindTxt.mod);
   return `
@@ -586,7 +589,7 @@ function sessionHTML(s, big, inCard){
       </div>`).join('')}</div>`:''}
     ${s.optStr?optStrHTML(s):''}
     ${coolHTML(s)}
-    ${fuelHTML(s)}`;
+    ${noFuel?'':fuelHTML(s)}`;
 }
 
 /* ---------- BUGÜN ---------- */
@@ -749,13 +752,20 @@ function postponeHTML(dow){
   if(!free.length) return `<p class="tiny mute" style="margin:10px 0 0;text-align:center">Bu hafta ertelenecek gün kalmadı. Yapamazsan seans gelecek haftaya taşınmaz; plan kaldığı yerden devam eder.</p>`;
   return `<div class="ppn"><span>Ertele:</span>${free.map(d=>`<button class="chip" data-act="dayMove" data-d="${d}">${d===dow+1?'Yarın':DAYS[d]}</button>`).join('')}</div>`;
 }
-/* Yarına hazırlık: yarınki antrenmana göre beslenme, sıvı ve kafein uyarısı */
+/* Gelecek haftanın planı (önizleme). Günler d:null döner: yer/ekipman düğmeleri bu haftanın kaydını değiştirmesin. */
+function nextWeekPlan(){
+  const N=buildPlan(profile, flags, rhrBase(), {busy:[], match:[], free:[]});
+  markOptStr(N);
+  return N;
+}
+function previewHTML(s, inCard, noFuel){ return sessionHTML({...s, d:null}, false, inCard, noFuel); }
+/* Yarın: antrenmanın ayrıntısı + yarınki antrenmana göre beslenme, sıvı ve kafein uyarısı */
 function tomorrowPrepHTML(dow){
   if(branch().id!=='running') return '';
-  let t=null; try{ if(dow<6) t=plan().week[dow+1]; else { const N=buildPlan(profile, flags, rhrBase(), {busy:[], match:[], free:[]}); t=N.week[0]; } }catch(e){ return ''; }
+  let t=null; try{ if(dow<6) t=plan().week[dow+1]; else t=nextWeekPlan().week[0]; }catch(e){ return ''; }
   const day = dow<6 ? 'Yarın' : 'Yarın (pazartesi)';
   if(!t || t.rest || t.pre) return `<div class="card prep"><span class="tlab">${day}</span><h3>Dinlenme günü</h3><p class="small mute">Normal beslen, bol su iç, uykuna dikkat et. Toparlanma antrenmanın parçası.</p></div>`;
-  if(t.cat!=='run') return `<div class="card prep"><span class="tlab">${day}</span><h3>${esc(t.name)}</h3><p class="small mute">Antrenmandan 1–2 saat önce hafif bir öğün ve su yeter.</p></div>`;
+  if(t.cat!=='run') return `<div class="card prep"><span class="tlab">${day}</span><h3>${esc(t.name)}</h3>${previewHTML(t,true,true)}<p class="small mute" style="margin:12px 0 0">Antrenmandan 1–2 saat önce hafif bir öğün ve su yeter.</p></div>`;
   const sid=t.sid||'', hard=/^R_(THR|INT|FART)/.test(sid), long=/^R_LONG/.test(sid);
   const L = hard||long ? [
       `<b>Karbonhidrat al:</b> antrenmandan 2–3 saat önce karbonhidrat ağırlıklı bir öğün; ya da 30 dakika önce yağsız, basit karbonhidrat (muz, ballı ekmek, hurma). ${hard?'Yüksek tempo glikojeni hızlı kullanır; antrenmanın verimi artar.':'Uzun koşu glikojen deposunu en çok boşaltan antrenmandır.'}`,
@@ -766,7 +776,7 @@ function tomorrowPrepHTML(dow){
       `<b>Karbonhidrat almana gerek yok:</b> kolay tempoda vücut enerjinin büyük kısmını yağdan karşılar. Normal öğünlerin yeter.`,
       `<b>Su:</b> antrenmandan önce 1–2 bardak su yeterli.`,
       `<b>Kafein önerilmez:</b> nabzı yükseltir. Kolay koşunun amacı nabzı Zone 2’de sabit tutmak; kafein bunu zorlaştırır ve nabız ölçümünü yanıltır.`];
-  return `<div class="card prep"><span class="tlab">${day} · hazırlık</span><h3>${esc(t.name)}</h3><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  return `<div class="card prep"><span class="tlab">${day} · antrenman</span><h3>${esc(t.name)}</h3>${previewHTML(t,true,true)}<b class="ph">Hazırlık: beslenme ve su</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
 function todayCardHTML(ad, sess, dow){
   const s=ad.sess, w=weekState(), done=(w.done||[]).includes(dow), skip=(w.missed||[]).includes(dow);
@@ -1212,10 +1222,10 @@ function firstWeekHTML(P){
   return `<div class="banner info" style="margin-bottom:12px"><b>İlk haftan</b><p class="small" style="margin:4px 0 0">Programa ${DAYS[pre]} başladın. Bu hafta kalan ${7-pre} günde <b>${n} antrenman</b> var; yeni başlayan haftayı sıkıştırmamak için böyle. Tam program, haftada <b>${profile.days} gün</b>, önümüzdeki pazartesi başlıyor. Programdan önceki günlerde ağır bir antrenman yaptıysan o güne dokunup işaretle; plan ertesi güne zorlu antrenman koymaz.</p></div>`;
 }
 function nextWeekHTML(){
-  let N; try{ N=buildPlan(profile, flags, rhrBase(), {busy:[], match:weekState().match||[], free:[]}); }catch(e){ return ''; }
-  return `<details class="more nextw" style="margin:4px 0 14px" ${P_PRE()?'open':''}><summary>Gelecek hafta (önizleme)</summary>
-    <div class="nwl">${N.week.map(s=>`<div class="${s.rest?'r':''}"><b>${DAYS[s.d]}</b><span>${s.rest?'Dinlenme':esc(s.name)}</span></div>`).join('')}</div>
-    <p class="tiny mute" style="margin:8px 0 0">Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
+  let N; try{ N=nextWeekPlan(); }catch(e){ return ''; }
+  return `<details class="more nextw" style="margin:4px 0 14px" ${P_PRE()||dowIdx()===6?'open':''}><summary>Gelecek hafta (önizleme)</summary>
+    <div class="nwl">${N.week.map(s=>s.rest||s.busy?`<div class="r"><b>${DAYS[s.d]}</b><span>${s.busy?'Meşgul gün':'Dinlenme'}</span></div>`:`<details class="nwd"><summary><b>${DAYS[s.d]}</b><span>${esc(s.name)}</span></summary><div class="nwb">${previewHTML(s,true)}</div></details>`).join('')}</div>
+    <p class="tiny mute" style="margin:8px 0 0">Ayrıntısını görmek için güne dokun. Kesin plan pazartesi, o haftanın check-in ve antrenman verilerine göre kurulur.</p></details>`;
 }
 function P_PRE(){ try{ return plan().week.some(s=>s.pre); }catch(e){ return false; } }
 function needsLevel(){

@@ -247,3 +247,4 @@
 - 27.12.2026: .claude/skills: web-design-guidelines (Vercel, MIT) ve workers-best-practices (Cloudflare, Apache-2.0) eklendi, içerikleri kontrol edildi (KAYNAKLAR.md); denetimden hızlı düzeltmeler: touch-action, katmanlarda overscroll-behavior, odak halkası, hareket görsellerine alt/boyut/klavye
 - 27.12.2026: Worker uyumluluk tarihi 2025-06-01 → 2026-12-27 (yerel API testleriyle doğrulandı), Workers Logs açıldı; tests/api_testleri.sh eklendi (14 kontrol: sayfa, görsel, yarış sayacı, CSRF, kayıt/giriş/çıkış, boyut sınırı)
 - 27.12.2026: Açılış ekranı sloganı 'Seviyeni ölç. Koşunu planla.' (branş ifadesi kaldı­rıldı)
+- 27.12.2026: Yarınki antrenmanın ayrıntısı Giriş'teki 'Yarın' kartında (ısınma, adımlar, tempo/nabız, hareketler; pazar günü de); Plan'da 'Gelecek hafta' günlerine dokununca ayrıntı açılır, pazar günü liste açık gelir
