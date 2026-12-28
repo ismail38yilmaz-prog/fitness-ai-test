@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta name="build" content="28.12.2026 20:46">
+<meta name="build" content="28.12.2026 20:50">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FormCoach</title>
@@ -5276,7 +5276,8 @@ document.addEventListener('click', e=>{
   if(d.act==='trEnd'){ if(TR && trEl()<trTotal()-30 && !confirm('Antrenmanı şimdi bitirip yapılan kısmı kaydedeyim mi?')) return; return trFinish(false); }
   if(d.act==='trRpe'){ if(TR&&TR.saved){ const v=+d.v, list=Store.get('sessions',[])||[], r=list.find(z=>z.start===TR.saved.start); TR.saved.rpe=v; if(r){ r.rpe=v; r.load=v*r.minutes; Store.set('sessions',list); } trSummary(); } return; }
   if(d.act==='trDone'){ trClose(); if(d.to==='acts'){ ACTS.sel=null; renderActs(); return go('acts'); } return; }
-  if(d.act==='gpStart'){ const _dw=dowIdx(), _base=plan().week[_dw], _s=todayAdapt(_base, todayEntry()?readiness(todayEntry(),hist):null).sess;
+  if(d.act==='trToday'){ const w=weekState(); w.surf={...(w.surf||{}), [dowIdx()]:'tm'}; saveWeek(w); renderPlan(); renderToday(); }
+  if(d.act==='gpStart'||d.act==='trToday'){ const _dw=dowIdx(), _base=plan().week[_dw], _s=todayAdapt(_base, todayEntry()?readiness(todayEntry(),hist):null).sess;
     if(_s && _s.cat==='run'){ const surf=((weekState().surf||{})[_dw]) || (profile.ans||{}).surf, hasEx=!!(_s.ex&&_s.ex.length); if(surf==='out' && !hasEx){ renderGR(); return go('gps'); } if(surf!=='out' && trStart(_s, _s.sid||(_base&&_base.sid))) return; }
     const s=_s; if(s&&s.ex&&s.ex.length) gpStart(s); else { Session.start((s&&s.name||'Antrenman').slice(0,60)); renderToday(); $('liveCard')&&$('liveCard').scrollIntoView({behavior:'smooth',block:'center'}); } return; }
   if(d.act==='aiConsent'){ Store.set('aiConsent', true); return renderCoach(); }
@@ -5782,8 +5783,13 @@ function trSteps(s, P){
   const warm=()=>{ add('Isınma yürüyüşü',W+0.5,180,'warm'); add('Isınma koşusu',E,720,'warm'); };
   const cool=m=>add('Soğuma',E-1,(m||10)*60,'cool');
   const sid=s.sid||''; let m;
-  if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*sn yokuş, aralar\s*(\d+)\s*(sn|dk)/))){ warm(); const n=+m[1], rs=+m[3]*(m[4]==='dk'?60:1); for(let i=0;i<n;i++){ add(`Yokuş ${i+1}/${n}`,E+1,+m[2],'work',6); if(i<n-1) add('Toparlanma (düz jog)',E-1.5,rs,'rec'); } cool(); }
-  else if(/^R_THR/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*dk[^,.]*,\s*aralar?\s*(\d+)\s*dk/))){ warm(); const n=+m[1]; for(let i=0;i<n;i++){ add(`Eşik ${i+1}/${n}`,T,+m[2]*60,'work'); if(i<n-1) add('Toparlanma (jog)',E-1,+m[3]*60,'rec'); } cool(); }
+  if((m=txt.match(/Koş-yürü, toplam (\d+) dk: (\d+) dk koş \/ (\d+) dk yürü/))){ // koş-yürü günleri: süre dolana kadar koş ve yürü dönüşümü
+    const tot=+m[1], a=+m[2], b=+m[3], n=Math.max(1,Math.round(tot/(a+b))), hm=txt.match(/koşu bölümlerinde (\d+(?:,\d+)?) km\/s/), v=hm?parseFloat(hm[1].replace(',','.')):null;
+    add('Isınma yürüyüşü',W+0.5,300,'warm');
+    for(let i=0;i<n;i++){ add(`Koş ${i+1}/${n}`,v?Math.floor(v*2)/2:E,a*60,'easy'); if(i<n-1) add('Yürü',W+0.5,b*60,'rec'); }
+    add('Soğuma yürüyüşü',W,300,'cool'); }
+  else if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*sn yokuş, aralar\s*(\d+)\s*(sn|dk)/))){ warm(); const n=+m[1], rs=+m[3]*(m[4]==='dk'?60:1); for(let i=0;i<n;i++){ add(`Yokuş ${i+1}/${n}`,E+1,+m[2],'work',6); if(i<n-1) add('Toparlanma (düz jog)',E-1.5,rs,'rec'); } cool(); }
+  else if(/^R_THR/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*dk[^,.]*,\s*ara(?:lar)?\s*(\d+)\s*dk/))){ warm(); const n=+m[1]; for(let i=0;i<n;i++){ add(`Eşik ${i+1}/${n}`,T,+m[2]*60,'work'); if(i<n-1) add('Toparlanma (jog)',E-1,+m[3]*60,'rec'); } cool(); }
   else if(/^R_INT/.test(sid) && (m=txt.match(/(\d+)\s*×\s*(\d+)\s*(dk|m)\b[^,.]*,\s*aralar?\s*(\d+)/))){ warm(); const n=+m[1], dur=m[3]==='dk'? +m[2]*60 : (+m[2]/1000)/I*3600; for(let i=0;i<n;i++){ add(`Interval ${i+1}/${n}`,I,dur,'work'); if(i<n-1) add('Toparlanma (jog)',E-1.5,+m[4]*60,'rec'); } cool(); }
   else if(/^R_FART/.test(sid)){ warm(); for(let i=0;i<8;i++){ add(`Canlı tempo ${i+1}/8`,T,60,'work'); add('Rahat koşu',E,120,'rec'); } cool(); }
   else if(/^R_EASYH/.test(sid) && km){ add('Kolay koşu',E,km/E*3600,'easy'); for(let i=0;i<6;i++){ add(`Yokuş sprinti ${i+1}/6`,E+3.5,15,'work',7); add('Yürüyüş (eğim %1)',W,120,'rec'); } add('Soğuma yürüyüşü',W,300,'cool'); }
@@ -5825,7 +5831,7 @@ function trPaint(){
   const t=trEl(), tot=trTotal(), pos=trPos(t), kf=v=>String(v).replace('.',',');
   if(!pos) return trFinish(true);
   const x=TR.steps[pos.i], nx=TR.steps[pos.i+1];
-  if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); const _z=(profile.zt||{}).hr1; if(t>2 || x.kind==='easy') trSay(`${trSetNote(pos.i)}${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.${x.kind==='easy'&&_z?` Bu hız bir referans. Asıl hedef nabzın ${_z} altında kalması; nabız yükselirse yavaşla.`:''}`);
+  if(pos.i!==TR.i){ TR.i=pos.i; TR.cue=''; trSave(); const _z=(profile.zt||{}).hr1; if(t>2 || x.kind==='easy') trSay(`${trSetNote(pos.i)}${x.lab}. Hızı ${String(x.kmh).replace('.',' virgül ')} yap${x.inc!==1?`, eğimi yüzde ${x.inc}`:''}.${x.kind==='easy'&&_z&&!/ ([2-9]|\d\d)\/\d+$/.test(x.lab)?` Bu hız bir referans. Asıl hedef nabzın ${_z} altında kalması; nabız yükselirse yavaşla.`:''}`);
     trLad(); }
   if(nx && pos.left<=10 && pos.left>3 && !TR.cue){ TR.cue='n'; ztSay(`On saniye sonra ${nx.lab}. Hız ${String(nx.kmh).replace('.',' virgül ')}.`); }
   if(nx && x.sec>=20){ TR.cues=TR.cues||{}; [3,2,1].forEach(n=>{ const key=pos.i+':'+n; if(pos.left<=n && pos.left>n-1 && !TR.cues[key]){ TR.cues[key]=1; ztSay(['','Bir','İki','Üç'][n]); } }); }
@@ -5857,7 +5863,7 @@ function trLater(i, dv){ const g=trGrp(TR.steps[i]); let n=0; for(let j=i+1;j<TR
 function trNextWork(i){ for(let j=i+1;j<TR.steps.length;j++) if(TR.steps[j].kind==='work') return j; return -1; }
 function trHrTarget(x){ const z=profile.zt||{}; if(!z.hr1||!z.hr2) return null; return x.kind==='work' ? (/^Eşik/.test(x.lab)?[z.hr2-3,z.hr2+3]:/^Interval/.test(x.lab)?[z.hr2,null]:null) : [null,z.hr1]; }
 function trAfter(){ trSave(); trLad(); trPaint(); }
-function trAdj(dv){ if(!TR||TR.pausedAt) return; const p=trPos(trEl()); if(!p) return; const x=TR.steps[p.i], old=x.kmh; if(!trSet(p.i,old+dv,p.into)) return; if(x.kind==='work') TR.steps.forEach((z,j)=>{ if(j>p.i && z.kind==='work' && trGrp(z)===trGrp(x) && z.kmh===old) trSet(j,x.kmh); });
+function trAdj(dv){ if(!TR||TR.pausedAt) return; const p=trPos(trEl()); if(!p) return; const x=TR.steps[p.i], old=x.kmh; if(!trSet(p.i,old+dv,p.into)) return; TR.steps.forEach((z,j)=>{ if(j>p.i && z.kind===x.kind && trGrp(z)===trGrp(x) && z.kmh===old) trSet(j,x.kmh); });
   trMsg(`Hız ${String(TR.steps[p.i].kmh).replace('.',',')} km/s olarak kaydedildi.`); trAfter(); }
 function trFeel(v){
   if(!TR||TR.pausedAt) return; const now=trEl(), p=trPos(now); if(!p) return;
@@ -5871,11 +5877,11 @@ function trFeel(v){
       if(TR.hard>=3){ TR.offer=true; trOfferCool(); trTell(`Bugün vücudun yorgun. Hızı ${K(x.kmh)} yap. İstersen soğumaya geç; bu da iyi bir antrenman.`); }
       else trTell(`Tamam. Hızı ${K(x.kmh)} yap.${n?' Kalan setleri de yavaşlattım.':''}${rest}`);
     } else if(x.kind==='rec'){
-      x.sec+=60; const j=trNextWork(p.i); if(j>=0){ trSet(j,TR.steps[j].kmh-0.5); trLater(j,-0.5); }
+      x.sec+=60; let j=trNextWork(p.i); if(j<0) j=TR.steps.findIndex((z,q)=>q>p.i && z.kind==='easy'); if(j>=0){ trSet(j,TR.steps[j].kmh-0.5); trLater(j,-0.5); }
       if(TR.hard>=3){ TR.offer=true; trOfferCool(); }
       trTell(`Tamam. Dinlenmeni 1 dakika uzattım.${j>=0?` Sonraki set ${K(TR.steps[j].kmh)} olacak.`:''}${TR.hard>=3?' İstersen soğumaya geç.':''}`);
     } else {
-      trSet(p.i,x.kmh-0.5,p.into); if(TR.hard>=3){ TR.offer=true; trOfferCool(); }
+      trSet(p.i,x.kmh-0.5,p.into); trLater(p.i,-0.5); if(TR.hard>=3){ TR.offer=true; trOfferCool(); }
       trTell(`Hızı ${K(x.kmh)} yap. Rahat cümle kurabilmelisin; gerekirse yürü.${TR.hard>=3?' İstersen soğumaya geç.':''}`);
     }
   } else {
@@ -5896,7 +5902,7 @@ function trCoach(x, pos, t){
   const hi=(trHrTarget(x)||[])[1], bpm=trBpm();
   if(hi && bpm && bpm>hi+2 && pos.into>90 && pos.left>25){ if(TR.hiT==null) TR.hiT=t;
     if(t-TR.hiT>=20 && (TR.hiN||0)<4 && (TR.hiL==null||t-TR.hiL>120)){ TR.hiL=t; TR.hiT=null; TR.hiN=(TR.hiN||0)+1; const i=pos.i;
-      if(trSet(i,x.kmh-0.5,pos.into)){ if(x.kind==='work') trLater(i,-0.5); trLog('hr'); trTell(`Nabzın ${bpm}, hedefin üstünde. Hızı ${String(x.kmh).replace('.',',')} yap.`); trSave(); trLad(); } }
+      if(trSet(i,x.kmh-0.5,pos.into)){ trLater(i,-0.5); trLog('hr'); trTell(`Nabzın ${bpm}, hedefin üstünde. Hızı ${String(x.kmh).replace('.',',')} yap.`); trSave(); trLad(); } }
   } else TR.hiT=null;
   TR.said=TR.said||{}; const once=(k,f)=>{ if(!TR.said[k]){ TR.said[k]=1; f(); } }, quiet=TR.feelT==null||t-TR.feelT>15;
   if(x.kind==='work' && x.sec>=150 && pos.into>=x.sec/2 && pos.left>20) once('h'+pos.i,()=>{ if(quiet) trTell('Setin yarısı bitti. Omuzların gevşek, adımların kısa ve sık olsun.'); });
@@ -6341,11 +6347,12 @@ function renderGR(){
   if(GR.st==='idle'){
     grPreflight();
     const tgt=grTarget();
-    el.innerHTML=css+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Koşuyu telefonla kaydet</h2>
+    let tmS=null; try{ const q=plan().week[dowIdx()]; if(q && !q.rest && !q.pre && q.cat==='run' && !(weekState().done||[]).includes(dowIdx()) && trSteps(q,plan())) tmS=q; }catch(e){}
+    el.innerHTML=css+(tmS&&!window.GR_LIB?`<div class="card" style="margin-bottom:14px"><div class="tlab">Koşu bandındaysan</div><h2 style="font-size:22px;font-weight:850;margin:4px 0 6px">${esc(tmS.name)}</h2><p class="small mute" style="margin:0 0 12px">Antrenör bandın hızını km/s olarak gösterir ve sesli söyler.</p><button class="btn gold lg" style="width:100%" data-act="trToday">Bantta antrenörle başlat</button></div>`:'')+`<div class="card"><h2 style="font-size:24px;font-weight:850;margin:0 0 6px">Dışarıdaysan: koşuyu telefonla kaydet</h2>
       <p class="small mute" style="margin:0 0 10px">Saatin yoksa telefonun GPS’i mesafeni, süreni ve temponu ölçer. Her kilometrede temponu sesli söyler.</p>
       ${window.GR_LIB?`<div class="banner info">Seçilen hazır koşu: <b>${esc(window.GR_LIB.name)}</b> · hedef tempo <b>${esc(window.GR_LIB.pace)} /km</b>${window.GR_LIB.easy?'':' (çalışma bölümlerinde)'}</div>`:''}
       ${tgt&&!window.GR_LIB?`<div class="banner info">Bugünün hedef temposu: <b>${esc(tgt)} /km</b></div>`:''}
-      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li>Koşu bandında GPS çalışmaz; bantta süre ve hızı plandan takip et.</li></ul>
+      <ul class="small" style="margin:8px 0 12px;padding-left:18px"><li>Açık alanda başlat; ilk birkaç saniye konum netleşir.</li><li>Hedef tempondan çok hızlı ya da yavaş gidersen sesli uyarır. Saatin nabzı telefona yayınlıyorsa nabız yükselince de “yavaşla” der.</li><li>Telefonu kolluk ya da bel çantasıyla taşı. Sesi aç.</li><li>Koşu bandında GPS çalışmaz; bantta antrenörle başlat.</li></ul>
       ${grChecksHTML()}
       ${GR.err?`<div class="banner warn">${esc(GR.err)}</div>`:''}
       <button class="btn gold lg" style="width:100%" data-act="grStart" ${PF.perm==='denied'?'disabled':''}>Kaydı başlat</button>

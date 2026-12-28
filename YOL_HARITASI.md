@@ -249,3 +249,4 @@
 - 27.12.2026: Açılış ekranı sloganı 'Seviyeni ölç. Koşunu planla.' (branş ifadesi kaldı­rıldı)
 - 27.12.2026: Yarınki antrenmanın ayrıntısı Giriş'teki 'Yarın' kartında (ısınma, adımlar, tempo/nabız, hareketler; pazar günü de); Plan'da 'Gelecek hafta' günlerine dokununca ayrıntı açılır, pazar günü liste açık gelir
 - 28.12.2026: Bantta anlık antrenör: 'Zor geldi / Kolay geldi / Ağrım var' düğmeleri (kurallı hız ve dinlenme ayarı), bant hızını − / + ile düzeltme (mesafe gerçek hızdan), sesli nabız uyarısı, set arası ve set ortası yorumlar, 3. zorlanmada ya da ağrıda soğumaya geçiş, bitişte antrenör notu. Kuvvetli koşu günlerinde önce bant koşusu, sonra kuvvet hareketleri. Yapay zekâ kullanmaz
+- 28.12.2026: Koş-yürü günlerinde bant antrenörü çalışmıyordu (yalnızca süre sayıyordu); koş/yürü adımları, hız ve sesli geçişler eklendi. 'Koş' sayfasının üstünde 'Bantta antrenörle başlat'; ileri seviye eşik koşusunda (2 × 15 dk) da adımlar açılmıyordu, düzeltildi
