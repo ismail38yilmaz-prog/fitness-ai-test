@@ -961,3 +961,12 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(225,10,35,.18)}
 .nwd>summary b{font-weight:700}.nwd>summary span{flex:1;text-align:right}
 .nwd>summary::after{content:"+"!important;font-size:20px;color:#8E8E95}.nwd[open]>summary::after{content:"–"!important}
 .nwb{display:block;padding:2px 12px 14px;font-size:14px}
+/* Bantta anlık antrenör */
+.cadj{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.cadj span{color:#9aa3b2;font-size:14px;text-align:center}
+.cadj button{width:64px;height:52px;border-radius:16px;background:#1A1A1D;color:#fff;font-size:28px;font-weight:800}
+.cmsg{margin-top:10px;padding:12px 14px;border-radius:14px;background:#111113;border-left:3px solid #E10A23;font-size:16px;line-height:1.35;font-weight:650}
+.cfb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cfb button{min-height:60px;border-radius:16px;background:#26262B;color:#fff;font-size:16px;font-weight:800;padding:4px}.cfb .pn{background:transparent;border:1.5px solid #E10A23}
+.cadj button,.cfb button{touch-action:manipulation}
+.cpain{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px 18px;overflow-y:auto}
+.cpain h2{font-size:28px;margin:0}.cpain p{font-size:17px;line-height:1.45;margin:0}.cpain .btn{width:100%;min-height:56px}

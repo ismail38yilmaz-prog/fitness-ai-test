@@ -248,3 +248,4 @@
 - 27.12.2026: Worker uyumluluk tarihi 2025-06-01 → 2026-12-27 (yerel API testleriyle doğrulandı), Workers Logs açıldı; tests/api_testleri.sh eklendi (14 kontrol: sayfa, görsel, yarış sayacı, CSRF, kayıt/giriş/çıkış, boyut sınırı)
 - 27.12.2026: Açılış ekranı sloganı 'Seviyeni ölç. Koşunu planla.' (branş ifadesi kaldı­rıldı)
 - 27.12.2026: Yarınki antrenmanın ayrıntısı Giriş'teki 'Yarın' kartında (ısınma, adımlar, tempo/nabız, hareketler; pazar günü de); Plan'da 'Gelecek hafta' günlerine dokununca ayrıntı açılır, pazar günü liste açık gelir
+- 28.12.2026: Bantta anlık antrenör: 'Zor geldi / Kolay geldi / Ağrım var' düğmeleri (kurallı hız ve dinlenme ayarı), bant hızını − / + ile düzeltme (mesafe gerçek hızdan), sesli nabız uyarısı, set arası ve set ortası yorumlar, 3. zorlanmada ya da ağrıda soğumaya geçiş, bitişte antrenör notu. Kuvvetli koşu günlerinde önce bant koşusu, sonra kuvvet hareketleri. Yapay zekâ kullanmaz
