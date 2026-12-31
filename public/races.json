@@ -1,7 +1,75 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "note": "Yaklaşan yarışlar. st: teyitli (resmi duyuru) | tahmini (geçmiş yıllara göre). Alanlar: id, name, city, date (YYYY-MM-DD), dists (\"5\",\"10\",\"21.1\",\"42.2\",\"trail\"), st, note, trail (patika mesafeleri, isteğe bağlı), src (kaynak URL), prof (parkur: t = duz | dalgali | tepeli, n = kısa açıklama).",
   "races": [
+    {
+      "id": "adana27",
+      "name": "Uluslararası Adana Kurtuluş Yarı Maratonu",
+      "city": "Adana",
+      "date": "2027-01-10",
+      "dists": [
+        "21.1",
+        "10",
+        "5"
+      ],
+      "st": "teyitli",
+      "note": "Son kayıt 6 Ocak 18.00; 5K halk koşusu ücretsiz.",
+      "src": "https://adanatorosgazetesi.net/adana-kurtulus-yari-maratonu-2027-kayitlari-basladi-ucretler-ve-son-basvuru",
+      "prof": {
+        "t": "duz",
+        "n": "Şehir içinde büyük ölçüde düz parkur."
+      }
+    },
+    {
+      "id": "winterist27",
+      "name": "Winter Run İstanbul",
+      "city": "İstanbul (Kadıköy)",
+      "date": "2027-02-07",
+      "dists": [
+        "10"
+      ],
+      "st": "tahmini",
+      "note": "Kayıt sitesinde 7 Şubat görünüyor; resmi duyuru bekleniyor.",
+      "src": "https://worldsmarathons.com/marathon/winter-run-istanbul",
+      "prof": {
+        "t": "duz",
+        "n": "Caddebostan sahili ve Bağdat Caddesi; düz."
+      }
+    },
+    {
+      "id": "trabzon27",
+      "name": "Uluslararası Trabzon Yarı Maratonu",
+      "city": "Trabzon",
+      "date": "2027-03-21",
+      "dists": [
+        "21.1",
+        "10"
+      ],
+      "st": "teyitli",
+      "note": "Ramazan nedeniyle şubattan marta alındı. Kayıt 15 Ocak–15 Mart.",
+      "src": "https://www.haberts.com/trabzonda-47-yari-maraton-icin-yeni-tarih-aciklandi",
+      "prof": {
+        "t": "dalgali",
+        "n": "Sahil yolu ağırlıklı; kısa yokuşlar olabilir."
+      }
+    },
+    {
+      "id": "efes27",
+      "name": "Ephesus Ultra (Efes Ultra)",
+      "city": "Selçuk, İzmir",
+      "date": "2027-03-27",
+      "dists": [
+        "trail"
+      ],
+      "st": "teyitli",
+      "trail": "6K, 12K, 27K, 42K, 61K, 120K patika",
+      "note": "27–28 Mart. Patika koşusu: plan yol mesafesine göre hazırlanır, yokuş çalışması eklemen gerekir.",
+      "src": "https://www.efesultra.org/parkur/utrail-ephesus-120k/",
+      "prof": {
+        "t": "tepeli",
+        "n": "Patika: tırmanışlar ve teknik inişler."
+      }
+    },
     {
       "id": "runtalya27",
       "name": "Runtalya Antalya Maratonu",
@@ -13,9 +81,9 @@
         "10",
         "5"
       ],
-      "st": "tahmini",
-      "note": "Genelde nisanın ilk pazarı; 2027 tarihi henüz kesinleşmedi.",
-      "src": "https://www.inyourpocket.com/turkey/antalya/events/runtalya-marathon",
+      "st": "teyitli",
+      "note": "Organizatör takviminde 4 Nisan 2027.",
+      "src": "https://www.tursetsports.com/races",
       "prof": {
         "t": "duz",
         "n": "Sahil boyunca büyük ölçüde düz; nisan sıcaklığına dikkat."
@@ -52,6 +120,95 @@
       "prof": {
         "t": "duz",
         "n": "Deniz seviyesinde, rakım farkı yok denecek kadar az: hızlı parkur."
+      }
+    },
+    {
+      "id": "konya27",
+      "name": "Uluslararası Konya Yarı Maratonu",
+      "city": "Konya",
+      "date": "2027-05-02",
+      "dists": [
+        "21.1",
+        "10",
+        "5"
+      ],
+      "st": "tahmini",
+      "note": "2026'da 3 Mayıs'ta koşuldu; 2027 tarihi henüz açıklanmadı.",
+      "src": "https://www.aspor.com.tr/diger-sporlar/2026/05/03/5-uluslararasi-konya-yari-maratonunda-dunyanin-ritmi-konyada-atti",
+      "prof": {
+        "t": "duz",
+        "n": "Şehir içinde düz parkur."
+      }
+    },
+    {
+      "id": "cesme27",
+      "name": "Salomon Çeşme Yarı Maratonu",
+      "city": "Çeşme, İzmir",
+      "date": "2027-05-09",
+      "dists": [
+        "21.1",
+        "10",
+        "5"
+      ],
+      "st": "tahmini",
+      "note": "Genelde mayısın ikinci hafta sonu; 2027 tarihi henüz açıklanmadı.",
+      "src": "https://www.fanatik.com.tr/salomon-cesme-yari-maratonu-egenin-ritmini-kosuya-tasiyacak-2618547",
+      "prof": {
+        "t": "dalgali",
+        "n": "Çeşme–Ilıca–Alaçatı arası; inişli çıkışlı bölümler var."
+      }
+    },
+    {
+      "id": "gelibolu27",
+      "name": "Gelibolu Maratonu",
+      "city": "Çanakkale",
+      "date": "2027-05-30",
+      "dists": [
+        "42.2",
+        "21.1",
+        "10"
+      ],
+      "st": "teyitli",
+      "note": "Organizatör takviminde 30 Mayıs 2027 (önceki yıllarda ekimde koşuluyordu).",
+      "src": "https://www.tursetsports.com/races",
+      "prof": {
+        "t": "dalgali",
+        "n": "Yarımadada inişli çıkışlı yollar."
+      }
+    },
+    {
+      "id": "kackar27",
+      "name": "Kaçkar by UTMB",
+      "city": "Ayder, Rize",
+      "date": "2027-09-11",
+      "dists": [
+        "trail"
+      ],
+      "st": "teyitli",
+      "trail": "4K, 20K, 44K, 82K patika",
+      "note": "10–12 Eylül; yarışlar 11 Eylül. Patika koşusu: yokuş çalışması eklemen gerekir.",
+      "src": "https://kackar.utmb.world/",
+      "prof": {
+        "t": "tepeli",
+        "n": "Dağ patikası: uzun tırmanışlar (82K'da yaklaşık 5600 m)."
+      }
+    },
+    {
+      "id": "bodrum27",
+      "name": "Bodrum Yarı Maratonu",
+      "city": "Bodrum, Muğla",
+      "date": "2027-10-03",
+      "dists": [
+        "21.1",
+        "10",
+        "5"
+      ],
+      "st": "tahmini",
+      "note": "Genelde ekimin ilk pazarı; 2027 tarihi henüz açıklanmadı.",
+      "src": "https://www.fanatik.com.tr/bodrum-yari-maratonuna-sayili-gunler-kaldi-2635515",
+      "prof": {
+        "t": "dalgali",
+        "n": "Sahil ve koylar arasında inişli çıkışlı bölümler."
       }
     },
     {
